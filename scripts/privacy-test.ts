@@ -7,6 +7,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { deriveDriverPassword, driverEmail } from '../src/lib/auth/driver-credentials';
 import type { Database } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
+import { assertFakeDataOnly } from './lib/guard';
 import { EMAILS, IDS, PARENT_A_CHILDREN, todayBaghdad } from './lib/test-data';
 
 loadEnv();
@@ -75,6 +76,7 @@ async function seesNothing(client: Client, who: string, table: keyof Database['p
 
 async function main(): Promise<void> {
   console.log('Rêga Bus privacy test (fake test data only)');
+  await assertFakeDataOnly(service, 'Privacy test');
   const today = todayBaghdad();
 
   // Clean any old test trip for today.
@@ -624,7 +626,15 @@ async function alertChecks(who: {
       // Alerts about child 1 go only to child 1's parents; alerts about Parent B's child never to Parent A.
       const { data: one } = await service.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [IDS.student1] });
       const { data: three } = await service.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [IDS.student3] });
-      check('Alerts about child 1 go only to Parent A', (one ?? []).length > 0 && (one ?? []).every((r) => r.parent_id === parentAId));
+      // The truth, read with the service key: every parent linked to child 1 (Parent A, plus any extra
+      // test parent the owner linked for a phone test).
+      const { data: links } = await service.from('parent_links').select('parent_id').eq('student_id', IDS.student1);
+      const childOneParents = new Set((links ?? []).map((r) => r.parent_id));
+      check(
+        'Alerts about child 1 go only to child 1’s own parents (Parent A included)',
+        (one ?? []).some((r) => r.parent_id === parentAId) && (one ?? []).every((r) => childOneParents.has(r.parent_id)),
+        `got ${(one ?? []).map((r) => r.parent_id).join(', ')}`,
+      );
       check('Alerts about Parent B’s child never go to Parent A', (three ?? []).every((r) => r.parent_id !== parentAId));
     }
 

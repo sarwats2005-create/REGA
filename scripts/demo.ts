@@ -10,6 +10,7 @@ import { createClient } from '@supabase/supabase-js';
 import { deriveDriverPassword, driverEmail } from '../src/lib/auth/driver-credentials';
 import type { Database } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
+import { assertFakeDataOnly } from './lib/guard';
 import { IDS } from './lib/test-data';
 
 loadEnv();
@@ -247,7 +248,9 @@ async function run(): Promise<void> {
 }
 
 const command = process.argv[2];
-(command === 'clean' ? clean() : run()).catch((e: unknown) => {
+assertFakeDataOnly(service, 'Demo')
+  .then(() => (command === 'clean' ? clean() : run()))
+  .catch((e: unknown) => {
   console.error(`\n✗ ${e instanceof Error ? e.message : String(e)}\n`);
   process.exit(1);
 });

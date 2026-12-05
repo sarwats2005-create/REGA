@@ -4,7 +4,8 @@ Live school-bus tracking, sold to schools. Parents watch the bus come to their h
 the stops in order, and each school manages everything from one panel. It is a phone web app that
 installs like a normal app (PWA). Kurdish (Sorani), Arabic, English and Turkish are built in.
 
-**Status: Phase 1 of 6.** Built so far: database, security, logins, app shell and languages.
+**Status: all 6 phases built** (live at <https://rega-bus.vercel.app>). Not yet sold to a real school:
+see the audit in `docs/audit-2026-12-05.md` and the list at the end of this file.
 
 ---
 
@@ -21,7 +22,7 @@ npm install
 ### 2. Create the Supabase project
 1. Go to <https://supabase.com/dashboard> and click **New project**.
 2. Name: `rega-bus`. Pick a strong database password and **save it** (you need it in step 6).
-3. Region: **Central EU (Frankfurt)**, the closest to Iraq.
+3. Region: **Northeast Asia (Tokyo)** (`ap-northeast-1`), where the live project is.
 4. Click **Create new project** and wait about 2 minutes.
 
 ### 3. Put the keys in `.env.local`
@@ -61,7 +62,8 @@ npx supabase db push
 - It asks for the database password from step 2.
 
 **If `db push` fails:** open **SQL Editor** in Supabase and run each file from `supabase/migrations/`
-in order (0100, 0200, 0300, 0400, 0500). Paste the file, click **Run**, then do the next one.
+in order (oldest first, 0100 … 1100). Paste the file, click **Run**, then do the next one.
+`db push` uses the IPv4 pooler `aws-1-ap-northeast-1.pooler.supabase.com:5432` (user `postgres.<ref>`).
 
 ### 7. Make the live bus private
 **Project Settings → Realtime → Settings** → turn **off** "Allow public access".
@@ -73,6 +75,23 @@ npm run seed
 npm run test:privacy
 ```
 Every line of the privacy test must say **PASS**.
+
+---
+
+## Test project (keep tests away from the live app)
+
+`npm run seed`, `npm run demo` and `npm run test:privacy` **write fake data**. They only belong in a
+separate **test project**, never in the database your schools use.
+
+1. In Supabase, create a second (free) project, e.g. `rega-bus-test`, and do steps 4–7 above for it
+   (including the test phone numbers).
+2. In this folder, make a file **`.env.test.local`** with that project's keys:
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, plus the
+   test lines from `.env.example` (`SEED_PASSWORD`, `TEST_PARENT_A_PHONE`, …). It is never put in git.
+3. Run `npm run seed` then `npm run test:privacy`. The scripts print **"Using the test project"**.
+
+**Safety lock:** these scripts stop by themselves if the database has any school other than the fake
+Test School A / B. So once a real school is in your live project, they can never write fake data there.
 
 ### 9. Start the app
 ```
@@ -135,7 +154,10 @@ public/                  service worker, offline page, icons
 
 ## Before the first real school
 
-- [ ] Connect a real SMS provider for parent codes (Authentication → Phone) and remove the test numbers
-- [ ] Delete the fake test data
+- [ ] Make the test project (above) and check `npm run test:privacy` passes there
+- [ ] Connect a real SMS provider for parent codes (Authentication → Phone) and raise the "SMS per hour" limit
+- [ ] In the live project: remove the test phone numbers and delete the fake test data and test logins
+- [ ] Supabase **Pro** plan (backups; free projects pause) and one test restore; Vercel **Pro** (needed to sell)
 - [ ] A native speaker checks the Kurdish, Arabic and Turkish texts
 - [ ] Raise Supabase's sign-in rate limit if many drivers log in at the same time (Authentication → Rate Limits)
+- [ ] The other items in `docs/audit-2026-12-05.md` (driver GPS on a real phone first)

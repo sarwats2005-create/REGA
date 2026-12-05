@@ -7,6 +7,7 @@ import { createClient, type User } from '@supabase/supabase-js';
 import { deriveDriverPassword, driverEmail } from '../src/lib/auth/driver-credentials';
 import type { Database, TablesInsert } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
+import { assertFakeDataOnly } from './lib/guard';
 import { EMAILS, IDS, PARENT_A_CHILDREN, PARENT_B_CHILDREN, STUDENTS, toWkt } from './lib/test-data';
 
 loadEnv();
@@ -63,6 +64,7 @@ async function ensureUser(spec: { email?: string; phone?: string; password?: str
 
 async function main(): Promise<void> {
   console.log('Seeding fake test data…');
+  await assertFakeDataOnly(admin, 'Seed');
 
   // ── schools ──
   {

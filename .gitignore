@@ -25,6 +25,8 @@ supabase/.branches/
 
 .vercel
 .env*
+# The list of setting NAMES (no values) is shared on purpose.
+!.env.example
 
 # chat transcripts
 2026-*-this-session-*.txt

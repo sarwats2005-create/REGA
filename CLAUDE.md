@@ -13,6 +13,8 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
   polish at 360 px in 4 languages, deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
+- Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
+  safety lock, privacy test passing again, README, `.env.example`). Next: fix phase 2 (driver reliability).
 
 Build one phase at a time. Stop after each phase and wait for the owner's "go".
 
@@ -27,6 +29,8 @@ Build one phase at a time. Stop after each phase and wait for the owner's "go".
   (`can_listen_trip`). Clients can never broadcast.
 - Bus positions older than 30 days get deleted (Phase 6 cron).
 - Run `npm run test:privacy` after any database change. Extend it for every new table or function.
+- Seed / demo / privacy test write fake data: they use `.env.test.local` (test project) when it exists, and
+  `scripts/lib/guard.ts` stops them on any database with a school other than Test School A / B.
 
 ## Tech (fixed)
 Next.js 16 App Router + TypeScript strict (no `any`) · Tailwind v4 · Supabase (Postgres + PostGIS,
