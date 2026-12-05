@@ -1,0 +1,77 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { CircleCheck, House, ShieldCheck } from 'lucide-react';
+import { PinPicker } from '@/components/map/PinPicker';
+import { Button } from '@/components/ui/Button';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { Notice } from '@/components/ui/Notice';
+import { EmptyState } from '@/components/ui/States';
+import { saveHomeFromLink } from '@/lib/actions/location-link';
+import type { ActionFail } from '@/lib/actions/result';
+import { useErrorText } from '@/lib/actions/use-error-text';
+import { ERBIL, type LatLng } from '@/lib/map/cities';
+
+/** The parent stands at home, taps "Use my location", checks the pin, then saves. */
+export function LocationShare({ token }: { token: string }) {
+  const t = useTranslations('link');
+  const errorText = useErrorText();
+  const [point, setPoint] = useState<LatLng | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ActionFail | null>(null);
+  const [done, setDone] = useState(false);
+
+  async function save() {
+    if (!point) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const result = await saveHomeFromLink({ token, lat: point.lat, lng: point.lng });
+      if (result.ok) setDone(true);
+      else setProblem(result);
+    } catch {
+      setProblem({ ok: false, error: 'generic' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <Card>
+        <EmptyState icon={<CircleCheck className="size-7" />} tone="green" title={t('doneTitle')} body={t('doneBody')} />
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader icon={<House className="size-5" />} tone="green" title={t('stepsTitle')} />
+        <ol className="mt-3 flex list-decimal flex-col gap-1 ps-6 text-muted">
+          <li>{t('step1')}</li>
+          <li>{t('step2')}</li>
+          <li>{t('step3')}</li>
+        </ol>
+        <div className="mt-4">
+          <PinPicker value={point} onChange={setPoint} fallbackCenter={ERBIL} allowRemove={false} onAccuracy={setAccuracy} />
+        </div>
+        {accuracy !== null ? (
+          <p className={`mt-3 text-sm font-semibold ${accuracy > 100 ? 'text-warn' : 'text-ok'}`}>
+            {accuracy > 100 ? t('accuracyLow', { meters: accuracy }) : t('accuracyGood', { meters: accuracy })}
+          </p>
+        ) : null}
+      </Card>
+      {problem ? <Notice tone="error">{errorText(problem)}</Notice> : null}
+      <Button size="lg" block disabled={!point} loading={busy} onClick={() => void save()} icon={<House aria-hidden className="size-5" />}>
+        {busy ? t('saving') : t('save')}
+      </Button>
+      <p className="flex items-start gap-2 text-sm text-muted">
+        <ShieldCheck aria-hidden className="mt-0.5 size-4 flex-none text-ok" />
+        {t('privacy')}
+      </p>
+    </>
+  );
+}

@@ -1,0 +1,545 @@
+// Database types for Rêga Bus.
+// Written by hand to match supabase/migrations. After you link the project you can
+// regenerate this file with:  npm run db:types
+// (then keep the helper types at the bottom).
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type UserRole = 'owner' | 'admin' | 'driver' | 'parent';
+export type RouteType = 'morning' | 'afternoon';
+export type TripStatus = 'scheduled' | 'running' | 'finished';
+export type TripEventType = 'picked_up' | 'absent' | 'dropped_off';
+export type AppLocale = 'ckb' | 'ar' | 'en' | 'tr';
+export type HomeSetBy = 'admin' | 'parent';
+
+type NoArgs = Record<PropertyKey, never>;
+
+export type Database = {
+  public: {
+    Tables: {
+      schools: {
+        Row: {
+          id: string;
+          name: string;
+          city: string;
+          plan: string;
+          bus_limit: number;
+          active: boolean;
+          default_locale: AppLocale;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          city?: string;
+          plan?: string;
+          bus_limit?: number;
+          active?: boolean;
+          default_locale?: AppLocale;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          city?: string;
+          plan?: string;
+          bus_limit?: number;
+          active?: boolean;
+          default_locale?: AppLocale;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          id: string;
+          school_id: string | null;
+          full_name: string;
+          phone: string | null;
+          role: UserRole;
+          locale: AppLocale;
+          consent_at: string | null;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          school_id?: string | null;
+          full_name?: string;
+          phone?: string | null;
+          role: UserRole;
+          locale?: AppLocale;
+          consent_at?: string | null;
+          active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          school_id?: string | null;
+          full_name?: string;
+          phone?: string | null;
+          role?: UserRole;
+          locale?: AppLocale;
+          consent_at?: string | null;
+          active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      students: {
+        Row: {
+          id: string;
+          school_id: string;
+          full_name: string;
+          grade: string;
+          home: unknown;
+          address_note: string;
+          active: boolean;
+          created_at: string;
+          home_set_at: string | null;
+          home_set_by: HomeSetBy | null;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          full_name: string;
+          grade?: string;
+          home?: unknown;
+          address_note?: string;
+          active?: boolean;
+          created_at?: string;
+          home_set_at?: string | null;
+          home_set_by?: HomeSetBy | null;
+        };
+        Update: {
+          id?: string;
+          school_id?: string;
+          full_name?: string;
+          grade?: string;
+          home?: unknown;
+          address_note?: string;
+          active?: boolean;
+          created_at?: string;
+          home_set_at?: string | null;
+          home_set_by?: HomeSetBy | null;
+        };
+        Relationships: [];
+      };
+      parent_links: {
+        Row: { parent_id: string; student_id: string; school_id: string; created_at: string };
+        Insert: { parent_id: string; student_id: string; school_id: string; created_at?: string };
+        Update: { parent_id?: string; student_id?: string; school_id?: string; created_at?: string };
+        Relationships: [];
+      };
+      buses: {
+        Row: { id: string; school_id: string; plate: string; seats: number; created_at: string };
+        Insert: { id?: string; school_id: string; plate: string; seats?: number; created_at?: string };
+        Update: { id?: string; school_id?: string; plate?: string; seats?: number; created_at?: string };
+        Relationships: [];
+      };
+      routes: {
+        Row: {
+          id: string;
+          school_id: string;
+          name: string;
+          type: RouteType;
+          bus_id: string | null;
+          driver_id: string | null;
+          start_time: string;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          name: string;
+          type: RouteType;
+          bus_id?: string | null;
+          driver_id?: string | null;
+          start_time: string;
+          active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          school_id?: string;
+          name?: string;
+          type?: RouteType;
+          bus_id?: string | null;
+          driver_id?: string | null;
+          start_time?: string;
+          active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      route_stops: {
+        Row: { route_id: string; student_id: string; school_id: string; stop_order: number };
+        Insert: { route_id: string; student_id: string; school_id: string; stop_order: number };
+        Update: { route_id?: string; student_id?: string; school_id?: string; stop_order?: number };
+        Relationships: [];
+      };
+      trips: {
+        Row: {
+          id: string;
+          route_id: string;
+          school_id: string;
+          trip_date: string;
+          status: TripStatus;
+          started_at: string | null;
+          ended_at: string | null;
+          last_eta_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          route_id: string;
+          school_id: string;
+          trip_date: string;
+          status?: TripStatus;
+          started_at?: string | null;
+          ended_at?: string | null;
+          last_eta_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          route_id?: string;
+          school_id?: string;
+          trip_date?: string;
+          status?: TripStatus;
+          started_at?: string | null;
+          ended_at?: string | null;
+          last_eta_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      trip_events: {
+        Row: {
+          id: string;
+          trip_id: string;
+          student_id: string;
+          school_id: string;
+          type: TripEventType;
+          at: string;
+          location: unknown;
+          created_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          trip_id: string;
+          student_id: string;
+          school_id: string;
+          type: TripEventType;
+          at?: string;
+          location?: unknown;
+          created_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          trip_id?: string;
+          student_id?: string;
+          school_id?: string;
+          type?: TripEventType;
+          at?: string;
+          location?: unknown;
+          created_by?: string | null;
+        };
+        Relationships: [];
+      };
+      bus_positions: {
+        Row: {
+          id: number;
+          trip_id: string;
+          school_id: string;
+          location: unknown;
+          speed: number | null;
+          heading: number | null;
+          accuracy: number | null;
+          at: string;
+        };
+        Insert: {
+          trip_id: string;
+          school_id: string;
+          location: unknown;
+          speed?: number | null;
+          heading?: number | null;
+          accuracy?: number | null;
+          at?: string;
+        };
+        Update: {
+          trip_id?: string;
+          school_id?: string;
+          location?: unknown;
+          speed?: number | null;
+          heading?: number | null;
+          accuracy?: number | null;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      stop_etas: {
+        Row: {
+          trip_id: string;
+          student_id: string;
+          school_id: string;
+          eta_at: string;
+          approximate: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          trip_id: string;
+          student_id: string;
+          school_id: string;
+          eta_at: string;
+          approximate?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          trip_id?: string;
+          student_id?: string;
+          school_id?: string;
+          eta_at?: string;
+          approximate?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          school_id: string | null;
+          endpoint: string;
+          subscription: Json;
+          locale: AppLocale;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          school_id?: string | null;
+          endpoint: string;
+          subscription: Json;
+          locale?: AppLocale;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          school_id?: string | null;
+          endpoint?: string;
+          subscription?: Json;
+          locale?: AppLocale;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      push_log: {
+        Row: { trip_id: string; student_id: string; school_id: string; kind: string; sent_at: string };
+        Insert: { trip_id: string; student_id: string; school_id: string; kind: string; sent_at?: string };
+        Update: { trip_id?: string; student_id?: string; school_id?: string; kind?: string; sent_at?: string };
+        Relationships: [];
+      };
+      login_attempts: {
+        Row: { phone: string; failed_count: number; locked_until: string | null; updated_at: string };
+        Insert: { phone: string; failed_count?: number; locked_until?: string | null; updated_at?: string };
+        Update: { phone?: string; failed_count?: number; locked_until?: string | null; updated_at?: string };
+        Relationships: [];
+      };
+      location_tokens: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          token_hash: string;
+          expires_at: string;
+          used_at: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          student_id: string;
+          token_hash: string;
+          expires_at: string;
+          used_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          school_id?: string;
+          student_id?: string;
+          token_hash?: string;
+          expires_at?: string;
+          used_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      students_admin: {
+        Row: {
+          id: string;
+          school_id: string;
+          full_name: string;
+          grade: string;
+          address_note: string;
+          active: boolean;
+          created_at: string;
+          home_lat: number | null;
+          home_lng: number | null;
+          home_set_at: string | null;
+          home_set_by: HomeSetBy | null;
+        };
+        Relationships: [];
+      };
+      school_overview: {
+        Row: {
+          id: string;
+          name: string;
+          city: string;
+          plan: string;
+          bus_limit: number;
+          active: boolean;
+          default_locale: AppLocale;
+          created_at: string;
+          bus_count: number;
+          student_count: number;
+          students_without_home: number;
+          route_count: number;
+          driver_count: number;
+          parent_count: number;
+          admin_count: number;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      auth_role: { Args: NoArgs; Returns: UserRole | null };
+      auth_school_id: { Args: NoArgs; Returns: string | null };
+      is_owner: { Args: NoArgs; Returns: boolean };
+      is_school_admin: { Args: { target_school: string }; Returns: boolean };
+      today_baghdad: { Args: NoArgs; Returns: string };
+      current_driver_school: { Args: NoArgs; Returns: string | null };
+      current_parent_school: { Args: NoArgs; Returns: string | null };
+      driver_owns_running_trip: { Args: { p_trip_id: string }; Returns: boolean };
+      driver_today_routes: {
+        Args: NoArgs;
+        Returns: {
+          route_id: string;
+          route_name: string;
+          route_type: RouteType;
+          start_time: string;
+          bus_plate: string | null;
+          stop_count: number;
+          trip_id: string | null;
+          trip_status: TripStatus | null;
+        }[];
+      };
+      driver_start_trip: { Args: { p_route_id: string }; Returns: string };
+      driver_end_trip: { Args: { p_trip_id: string }; Returns: undefined };
+      driver_trip_stops: {
+        Args: { p_trip_id: string };
+        Returns: {
+          student_id: string;
+          full_name: string;
+          address_note: string;
+          stop_order: number;
+          lat: number | null;
+          lng: number | null;
+          last_event: TripEventType | null;
+          last_event_at: string | null;
+        }[];
+      };
+      driver_post_position: {
+        Args: {
+          p_trip_id: string;
+          p_lat: number;
+          p_lng: number;
+          p_speed?: number | null;
+          p_heading?: number | null;
+          p_accuracy?: number | null;
+          p_at?: string | null;
+        };
+        Returns: undefined;
+      };
+      driver_mark_stop: {
+        Args: {
+          p_trip_id: string;
+          p_student_id: string;
+          p_type: TripEventType;
+          p_lat?: number | null;
+          p_lng?: number | null;
+          p_at?: string | null;
+          p_event_id?: string | null;
+        };
+        Returns: string;
+      };
+      parent_children: {
+        Args: NoArgs;
+        Returns: {
+          student_id: string;
+          full_name: string;
+          grade: string;
+          school_name: string;
+          route_id: string | null;
+          route_name: string | null;
+          route_type: RouteType | null;
+          start_time: string | null;
+          trip_id: string | null;
+          trip_status: TripStatus | null;
+          last_event: TripEventType | null;
+          last_event_at: string | null;
+        }[];
+      };
+      parent_child_live: {
+        Args: { p_student_id: string };
+        Returns: {
+          student_id: string;
+          home_lat: number | null;
+          home_lng: number | null;
+          trip_id: string | null;
+          route_type: RouteType | null;
+          bus_lat: number | null;
+          bus_lng: number | null;
+          bus_heading: number | null;
+          bus_speed: number | null;
+          bus_at: string | null;
+          eta_at: string | null;
+          eta_approximate: boolean | null;
+          last_event: TripEventType | null;
+          last_event_at: string | null;
+        }[];
+      };
+      can_listen_trip: { Args: { p_topic: string }; Returns: boolean };
+      admin_set_route_stops: { Args: { p_route_id: string; p_student_ids: string[] }; Returns: number };
+      location_link_info: {
+        Args: { p_token: string };
+        Returns: { school_name: string; student_name: string; expires_at: string; has_home: boolean }[];
+      };
+      location_link_save: { Args: { p_token: string; p_lat: number; p_lng: number }; Returns: boolean };
+      server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
+    };
+    Enums: {
+      user_role: UserRole;
+      route_type: RouteType;
+      trip_status: TripStatus;
+      trip_event_type: TripEventType;
+      app_locale: AppLocale;
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
+
+// ── helpers ──────────────────────────────────────────────────────────
+type PublicSchema = Database['public'];
+export type Tables<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Row'];
+export type TablesInsert<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Insert'];
+export type FunctionReturns<T extends keyof PublicSchema['Functions']> = PublicSchema['Functions'][T]['Returns'];
+export type Views<T extends keyof PublicSchema['Views']> = PublicSchema['Views'][T]['Row'];

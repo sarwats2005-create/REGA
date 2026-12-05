@@ -1,0 +1,121 @@
+import { z } from 'zod';
+import { PIN_PATTERN } from '@/lib/auth/driver-login-contract';
+import type { ActionError } from '@/lib/actions/result';
+
+// Shapes of what the forms send. Used on the server (always) and in forms (for quick hints).
+// Plain-language errors come from FIELD_ERRORS, so the user sees "Type a name", not "too_small".
+
+export const PLANS = ['trial', 'paid'] as const;
+export const LOCALES = ['ckb', 'ar', 'en', 'tr'] as const;
+export const ROUTE_TYPES = ['morning', 'afternoon'] as const;
+export const PASSWORD_MIN = 10;
+
+const id = z.guid();
+const text = (max: number) => z.string().trim().max(max);
+const name = (max: number) => z.string().trim().min(1).max(max);
+const point = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+
+export const StudentInput = z.object({
+  id: id.nullable(),
+  fullName: name(120),
+  grade: text(20),
+  addressNote: text(300),
+  home: point.nullable(),
+  /** Only on "add student": optional parent to create or link at the same time. */
+  parentPhone: text(40).optional(),
+  parentName: text(120).optional(),
+});
+export type StudentInput = z.infer<typeof StudentInput>;
+
+export const ParentInput = z.object({
+  id: id.nullable(),
+  fullName: text(120),
+  phone: z.string().trim().min(1).max(40),
+  studentIds: z.array(id).max(20),
+});
+export type ParentInput = z.infer<typeof ParentInput>;
+
+export const BusInput = z.object({
+  id: id.nullable(),
+  plate: name(20),
+  seats: z.number().int().min(0).max(120),
+});
+export type BusInput = z.infer<typeof BusInput>;
+
+export const DriverInput = z.object({
+  id: id.nullable(),
+  fullName: name(120),
+  phone: z.string().trim().min(1).max(40),
+  /** Required for a new driver or a new phone number; empty = keep the PIN. */
+  pin: z.union([z.string().regex(PIN_PATTERN), z.literal('')]),
+});
+export type DriverInput = z.infer<typeof DriverInput>;
+
+export const RouteInput = z.object({
+  id: id.nullable(),
+  name: name(80),
+  type: z.enum(ROUTE_TYPES),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  busId: id.nullable(),
+  driverId: id.nullable(),
+});
+export type RouteInput = z.infer<typeof RouteInput>;
+
+export const RouteStopsInput = z.object({
+  routeId: id,
+  studentIds: z.array(id).max(300),
+});
+
+export const SchoolInput = z.object({
+  id: id.nullable(),
+  name: name(120),
+  city: text(80),
+  plan: z.enum(PLANS),
+  busLimit: z.number().int().min(0).max(500),
+  active: z.boolean(),
+  defaultLocale: z.enum(LOCALES),
+});
+export type SchoolInput = z.infer<typeof SchoolInput>;
+
+export const StaffInput = z.object({
+  schoolId: id,
+  fullName: name(120),
+  email: z.email().max(200),
+});
+export type StaffInput = z.infer<typeof StaffInput>;
+
+export const PasswordInput = z.object({
+  password: z.string().min(PASSWORD_MIN).max(200),
+  confirm: z.string().max(200),
+});
+
+export const LocationLinkInput = z.object({
+  token: z.string().min(20).max(200),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+
+/** First problem in a form → { error, field } for the screen. */
+const FIELD_ERRORS: Record<string, ActionError> = {
+  fullName: 'nameRequired',
+  name: 'nameRequired',
+  plate: 'plateRequired',
+  seats: 'seatsInvalid',
+  phone: 'phoneInvalid',
+  parentPhone: 'phoneInvalid',
+  pin: 'pinInvalid',
+  email: 'emailInvalid',
+  startTime: 'timeInvalid',
+  busLimit: 'busLimitInvalid',
+  password: 'passwordShort',
+  home: 'locationInvalid',
+  lat: 'locationInvalid',
+  lng: 'locationInvalid',
+  studentIds: 'tooManyStops',
+};
+
+export function firstIssue(error: z.ZodError): { error: ActionError; field?: string } {
+  const issue = error.issues[0];
+  const field = typeof issue?.path[0] === 'string' ? issue.path[0] : undefined;
+  return { error: (field && FIELD_ERRORS[field]) || 'generic', field };
+}

@@ -1,0 +1,47 @@
+import type { Metadata } from 'next';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { z } from 'zod';
+import { RoleShell } from '@/components/shell/RoleShell';
+import { localeFromParams } from '@/i18n/params';
+import { requireRole } from '@/lib/auth/roles';
+import { createServerSupabase } from '@/lib/supabase/server';
+import { ParentForm } from '../ParentForm';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = await localeFromParams(params);
+  const t = await getTranslations({ locale, namespace: 'parents' });
+  return { title: t('add') };
+}
+
+export default async function NewParentPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ student?: string | string[] }>;
+}) {
+  const locale = await localeFromParams(params);
+  setRequestLocale(locale);
+  await requireRole(locale, 'admin');
+  const t = await getTranslations();
+  const { student } = await searchParams;
+  const preselect = typeof student === 'string' && z.guid().safeParse(student).success ? student : undefined;
+
+  const supabase = await createServerSupabase();
+  const { data: students } = await supabase
+    .from('students_admin')
+    .select('id, full_name, grade')
+    .eq('active', true)
+    .order('full_name');
+  // Coming from a student's page: "Back" returns there.
+  const back = preselect ? `/admin/students/${preselect}` : '/admin/parents';
+
+  return (
+    <RoleShell role="admin" title={t('parents.add')} back={{ href: back, label: t('common.back') }}>
+      <ParentForm
+        students={(students ?? []).map((s) => ({ id: s.id, fullName: s.full_name, grade: s.grade }))}
+        preselect={preselect}
+      />
+    </RoleShell>
+  );
+}

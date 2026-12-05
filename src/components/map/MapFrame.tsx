@@ -1,0 +1,35 @@
+'use client';
+
+import type { RefObject } from 'react';
+import { useTranslations } from 'next-intl';
+import { MapPinOff } from 'lucide-react';
+
+/** Map box with a loading shimmer and a clear message if the map cannot load. */
+export function MapFrame({
+  containerRef,
+  ready,
+  failed,
+  label,
+  tall = false,
+}: {
+  containerRef: RefObject<HTMLDivElement | null>;
+  ready: boolean;
+  failed: boolean;
+  label: string;
+  tall?: boolean;
+}) {
+  const t = useTranslations('map');
+  return (
+    <div className={`map-box ${tall ? 'map-box-tall' : ''}`} role="region" aria-label={label}>
+      {/* Full width + height (not "absolute"): the map's own CSS makes its container position:relative. */}
+      <div ref={containerRef} className="h-full w-full" />
+      {!ready && !failed ? <div aria-hidden className="skeleton absolute inset-0 rounded-none" /> : null}
+      {failed ? (
+        <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-soft p-4 text-center">
+          <MapPinOff aria-hidden className="size-7 text-muted" />
+          <p className="font-semibold">{t('mapFailed')}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}

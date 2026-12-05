@@ -1,0 +1,107 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { Power } from 'lucide-react';
+import { z } from 'zod';
+import { RoleShell } from '@/components/shell/RoleShell';
+import { ConfirmButton } from '@/components/ui/ConfirmButton';
+import { LoadError } from '@/components/ui/LoadError';
+import { Notice } from '@/components/ui/Notice';
+import { localeFromParams } from '@/i18n/params';
+import { setRouteActive } from '@/lib/actions/routes';
+import { schoolMapCenter } from '@/lib/admin/map-center';
+import { requireRole } from '@/lib/auth/roles';
+import { createServerSupabase } from '@/lib/supabase/server';
+import { RouteForm } from '../RouteForm';
+import { StopsEditor } from '../StopsEditor';
+
+type Params = Promise<{ locale: string; id: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const locale = await localeFromParams(params);
+  const t = await getTranslations({ locale, namespace: 'routes' });
+  return { title: t('title') };
+}
+
+export default async function RoutePage({ params }: { params: Params }) {
+  const locale = await localeFromParams(params);
+  setRequestLocale(locale);
+  const { profile } = await requireRole(locale, 'admin');
+  const { id } = await params;
+  if (!z.guid().safeParse(id).success) notFound();
+  const t = await getTranslations();
+  const back = { href: '/admin/routes', label: t('common.back') };
+
+  const supabase = await createServerSupabase();
+  const [{ data: route, error }, { data: stops }, { data: students }, { data: buses }, { data: drivers }, center] =
+    await Promise.all([
+      supabase.from('routes').select('*').eq('id', id).maybeSingle(),
+      supabase.from('route_stops').select('student_id, stop_order').eq('route_id', id).order('stop_order'),
+      supabase
+        .from('students_admin')
+        .select('id, full_name, grade, address_note, home_lat, home_lng, active')
+        .order('full_name'),
+      supabase.from('buses').select('id, plate').order('plate'),
+      supabase.from('profiles').select('id, full_name, active').eq('role', 'driver').order('full_name'),
+      schoolMapCenter(supabase, profile.school_id ?? ''),
+    ]);
+  if (error) {
+    return (
+      <RoleShell role="admin" title={t('routes.title')} back={back}>
+        <LoadError retryHref={`/admin/routes/${id}`} />
+      </RoleShell>
+    );
+  }
+  if (!route) notFound();
+
+  const onRoute = new Set((stops ?? []).map((s) => s.student_id));
+  // Active students can be added; a turned-off student still on the route is shown so it can be removed.
+  const options = (students ?? [])
+    .filter((s) => s.active || onRoute.has(s.id))
+    .map((s) => ({
+      id: s.id,
+      fullName: s.full_name,
+      grade: s.grade,
+      addressNote: s.address_note,
+      lat: s.home_lat,
+      lng: s.home_lng,
+    }));
+  const driverOptions = (drivers ?? [])
+    .filter((d) => d.active || d.id === route.driver_id)
+    .map((d) => ({ id: d.id, fullName: d.full_name }));
+
+  return (
+    <RoleShell role="admin" title={route.name} back={back}>
+      {!route.active ? <Notice tone="warn">{t('routes.offNotice')}</Notice> : null}
+      <StopsEditor
+        routeId={route.id}
+        initialIds={(stops ?? []).map((s) => s.student_id)}
+        students={options}
+        fallbackCenter={center}
+      />
+      <RouteForm
+        route={{
+          id: route.id,
+          name: route.name,
+          type: route.type,
+          startTime: route.start_time.slice(0, 5),
+          busId: route.bus_id,
+          driverId: route.driver_id,
+        }}
+        buses={buses ?? []}
+        drivers={driverOptions}
+      />
+      <ConfirmButton
+        block
+        variant="ghost"
+        icon={<Power aria-hidden className="size-5" />}
+        label={route.active ? t('routes.turnOff') : t('routes.turnOn')}
+        title={route.active ? t('routes.turnOffTitle') : t('routes.turnOnTitle')}
+        body={route.active ? t('routes.turnOffBody') : t('routes.turnOnBody')}
+        confirmLabel={route.active ? t('common.turnOff') : t('common.turnOn')}
+        confirmVariant={route.active ? 'danger' : 'ok'}
+        action={setRouteActive.bind(null, route.id, !route.active)}
+      />
+    </RoleShell>
+  );
+}

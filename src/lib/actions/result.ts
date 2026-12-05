@@ -1,0 +1,57 @@
+// What every save action returns. Error names match the "errors" texts in src/messages/*.json,
+// so the screen can show a plain sentence in the user's language.
+
+export const ACTION_ERRORS = [
+  'generic',
+  'notAllowed',
+  'nameRequired',
+  'phoneInvalid',
+  'pinInvalid',
+  'emailInvalid',
+  'plateRequired',
+  'plateTaken',
+  'seatsInvalid',
+  'busLimit',
+  'busLimitInvalid',
+  'timeInvalid',
+  'phoneTaken',
+  'driverExists',
+  'emailTaken',
+  'passwordShort',
+  'passwordMismatch',
+  'tooManyStops',
+  'childRequired',
+  'locationInvalid',
+  'linkInvalid',
+] as const;
+
+export type ActionError = (typeof ACTION_ERRORS)[number];
+
+export type ActionFail = {
+  ok: false;
+  error: ActionError;
+  /** Which form field the error belongs to (shown under that field). */
+  field?: string;
+  values?: Record<string, string | number>;
+};
+
+export type ActionResult<T = null> = { ok: true; data: T } | ActionFail;
+
+export function ok<T>(data: T): { ok: true; data: T } {
+  return { ok: true, data };
+}
+
+export function fail(error: ActionError, field?: string, values?: Record<string, string | number>): ActionFail {
+  return { ok: false, error, field, values };
+}
+
+/** Turns a database error into a plain error name. */
+export function dbError(error: { code?: string; message?: string } | null | undefined): ActionFail {
+  const message = error?.message ?? '';
+  if (message.includes('bus_limit_reached')) return fail('busLimit');
+  if (message.includes('too_many_stops')) return fail('tooManyStops');
+  if (error?.code === '42501' || message.includes('not_allowed') || message.includes('row-level security')) {
+    return fail('notAllowed');
+  }
+  return fail('generic');
+}

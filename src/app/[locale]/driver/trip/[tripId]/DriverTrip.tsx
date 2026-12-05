@@ -1,0 +1,347 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { CircleCheck, Navigation, Square, UserCheck, UserX } from 'lucide-react';
+import { DriverMap, type DriverMapStop } from '@/components/map/DriverMap';
+import { Button } from '@/components/ui/Button';
+import { ButtonLink } from '@/components/ui/ButtonLink';
+import { Card, CardHeader } from '@/components/ui/Card';
+import { Notice } from '@/components/ui/Notice';
+import { Pill } from '@/components/ui/Pill';
+import { Sheet } from '@/components/ui/Sheet';
+import { EmptyState } from '@/components/ui/States';
+import { distanceKm, navigateUrl } from '@/lib/driver/geo';
+import { useGps, useNavApp, useOnline, useTicker, useWakeLock } from '@/lib/driver/hooks';
+import { cancel, enqueue, flush, releaseWaiting } from '@/lib/driver/queue';
+import type { LatLng } from '@/lib/map/cities';
+import { getBrowserSupabase } from '@/lib/supabase/client';
+import type { RouteType, TripEventType } from '@/types/database';
+import { NavAppChoice } from '../../DriverRoutes';
+
+export interface TripStop {
+  studentId: string;
+  name: string;
+  note: string;
+  order: number;
+  lat: number | null;
+  lng: number | null;
+  last: TripEventType | null;
+}
+
+interface Mark {
+  type: TripEventType;
+  /** Set while the tap can still be undone (not yet sent). */
+  eventId: string | null;
+  until: number;
+}
+
+const POSITION_EVERY_MS = 5000;
+const UNDO_MS = 10_000;
+const GPS_LOST_MS = 30_000;
+const TICK_EVERY_MS = 15_000;
+
+/** Read the clock only inside taps (not while drawing the screen). */
+const undoDeadline = () => Date.now() + UNDO_MS;
+
+/**
+ * The driver's trip screen: live GPS (sent every 5 s), the screen kept on, the next stop
+ * with Navigate, Picked up / Absent / Dropped off with a 10-second Undo, and End trip.
+ * Everything goes through the phone's outbox, so nothing is lost without internet.
+ */
+export function DriverTrip({
+  tripId,
+  routeType,
+  finished,
+  stops,
+  fallbackCenter,
+}: {
+  tripId: string;
+  routeType: RouteType;
+  finished: boolean;
+  stops: TripStop[];
+  fallbackCenter: LatLng;
+}) {
+  const t = useTranslations('driver');
+  const tc = useTranslations('common');
+  const supabase = useMemo(() => getBrowserSupabase(), []);
+  const [ended, setEnded] = useState(finished);
+  const { fix, problem } = useGps(!ended);
+  useWakeLock(!ended);
+  const online = useOnline();
+  const navApp = useNavApp();
+  const now = useTicker(1000);
+
+  const [marks, setMarks] = useState<Record<string, Mark>>(() =>
+    Object.fromEntries(stops.flatMap((s) => (s.last ? [[s.studentId, { type: s.last, eventId: null, until: 0 }]] : []))),
+  );
+  const [selected, setSelected] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(0);
+  const [endOpen, setEndOpen] = useState(false);
+  const lastSent = useRef(0);
+
+  // Bus position: at most one every 5 seconds, through the outbox.
+  useEffect(() => {
+    if (!fix || ended || fix.at - lastSent.current < POSITION_EVERY_MS) return;
+    lastSent.current = fix.at;
+    void enqueue({
+      id: crypto.randomUUID(),
+      kind: 'position',
+      tripId,
+      lat: fix.lat,
+      lng: fix.lng,
+      speed: fix.speed,
+      heading: fix.heading,
+      accuracy: fix.accuracy,
+      at: new Date(fix.at).toISOString(),
+    })
+      .then(() => flush(supabase))
+      .then((result) => setWaiting(result.left));
+  }, [fix, ended, supabase, tripId]);
+
+  // Empty the outbox every few seconds and as soon as the internet is back.
+  useEffect(() => {
+    let alive = true;
+    const run = () => {
+      void flush(supabase).then((result) => {
+        if (alive) setWaiting(result.left);
+      });
+    };
+    run();
+    const id = window.setInterval(run, 4000);
+    window.addEventListener('online', run);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+      window.removeEventListener('online', run);
+    };
+  }, [supabase]);
+
+  // Every 15 s ask the server to update arrival times and send parents their alerts.
+  useEffect(() => {
+    if (ended) return;
+    const tick = () => {
+      if (navigator.onLine) void fetch(`/api/trips/${tripId}/tick`, { method: 'POST' }).catch(() => {});
+    };
+    const first = window.setTimeout(tick, 3000);
+    const id = window.setInterval(tick, TICK_EVERY_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, [tripId, ended]);
+
+  const remaining = stops.filter((s) => !marks[s.studentId]);
+  const current = remaining.find((s) => s.studentId === selected) ?? remaining[0] ?? null;
+  const here = fix ? { lat: fix.lat, lng: fix.lng } : null;
+  const target = current && current.lat !== null && current.lng !== null ? { lat: current.lat, lng: current.lng } : null;
+  const km = here && target ? distanceKm(here, target) : null;
+  const undoable = Object.entries(marks)
+    .filter(([, m]) => m.eventId && m.until > now)
+    .sort((a, b) => b[1].until - a[1].until)[0];
+
+  const mapStops: DriverMapStop[] = useMemo(
+    () =>
+      stops.flatMap((s) =>
+        s.lat !== null && s.lng !== null
+          ? [{ id: s.studentId, order: s.order, lat: s.lat, lng: s.lng, name: s.name, done: Boolean(marks[s.studentId]) }]
+          : [],
+      ),
+    [stops, marks],
+  );
+
+  function mark(stop: TripStop, type: TripEventType) {
+    const eventId = crypto.randomUUID();
+    const until = undoDeadline();
+    setMarks((current) => ({ ...current, [stop.studentId]: { type, eventId, until } }));
+    setSelected(null);
+    navigator.vibrate?.(40);
+    void enqueue({
+      id: eventId,
+      kind: 'event',
+      tripId,
+      studentId: stop.studentId,
+      type,
+      lat: fix?.lat ?? null,
+      lng: fix?.lng ?? null,
+      at: new Date().toISOString(),
+      sendAfter: until,
+    });
+  }
+
+  async function undo(studentId: string) {
+    const m = marks[studentId];
+    if (!m?.eventId) return;
+    if (await cancel(m.eventId)) {
+      setMarks((current) => {
+        const next = { ...current };
+        delete next[studentId];
+        return next;
+      });
+      setSelected(studentId);
+    }
+  }
+
+  async function endTrip() {
+    await releaseWaiting(tripId);
+    await enqueue({ id: crypto.randomUUID(), kind: 'end', tripId });
+    setEnded(true);
+    setEndOpen(false);
+    navigator.vibrate?.(60);
+    const result = await flush(supabase);
+    setWaiting(result.left);
+  }
+
+  const doneCount = stops.length - remaining.length;
+  const nameOf = (id: string) => stops.find((s) => s.studentId === id)?.name ?? '';
+
+  if (ended) {
+    return (
+      <>
+        <Card>
+          <EmptyState
+            icon={<CircleCheck className="size-7" />}
+            tone="green"
+            title={t('endedTitle')}
+            body={t('endedBody', { done: doneCount, total: stops.length })}
+            action={
+              <ButtonLink href="/driver" size="driver" block>
+                {t('backToday')}
+              </ButtonLink>
+            }
+          />
+        </Card>
+        {waiting > 0 ? <Notice tone="warn">{t('endedWaiting', { count: waiting })}</Notice> : null}
+      </>
+    );
+  }
+
+  const gpsLost = problem === 'unavailable' || (fix !== null && now - fix.at > GPS_LOST_MS);
+
+  return (
+    <>
+      {problem === 'denied' ? <Notice tone="error">{t('gpsDenied')}</Notice> : null}
+      {problem === 'unsupported' ? <Notice tone="error">{t('gpsUnsupported')}</Notice> : null}
+      {gpsLost ? <Notice tone="error">{t('gpsLost')}</Notice> : null}
+      {!fix && !problem ? <Notice tone="warn">{t('gpsWaiting')}</Notice> : null}
+      {!online ? <Notice tone="error">{t('offline', { count: waiting })}</Notice> : null}
+      <Notice tone="info">{t('keepOpenTrip')}</Notice>
+
+      {current ? (
+        <section className="bg-hero flex flex-col gap-4 p-5" aria-live="polite">
+          <div>
+            <p className="font-semibold text-white/85">{t('nextStop', { number: current.order, total: stops.length })}</p>
+            <h2 className="mt-1 text-2xl leading-tight font-bold">{current.name}</h2>
+            {current.note ? <p className="mt-1 font-medium text-white">{current.note}</p> : null}
+            <p className="mt-2 font-semibold text-white">
+              {target ? (km !== null ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) }) : t('distanceUnknown')) : t('noHomePin')}
+            </p>
+          </div>
+          {target ? (
+            <a
+              href={navigateUrl(navApp, target)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-driver btn-light w-full"
+            >
+              <Navigation aria-hidden className="size-6" />
+              <span>{t('navigate', { app: t(`navApps.${navApp}`) })}</span>
+            </a>
+          ) : null}
+        </section>
+      ) : (
+        <Card>
+          <EmptyState icon={<CircleCheck className="size-7" />} tone="green" title={t('allDone')} body={t('allDoneBody')} />
+        </Card>
+      )}
+
+      {current ? (
+        <div className="grid grid-cols-2 gap-3">
+          {routeType === 'morning' ? (
+            <Button variant="ok" size="driver" onClick={() => mark(current, 'picked_up')} icon={<UserCheck aria-hidden className="size-6" />}>
+              {t('events.picked_up')}
+            </Button>
+          ) : (
+            <Button variant="ok" size="driver" onClick={() => mark(current, 'dropped_off')} icon={<UserCheck aria-hidden className="size-6" />}>
+              {t('events.dropped_off')}
+            </Button>
+          )}
+          <Button variant="secondary" size="driver" onClick={() => mark(current, 'absent')} icon={<UserX aria-hidden className="size-6" />}>
+            {t('events.absent')}
+          </Button>
+        </div>
+      ) : null}
+
+      {undoable ? (
+        <div className="surface flex items-center gap-3 p-3" role="status">
+          <p className="min-w-0 flex-1 font-semibold">
+            {t('markedAs', { name: nameOf(undoable[0]), status: t(`events.${undoable[1].type}`) })}
+          </p>
+          <Button variant="secondary" size="md" onClick={() => void undo(undoable[0])}>
+            {t('undoIn', { seconds: Math.max(1, Math.ceil((undoable[1].until - now) / 1000)) })}
+          </Button>
+        </div>
+      ) : null}
+
+      {!current ? (
+        <Button size="driver" block onClick={() => void endTrip()} icon={<Square aria-hidden className="size-5" />}>
+          {t('endTrip')}
+        </Button>
+      ) : null}
+
+      <DriverMap bus={here} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} />
+
+      <Card>
+        <CardHeader icon={<CircleCheck className="size-5" />} tone="green" title={t('stops')} hint={t('stopsDone', { done: doneCount, total: stops.length })} />
+        <ol className="mt-4 flex flex-col gap-2">
+          {stops.map((stop) => {
+            const m = marks[stop.studentId];
+            const isNext = current?.studentId === stop.studentId;
+            return (
+              <li key={stop.studentId}>
+                <button
+                  type="button"
+                  disabled={Boolean(m)}
+                  onClick={() => setSelected(stop.studentId)}
+                  className={`list-option ${isNext ? 'outline-2 outline-brand/40' : ''} ${m ? 'opacity-70' : ''}`}
+                  aria-current={isNext ? 'true' : undefined}
+                >
+                  <span className="stop-number" aria-hidden>
+                    {stop.order}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-start font-semibold">{stop.name}</span>
+                  {m ? (
+                    <Pill tone={m.type === 'absent' ? 'orange' : 'green'}>{t(`events.${m.type}`)}</Pill>
+                  ) : isNext ? (
+                    <Pill tone="brand">{t('next')}</Pill>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="mt-3 text-sm text-muted">{t('tapToChoose')}</p>
+      </Card>
+
+      {current ? (
+        <Button variant="ghost" size="driver" block onClick={() => setEndOpen(true)} icon={<Square aria-hidden className="size-5" />}>
+          {t('endTrip')}
+        </Button>
+      ) : null}
+
+      <NavAppChoice />
+
+      <Sheet open={endOpen} onClose={() => setEndOpen(false)} title={t('endTitle')} closeLabel={tc('close')}>
+        <p className="text-muted">{remaining.length > 0 ? t('endBodyLeft', { count: remaining.length }) : t('endBody')}</p>
+        <div className="mt-5 flex flex-col gap-2">
+          <Button variant="danger" size="driver" block onClick={() => void endTrip()}>
+            {t('endTrip')}
+          </Button>
+          <Button variant="ghost" block onClick={() => setEndOpen(false)}>
+            {tc('cancel')}
+          </Button>
+        </div>
+      </Sheet>
+    </>
+  );
+}

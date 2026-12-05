@@ -1,0 +1,75 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Check, Globe } from 'lucide-react';
+import { usePathname, useRouter } from '@/i18n/navigation';
+import { isRtl, localeNames, locales, type Locale } from '@/i18n/routing';
+import { saveMyLocale } from '@/lib/actions/locale';
+import { Sheet } from '@/components/ui/Sheet';
+
+/** Language button + bottom sheet. Switching to Kurdish or Arabic flips the layout right-to-left. */
+export function LanguageSwitcher({
+  onDark = false,
+  saveToProfile = false,
+  wide = false,
+}: {
+  onDark?: boolean;
+  /** Also remember the choice on the user's profile (when logged in). */
+  saveToProfile?: boolean;
+  wide?: boolean;
+}) {
+  const t = useTranslations('common');
+  const locale = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  function choose(next: Locale) {
+    setOpen(false);
+    if (next === locale) return;
+    startTransition(async () => {
+      if (saveToProfile) await saveMyLocale(next);
+      router.replace(pathname, { locale: next });
+    });
+  }
+
+  const look = onDark ? 'btn-on-dark' : wide ? 'btn-secondary w-full' : 'btn-ghost';
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        disabled={pending}
+        className={`btn btn-sm ${look}`}
+      >
+        <Globe aria-hidden className="size-5 flex-none" />
+        <span>{localeNames[locale]}</span>
+        <span className="sr-only">· {t('language')}</span>
+      </button>
+
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('language')} closeLabel={t('close')}>
+        <ul className="flex flex-col gap-2">
+          {locales.map((code) => (
+            <li key={code}>
+              <button
+                type="button"
+                lang={code}
+                dir={isRtl(code) ? 'rtl' : 'ltr'}
+                aria-current={code === locale ? 'true' : undefined}
+                onClick={() => choose(code)}
+                className="list-option"
+              >
+                <span className="flex-1 text-start text-lg font-semibold">{localeNames[code]}</span>
+                {code === locale ? <Check aria-hidden className="size-5 flex-none" /> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+    </>
+  );
+}

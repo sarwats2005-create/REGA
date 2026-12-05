@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# secrets: never commit these
+.env
+.env.local
+.env.*.local
+.env.production
+
+# supabase cli
+supabase/.temp/
+supabase/.branches/
+
+# misc
+.DS_Store
+*.log
+.vercel
+
+.vercel
+.env*
+
+# chat transcripts
+2026-*-this-session-*.txt
