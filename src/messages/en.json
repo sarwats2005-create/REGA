@@ -158,6 +158,42 @@
     "drivers": "Drivers",
     "homesMissing": "Without home pin"
   },
+  "today": {
+    "title": "Today",
+    "open": "Open today’s trips",
+    "summary": "Today in short",
+    "onRoad": "{count, plural, one {# bus is} other {# buses are}} on the road now",
+    "noneOnRoad": "No bus is on the road right now",
+    "autoUpdate": "This screen updates by itself.",
+    "pickedCount": "Picked up: {count}",
+    "absentCount": "Absent: {count}",
+    "routes": "Routes today",
+    "noRoutesTitle": "No routes yet",
+    "noRoutesBody": "Build a route first. Then you can follow every trip here.",
+    "buildRoute": "Build a route",
+    "startsAt": "Starts at {time}",
+    "startedAt": "Started at {time}",
+    "endedAt": "Ended at {time}",
+    "progress": "{done} of {total} stops done",
+    "progressLabel": "Stops",
+    "noGps": "No GPS",
+    "noGpsBody": "No new bus position for over a minute. The driver’s phone may have no signal. Call the driver if it goes on.",
+    "lateBody": "The start time has passed and the trip has not started. Call the driver.",
+    "state": {
+      "running": "On the road",
+      "finished": "Finished",
+      "late": "Not started",
+      "later": "Later today"
+    },
+    "bus": "Bus",
+    "driver": "Driver",
+    "callDriver": "Call",
+    "children": "Children on this route",
+    "noStops": "No children on this route yet.",
+    "expected": "About {time}",
+    "noHome": "No home pin",
+    "editRoute": "Edit this route"
+  },
   "driver": {
     "title": "Today",
     "emptyTitle": "Your trips will appear here",
@@ -215,8 +251,52 @@
   },
   "parent": {
     "title": "My children",
-    "emptyTitle": "Your child's bus will appear here",
-    "emptyBody": "When the bus is on the way, you will see it on the map and when it reaches your home."
+    "noChildrenTitle": "No children yet",
+    "noChildrenBody": "Your school has not linked a child to your phone number yet. Please ask the school.",
+    "noRoute": "Not on a bus route yet.",
+    "nextToday": "Next trip today at <t>{time}</t>",
+    "nextLater": "Next trip at <t>{time}</t>",
+    "watchBus": "Watch the bus",
+    "openMap": "Open the map",
+    "today": "Today",
+    "status": {
+      "waiting": "Waiting",
+      "on_the_way": "Bus on the way",
+      "picked_up": "Picked up",
+      "absent": "Absent",
+      "dropped_off": "Dropped off",
+      "finished": "Trip finished"
+    },
+    "live": {
+      "onTheWay": "The bus is on the way",
+      "onBoard": "Your child is on the bus",
+      "updatedSeconds": "Updated {seconds, plural, one {# second} other {# seconds}} ago",
+      "updatedMinutes": "Updated {minutes, plural, one {# minute} other {# minutes}} ago",
+      "waitingGps": "Waiting for the bus location…",
+      "stale": "No new bus location for over a minute. The driver's phone may have weak signal.",
+      "doneHidden": "Your child's stop is done, so the bus is no longer shown.",
+      "noTrip": "No trip right now",
+      "noTripBody": "You will see the bus here as soon as the driver starts the trip.",
+      "noHome": "Your home is not on the map yet. Ask the school to add it.",
+      "updateFailed": "Could not update. Trying again…"
+    },
+    "eta": {
+      "arrives": "Arrives in about {minutes} min · <t>{time}</t>",
+      "arrivingNow": "The bus is arriving now",
+      "approximate": "Estimated time (road data not available right now)."
+    },
+    "alerts": {
+      "title": "Phone alerts",
+      "body": "We tell you when the trip starts, when the bus is about 5 minutes away, and when your child is picked up, absent or dropped off.",
+      "turnOn": "Turn on alerts",
+      "turnOff": "Turn off alerts",
+      "on": "Alerts are on for this phone.",
+      "blocked": "Alerts are blocked. Allow notifications for this app in your phone settings, then come back.",
+      "unsupported": "This browser cannot show alerts. On Android use Chrome; on iPhone use the installed app.",
+      "iphoneTitle": "On iPhone, add the app first",
+      "iphoneSteps": "Tap the Share button, then “Add to Home Screen”. Open Rêga Bus from your Home Screen and turn on alerts there.",
+      "failed": "Could not turn on alerts. Check your internet and try again."
+    }
   },
   "account": {
     "title": "Account",
@@ -302,7 +382,12 @@
     "locationFailed": "Could not find your location. Go near a window or outside and try again, or tap the map.",
     "mapFailed": "The map could not load. Check your internet.",
     "busHere": "The bus (you)",
-    "driverMapLabel": "Map of the bus and the stops"
+    "driverMapLabel": "Map of the bus and the stops",
+    "parentMapLabel": "Map of the bus and your home",
+    "bus": "The bus",
+    "busStale": "The bus (no new location for over a minute)",
+    "yourHome": "Your home",
+    "adminMapLabel": "Map of the school’s buses on the road"
   },
   "password": {
     "title": "Password",
@@ -508,5 +593,40 @@
     "saving": "Saving…",
     "save": "Save my home",
     "privacy": "Only your child’s school, the bus driver on the trip day, and you can see this location."
+  },
+  "consent": {
+    "title": "Privacy",
+    "heading": "Before you start",
+    "intro": "Rêga Bus shows you your child's school bus. Please read how we use your information.",
+    "p1": "Your child's home location is used only to show you the bus and when it will arrive.",
+    "p2": "Other parents never see your home, your child's name or your stop.",
+    "p3": "You see the bus only while it is on your child's trip.",
+    "p4": "Bus location history is deleted after 30 days.",
+    "readPolicy": "Read the full privacy policy",
+    "agree": "I have read this and I agree.",
+    "accept": "Agree and continue",
+    "declineHint": "If you do not agree, you can log out. Your school can answer your questions."
+  },
+  "push": {
+    "trip_started": {
+      "title": "The bus is on its way",
+      "body": "{route} has started. Open Rêga Bus to watch the bus."
+    },
+    "five_min": {
+      "title": "The bus is almost there",
+      "body": "The bus is about 5 minutes from {name}’s home."
+    },
+    "picked_up": {
+      "title": "{name} is on the bus",
+      "body": "Picked up at {time}."
+    },
+    "absent": {
+      "title": "{name} was marked absent",
+      "body": "The driver marked {name} absent at {time}."
+    },
+    "dropped_off": {
+      "title": "{name} was dropped off",
+      "body": "Dropped off at {time}."
+    }
   }
 }

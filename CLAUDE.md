@@ -8,9 +8,11 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 1: database + RLS, logins (parent OTP, driver phone+PIN, staff email), native PWA shell, 4 languages, seed, privacy test
 - [x] Phase 2: owner panel + school admin panels (students + home pins, parents, buses, drivers, routes with drag order)
 - [x] Phase 3: driver trip screen + live GPS + offline queue + Navigate button
-- [ ] Phase 4: parent consent + live map
-- [ ] Phase 5: ETA (OpenRouteService, server only) + Web Push alerts
-- [ ] Phase 6: pg_cron clean-up, admin dashboard, polish at 360 px in 4 languages, deploy, admin guide
+- [x] Phase 4: parent consent + live map (Realtime ON since 2026-11-30; browser-tested on the live site 2026-12-05)
+- [x] Phase 5: ETA (OpenRouteService, server only) + Web Push alerts (browser-tested on the live site 2026-12-05)
+- [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
+  polish at 360 px in 4 languages, deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
+- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
 
 Build one phase at a time. Stop after each phase and wait for the owner's "go".
 
@@ -34,6 +36,8 @@ Never: Google Maps JS API, native apps, route optimisation, payments, SMS/WhatsA
 reports/exports, hardware trackers.
 
 ## Code rules
+- MapLibre CSS is unlayered: overrides of `.maplibregl-*` must sit OUTSIDE `@layer` in globals.css, or they lose.
+- `.env.local` is not in git or file history. `VAPID_PRIVATE_KEY` lives only in Vercel (Sensitive) and the owner's old laptop.
 - Next 16: `src/proxy.ts` (not middleware), `params` is a Promise; use `localeFromParams()`.
 - Check access in every page (`requireRole` / `requireAccount` in `src/lib/auth/roles.ts`), not only layouts.
 - Secrets only in server code: `src/lib/env.server.ts`, `src/lib/supabase/admin.ts` (`server-only`).
@@ -51,6 +55,20 @@ reports/exports, hardware trackers.
 - Driver trip: every position / stop tap / end trip goes through the phone outbox `src/lib/driver/queue.ts`
   (IndexedDB) and is sent by `flush()`. Taps carry a phone-made id (`driver_mark_stop(p_event_id)`), so retries
   never save twice. Undo = the tap waits 10 s in the outbox before it is sent.
+- Parent: consent first (`/parent/consent`, `parent_give_consent()`; `consent_at` is not writable by clients). Without
+  consent `parent_child_live` errors and `can_listen_trip` is false. The bus is hidden from a parent once their own child
+  is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
+- ETA + alerts: the driver phone POSTs `/api/trips/[tripId]/tick` every 15 s (route checks `driver_owns_running_trip`).
+  `src/lib/trips/tick.ts` (service key): alerts each sent ONCE via `push_log` (`src/lib/push/send.ts`, parent's
+  profile language, 404/410 phones deleted); ETAs at most every 30 s (`trip_claim_eta`) from ORS directions
+  (per-leg `segments`, needs instructions on) + 60 s per stop; fallback straight line 25 km/h = `approximate`.
+  `trip_tick_state` / `trip_claim_eta` / `trip_alert_recipients` / `cleanup_old_data` are service_role only.
+  Parents turn alerts on with `push_subscribe` (server action `src/lib/actions/push.ts`). VAPID keys are in
+  `.env.local` and Vercel. Real push can't be tested in Playwright (no push service): test on a phone.
+- Clean-up: pg_cron job `rega-bus-cleanup` every 15 min runs `cleanup_old_data()` (positions > 30 days, trips
+  running > 4 h, old ETAs / lockouts / location links).
+- Supabase Realtime must be ENABLED for the project (only "public access" off). If the privacy test says
+  "Parent A can join the private live bus channel" FAIL, check Supabase → Realtime settings first.
 - Supabase is in Tokyo (ap-northeast-1). `db push` uses the IPv4 pooler
   `aws-1-ap-northeast-1.pooler.supabase.com:5432` (user `postgres.<ref>`).
 - Owner-made admins get a temporary password (`app_metadata.temp_password`); they change it on Account.

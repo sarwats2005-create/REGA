@@ -88,9 +88,16 @@ async function main(): Promise<void> {
     deriveDriverPassword(need('DRIVER_PIN_PEPPER'), driverPhone, process.env.SEED_DRIVER_PIN ?? '1234'),
   );
   const anon = publicClient();
+  const adminA = await loginStaff(EMAILS.adminA);
+  // Parent A's consent is changed during the test and put back at the end.
+  const { data: before } = await service.from('profiles').select('consent_at').eq('id', parentA.userId).single();
+  const originalConsent = before?.consent_at ?? null;
 
   let tripId: string | null = null;
   try {
+    // ════════════════ Phase 4: consent (also gives Parent A consent for the checks below) ════════════════
+    await consentChecks({ parentA, adminA, driver });
+
     // ════════════════ 1. No trip running ════════════════
     section('Parent A, no trip running');
     for (const table of ['students', 'route_stops', 'buses', 'routes', 'trips', 'trip_events', 'bus_positions', 'stop_etas'] as const) {
@@ -100,16 +107,24 @@ async function main(): Promise<void> {
       const { data } = await parentA.client.from('profiles').select('id');
       check('Parent A sees only their own profile', (data ?? []).length === 1 && data?.[0]?.id === parentA.userId, `got ${data?.length} rows`);
     }
+    // The truth, read with the service key: Parent A's 2 test children, plus any demo children (npm run demo).
+    const { data: ownLinks } = await service.from('parent_links').select('student_id').eq('parent_id', parentA.userId);
+    const ownIds = new Set((ownLinks ?? []).map((r) => r.student_id));
+    const hasTestChildren = PARENT_A_CHILDREN.every((id) => ownIds.has(id));
     {
       const { data } = await parentA.client.from('parent_links').select('parent_id, student_id');
       const rows = data ?? [];
-      check('Parent A sees only their own child links', rows.length === 2 && rows.every((r) => r.parent_id === parentA.userId), `got ${rows.length}`);
+      check(
+        'Parent A sees only their own child links',
+        hasTestChildren && rows.length === ownIds.size && rows.every((r) => r.parent_id === parentA.userId && ownIds.has(r.student_id)),
+        `got ${rows.length}, expected ${ownIds.size}`,
+      );
     }
     {
       const { data, error } = await parentA.client.rpc('parent_children');
       const ids = new Set((data ?? []).map((r) => r.student_id));
-      const onlyOwn = [...ids].every((id) => (PARENT_A_CHILDREN as readonly string[]).includes(id));
-      check('parent_children() returns only Parent A’s 2 children', !error && onlyOwn && ids.size === 2, error?.message ?? `got ${[...ids].join(', ')}`);
+      const onlyOwn = [...ids].every((id) => ownIds.has(id));
+      check('parent_children() returns only Parent A’s own children', !error && onlyOwn && ids.size === ownIds.size, error?.message ?? `got ${[...ids].join(', ')}`);
     }
     {
       const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: IDS.student3 });
@@ -226,10 +241,13 @@ async function main(): Promise<void> {
       check('Parent A may join the live bus channel', a === true);
       check('School B admin may NOT join School A’s live bus channel', b !== true);
     }
+    await liveChecks({ tripId, parentA: parentA.client, parentAId: parentA.userId, adminB, driver, anon });
+    await alertChecks({ tripId, parentA: parentA.client, parentAId: parentA.userId, adminB, driver, anon });
     {
       const { error } = await adminB.rpc('driver_post_position', { p_trip_id: tripId, p_lat: 1, p_lng: 1 });
       check('School B admin cannot send fake bus positions', Boolean(error));
     }
+    await todayDashboardChecks({ tripId, parentA: parentA.client, adminA, adminB, driver, anon });
 
     // ════════════════ 3. Trip finished ════════════════
     section('Trip finished');
@@ -241,8 +259,39 @@ async function main(): Promise<void> {
       const { data: listen } = await parentA.client.rpc('can_listen_trip', { p_topic: `trip:${tripId}` });
       check('Parent A may no longer join the live channel', listen !== true);
     }
+
+    // ════════════════ Clean-up job: bus history older than 30 days is deleted ════════════════
+    section('Clean-up job (every 15 minutes)');
+    for (const [name, client] of [
+      ['Parent A', parentA.client],
+      ['School B admin', adminB],
+      ['Driver', driver],
+      ['Logged-out visitor', anon],
+    ] as const) {
+      const { error } = await client.rpc('cleanup_old_data');
+      check(`${name} cannot run the clean-up job`, Boolean(error));
+    }
+    {
+      const old = new Date(Date.now() - 31 * 24 * 3600_000).toISOString();
+      const { data: rows } = await service
+        .from('bus_positions')
+        .insert([
+          { trip_id: tripId, school_id: IDS.schoolA, location: 'SRID=4326;POINT(44.01 36.19)', at: old },
+          { trip_id: tripId, school_id: IDS.schoolA, location: 'SRID=4326;POINT(44.01 36.19)', at: new Date().toISOString() },
+        ])
+        .select('id, at');
+      const { error } = await service.rpc('cleanup_old_data');
+      const ids = (rows ?? []).map((r) => r.id);
+      const { data: left } = await service.from('bus_positions').select('id, at').in('id', ids);
+      check(
+        'Bus positions older than 30 days are deleted, newer ones kept',
+        !error && (left ?? []).length === 1 && Date.parse(left?.[0]?.at ?? '') > Date.now() - 3600_000,
+        error?.message ?? `kept ${left?.length}`,
+      );
+    }
   } finally {
     if (tripId) await service.from('trips').delete().eq('id', tripId);
+    await service.from('profiles').update({ consent_at: originalConsent }).eq('id', parentA.userId);
   }
 
   console.log(failures === 0 ? '\n✓ ALL PRIVACY CHECKS PASSED\n' : `\n✗ ${failures} PRIVACY CHECK(S) FAILED. Do not go live.\n`);
@@ -381,6 +430,278 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     }
   } finally {
     await service.from('students').delete().eq('id', temp.id);
+  }
+}
+
+// ════════════════ Phase 4: parent consent and the live bus channel ════════════════
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function waitFor(test: () => boolean, ms: number): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (test()) return true;
+    await sleep(200);
+  }
+  return test();
+}
+
+/** Joins the PRIVATE Realtime channel like the parent's phone does, and records any bus position. */
+async function listen(
+  client: Client,
+  topic: string,
+): Promise<{ joined: boolean; why: string; got: () => boolean; stop: () => Promise<void> }> {
+  await client.realtime.setAuth();
+  let received = false;
+  let why = 'no answer in 15 s';
+  const channel = client.channel(topic, { config: { private: true } }).on('broadcast', { event: 'position' }, () => {
+    received = true;
+  });
+  // The live client retries by itself after a hiccup, so wait up to 15 s for a successful join.
+  const joined = await new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => resolve(false), 15_000);
+    channel.subscribe((status, err) => {
+      if (status === 'SUBSCRIBED') {
+        clearTimeout(timer);
+        resolve(true);
+      } else {
+        why = `${status} ${err?.message ?? ''}`.trim();
+      }
+    });
+  });
+  return {
+    joined,
+    why,
+    got: () => received,
+    stop: async () => {
+      await client.removeChannel(channel);
+    },
+  };
+}
+
+async function consentChecks(who: { parentA: { client: Client; userId: string }; adminA: Client; driver: Client }): Promise<void> {
+  const { parentA, adminA, driver } = who;
+  section('Parent consent (Phase 4)');
+  await service.from('profiles').update({ consent_at: null }).eq('id', parentA.userId);
+  const consent = async () =>
+    (await service.from('profiles').select('consent_at').eq('id', parentA.userId).single()).data?.consent_at ?? null;
+  {
+    const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: IDS.student1 });
+    check('Before accepting, Parent A sees no home pin and no bus', Boolean(error) && !data?.length, 'function returned data');
+  }
+  {
+    await parentA.client.from('profiles').update({ consent_at: '2020-01-01T00:00:00Z' }).eq('id', parentA.userId);
+    check('Parent A cannot write a made-up consent date', (await consent()) === null);
+  }
+  {
+    await adminA.from('profiles').update({ consent_at: new Date().toISOString() }).eq('id', parentA.userId);
+    check('A school admin cannot accept for a parent', (await consent()) === null);
+    const { error: adminError } = await adminA.rpc('parent_give_consent');
+    check('A school admin cannot use the parent consent function', Boolean(adminError));
+    const { error: driverError } = await driver.rpc('parent_give_consent');
+    check('A driver cannot use the parent consent function', Boolean(driverError));
+  }
+  {
+    const { data, error } = await parentA.client.rpc('parent_give_consent');
+    check('Parent A can accept the privacy notice', !error && Boolean(data) && (await consent()) !== null, error?.message);
+  }
+}
+
+async function liveChecks(who: {
+  tripId: string;
+  parentA: Client;
+  parentAId: string;
+  adminB: Client;
+  driver: Client;
+  anon: Client;
+}): Promise<void> {
+  const { tripId, parentA, parentAId, adminB, driver, anon } = who;
+  const topic = `trip:${tripId}`;
+
+  section('Live bus channel (Phase 4)');
+  const [a, b, nobody] = await Promise.all([listen(parentA, topic), listen(adminB, topic), listen(anon, topic)]);
+  check('Parent A can join the private live bus channel', a.joined, a.why);
+  check('School B admin cannot join School A’s live bus channel', !b.joined);
+  check('A logged-out visitor cannot join the live bus channel', !nobody.joined);
+  await sleep(4500); // the database keeps at most one position every 4 seconds
+  const { error } = await driver.rpc('driver_post_position', { p_trip_id: tripId, p_lat: 36.1915, p_lng: 44.0121 });
+  const got = await waitFor(a.got, 10_000);
+  check('Parent A receives the new bus position live', !error && got, error?.message ?? 'nothing arrived in 10 s');
+  check('School B admin and logged-out visitors receive nothing', !b.got() && !nobody.got());
+  await Promise.all([a.stop(), b.stop(), nobody.stop()]);
+
+  section('Child’s own stop done (Phase 4)');
+  const markAbsent = (studentId: string) =>
+    driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: studentId, p_type: 'absent' });
+  try {
+    await markAbsent(IDS.student1);
+    {
+      const { data: one } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student1 });
+      const { data: two } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student2 });
+      check('Child 1 marked absent: Parent A sees no bus on child 1’s map', one?.[0]?.last_event === 'absent' && one?.[0]?.bus_lat == null);
+      check('Child 2 still waiting: Parent A still sees the bus on child 2’s map', two?.[0]?.bus_lat != null);
+      const { data: may } = await parentA.rpc('can_listen_trip', { p_topic: topic });
+      check('Parent A may still join the channel while child 2 waits', may === true);
+    }
+    await markAbsent(IDS.student2);
+    {
+      const { data: may } = await parentA.rpc('can_listen_trip', { p_topic: topic });
+      check('Both children done: Parent A may no longer join the channel', may !== true);
+      const { data } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student2 });
+      check('Both children done: Parent A sees no bus position', data?.[0]?.bus_lat == null);
+    }
+  } finally {
+    await service.from('trip_events').delete().eq('trip_id', tripId);
+  }
+  {
+    await service.from('profiles').update({ consent_at: null }).eq('id', parentAId);
+    const { data: may } = await parentA.rpc('can_listen_trip', { p_topic: topic });
+    check('Without consent, Parent A may not join the live channel', may !== true);
+    await service.from('profiles').update({ consent_at: new Date().toISOString() }).eq('id', parentAId);
+  }
+}
+
+// ════════════════ Phase 5: arrival times and phone alerts ════════════════
+
+async function alertChecks(who: {
+  tripId: string;
+  parentA: Client;
+  parentAId: string;
+  adminB: Client;
+  driver: Client;
+  anon: Client;
+}): Promise<void> {
+  const { tripId, parentA, parentAId, adminB, driver, anon } = who;
+  const keys = { p256dh: 'test-p256dh-key-not-real', auth: 'test-auth-key' };
+  const endpointA = 'https://push.example.invalid/privacy-test-a';
+  const endpointB = 'https://push.example.invalid/privacy-test-b';
+  const { data: parentB } = await service.from('profiles').select('id').eq('role', 'parent').eq('phone', need('TEST_PARENT_B_PHONE')).single();
+
+  section('Phone alerts (Phase 5)');
+  try {
+    {
+      const { error } = await parentA.rpc('push_subscribe', { p_endpoint: endpointA, p_subscription: { endpoint: endpointA, keys }, p_locale: 'en' });
+      const { data: row } = await service.from('push_subscriptions').select('user_id').eq('endpoint', endpointA).single();
+      check('Parent A can turn on alerts for their own phone', !error && row?.user_id === parentAId, error?.message);
+    }
+    if (parentB) {
+      await service.from('push_subscriptions').insert({ user_id: parentB.id, endpoint: endpointB, subscription: { endpoint: endpointB, keys } });
+    }
+    {
+      // Parent A may also have a real phone turned on: every row must be theirs, and Parent B's must be hidden.
+      const { data } = await parentA.from('push_subscriptions').select('endpoint, user_id');
+      const rows = data ?? [];
+      check(
+        'Parent A sees only their own alert phones',
+        rows.some((r) => r.endpoint === endpointA) && rows.every((r) => r.user_id === parentAId) && !rows.some((r) => r.endpoint === endpointB),
+        `saw ${rows.length}`,
+      );
+      const { data: b } = await adminB.from('push_subscriptions').select('endpoint').in('endpoint', [endpointA, endpointB]);
+      check('School B admin sees no parent alert phones', (b ?? []).length === 0);
+    }
+    if (parentB) {
+      const { error } = await parentA.from('push_subscriptions').insert({ user_id: parentB.id, endpoint: 'https://push.example.invalid/fake', subscription: {} });
+      check('Parent A cannot add an alert phone for another parent', Boolean(error));
+    }
+    {
+      const { error: d } = await driver.rpc('push_subscribe', { p_endpoint: endpointA, p_subscription: { endpoint: endpointA, keys }, p_locale: 'en' });
+      const { error: a } = await anon.rpc('push_subscribe', { p_endpoint: endpointA, p_subscription: { endpoint: endpointA, keys }, p_locale: 'en' });
+      check('Drivers and logged-out visitors cannot turn on parent alerts', Boolean(d) && Boolean(a));
+    }
+    for (const [name, client] of [
+      ['Parent A', parentA],
+      ['School B admin', adminB],
+      ['Driver', driver],
+      ['Logged-out visitor', anon],
+    ] as const) {
+      const state = await client.rpc('trip_tick_state', { p_trip_id: tripId });
+      const claim = await client.rpc('trip_claim_eta', { p_trip_id: tripId, p_every_seconds: 30 });
+      const recipients = await client.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [IDS.student1] });
+      check(`${name} cannot use the server-only trip functions`, Boolean(state.error) && Boolean(claim.error) && Boolean(recipients.error));
+    }
+    await seesNothing(parentA, 'Parent A', 'push_log');
+    {
+      // Alerts about child 1 go only to child 1's parents; alerts about Parent B's child never to Parent A.
+      const { data: one } = await service.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [IDS.student1] });
+      const { data: three } = await service.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [IDS.student3] });
+      check('Alerts about child 1 go only to Parent A', (one ?? []).length > 0 && (one ?? []).every((r) => r.parent_id === parentAId));
+      check('Alerts about Parent B’s child never go to Parent A', (three ?? []).every((r) => r.parent_id !== parentAId));
+    }
+
+    section('Arrival times (Phase 5)');
+    const etaAt = new Date(Date.now() + 7 * 60_000).toISOString();
+    await service.from('stop_etas').upsert([
+      { trip_id: tripId, student_id: IDS.student1, school_id: IDS.schoolA, eta_at: etaAt, approximate: false },
+      { trip_id: tripId, student_id: IDS.student3, school_id: IDS.schoolA, eta_at: etaAt, approximate: false },
+    ]);
+    {
+      const { data } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student1 });
+      check('Parent A sees the arrival time at their own home', data?.[0]?.eta_at != null);
+      const { data: other, error } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student3 });
+      check('Parent A cannot see the arrival time at Parent B’s home', Boolean(error) && !other?.length);
+      await seesNothing(parentA, 'Parent A', 'stop_etas');
+    }
+    await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'absent' });
+    {
+      const { data } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student1 });
+      check('Child 1 absent: no arrival time shown any more', data?.[0]?.eta_at == null);
+    }
+  } finally {
+    await service.from('trip_events').delete().eq('trip_id', tripId);
+    await service.from('stop_etas').delete().eq('trip_id', tripId);
+    await service.from('push_subscriptions').delete().like('endpoint', 'https://push.example.invalid/%');
+  }
+}
+
+/** Phase 6: the school admin "Today" dashboard shows only the admin's own school, and nobody else gets rows. */
+async function todayDashboardChecks(who: {
+  tripId: string;
+  parentA: Client;
+  adminA: Client;
+  adminB: Client;
+  driver: Client;
+  anon: Client;
+}): Promise<void> {
+  const { tripId, parentA, adminA, adminB, driver, anon } = who;
+  section('School admin Today dashboard (Phase 6)');
+  const eventId = crypto.randomUUID();
+  try {
+    await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'picked_up', p_event_id: eventId });
+    {
+      const { data, error } = await adminA.rpc('admin_today');
+      const row = (data ?? []).find((r) => r.route_id === IDS.routeA);
+      check(
+        'School A admin sees the running trip, its progress and the bus',
+        !error && row?.trip_id === tripId && row.trip_status === 'running' && row.picked_up === 1 && row.bus_lat != null,
+        error?.message ?? JSON.stringify(row ?? null),
+      );
+    }
+    {
+      const { data, error } = await adminA.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      const first = (data ?? []).find((r) => r.student_id === IDS.student1);
+      check(
+        'School A admin sees each child’s status on the route',
+        !error && (data ?? []).length === 4 && first?.last_event === 'picked_up',
+        error?.message ?? `got ${data?.length} stops`,
+      );
+    }
+    {
+      const { data } = await adminB.rpc('admin_today');
+      check('School B admin does not see School A’s routes or buses', (data ?? []).every((r) => r.route_id !== IDS.routeA));
+      const { data: stops } = await adminB.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      check('School B admin cannot read School A’s stop list', (stops ?? []).length === 0, `got ${stops?.length}`);
+    }
+    for (const [name, client] of [
+      ['Parent A', parentA],
+      ['Driver', driver],
+      ['Logged out', anon],
+    ] as const) {
+      const { data: today } = await client.rpc('admin_today');
+      const { data: stops } = await client.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      check(`${name} gets nothing from the admin dashboard`, (today ?? []).length === 0 && (stops ?? []).length === 0);
+    }
+  } finally {
+    await service.from('trip_events').delete().eq('id', eventId);
   }
 }
 

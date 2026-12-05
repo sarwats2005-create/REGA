@@ -484,6 +484,11 @@
   }
 
   /* ── status pills: colour = meaning ───────────────────────────── */
+  /* White-on-blue pill inside the hero card. */
+  .pill[data-tone='glass'] {
+    color: #fff;
+    background: rgb(255 255 255 / 0.18);
+  }
   .pill[data-tone='brand'] {
     --pill: var(--color-brand);
   }
@@ -636,6 +641,45 @@
     border: 3px solid #fff;
     box-shadow: 0 6px 16px -4px rgb(15 23 42 / 0.45);
   }
+  .map-bus {
+    transition: background-color 0.3s ease;
+  }
+  /* No new position for a minute: the bus turns grey. */
+  .map-bus-stale {
+    background: var(--color-neutral);
+  }
+  /* Route name under a bus on the school admin's map (centred with both insets + auto margins). */
+  .map-tag {
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline: -6rem;
+    margin-inline: auto;
+    inline-size: max-content;
+    max-inline-size: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-ink);
+    background: #fff;
+    box-shadow: 0 4px 10px -4px rgb(15 23 42 / 0.45);
+    pointer-events: none;
+  }
+  /* The parent's own home. */
+  .map-home {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: var(--color-brand);
+    border: 3px solid #fff;
+    box-shadow: 0 6px 16px -4px rgb(15 23 42 / 0.45);
+  }
   /* White button on the blue hero card (driver "Navigate"). */
   .btn-light {
     color: var(--color-brand);
@@ -720,4 +764,11 @@
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Outside @layer on purpose: MapLibre's own CSS is unlayered, so a layered rule would always lose.
+   Zoom + / − big enough for a thumb (MapLibre's default is 29 px). */
+.map-box .maplibregl-ctrl-group button {
+  inline-size: 44px;
+  block-size: 44px;
 }

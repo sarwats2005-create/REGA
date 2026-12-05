@@ -158,6 +158,42 @@
     "drivers": "Şoförler",
     "homesMissing": "Ev işareti yok"
   },
+  "today": {
+    "title": "Bugün",
+    "open": "Bugünkü seferleri aç",
+    "summary": "Kısaca bugün",
+    "onRoad": "Şu anda {count} servis yolda",
+    "noneOnRoad": "Şu anda yolda servis yok",
+    "autoUpdate": "Bu ekran kendiliğinden güncellenir.",
+    "pickedCount": "Bindi: {count}",
+    "absentCount": "Gelmedi: {count}",
+    "routes": "Bugünkü güzergâhlar",
+    "noRoutesTitle": "Henüz güzergâh yok",
+    "noRoutesBody": "Önce bir güzergâh oluşturun. Sonra her seferi buradan takip edersiniz.",
+    "buildRoute": "Güzergâh oluştur",
+    "startsAt": "Başlangıç {time}",
+    "startedAt": "{time} itibarıyla yolda",
+    "endedAt": "{time} saatinde bitti",
+    "progress": "{total} duraktan {done} tanesi tamam",
+    "progressLabel": "Duraklar",
+    "noGps": "GPS yok",
+    "noGpsBody": "Bir dakikadan uzun süredir yeni servis konumu gelmedi. Şoförün telefonunda sinyal olmayabilir. Devam ederse şoförü arayın.",
+    "lateBody": "Başlangıç saati geçti ve sefer başlamadı. Şoförü arayın.",
+    "state": {
+      "running": "Yolda",
+      "finished": "Bitti",
+      "late": "Başlamadı",
+      "later": "Bugün daha sonra"
+    },
+    "bus": "Servis",
+    "driver": "Şoför",
+    "callDriver": "Ara",
+    "children": "Bu güzergâhtaki çocuklar",
+    "noStops": "Bu güzergâhta henüz çocuk yok.",
+    "expected": "Yaklaşık {time}",
+    "noHome": "Ev işareti yok",
+    "editRoute": "Bu güzergâhı düzenle"
+  },
   "driver": {
     "title": "Bugün",
     "emptyTitle": "Seferleriniz burada görünecek",
@@ -215,8 +251,52 @@
   },
   "parent": {
     "title": "Çocuklarım",
-    "emptyTitle": "Çocuğunuzun servisi burada görünecek",
-    "emptyBody": "Servis yoldayken onu haritada görecek ve evinize ne zaman varacağını bileceksiniz."
+    "noChildrenTitle": "Henüz çocuk yok",
+    "noChildrenBody": "Okulunuz henüz telefon numaranıza bir çocuk bağlamadı. Lütfen okula sorun.",
+    "noRoute": "Henüz bir servis güzergâhında değil.",
+    "nextToday": "Sonraki sefer bugün saat <t>{time}</t>",
+    "nextLater": "Sonraki sefer saat <t>{time}</t>",
+    "watchBus": "Servisi izle",
+    "openMap": "Haritayı aç",
+    "today": "Bugün",
+    "status": {
+      "waiting": "Bekliyor",
+      "on_the_way": "Servis yolda",
+      "picked_up": "Bindi",
+      "absent": "Gelmedi",
+      "dropped_off": "İndi",
+      "finished": "Sefer bitti"
+    },
+    "live": {
+      "onTheWay": "Servis yolda",
+      "onBoard": "Çocuğunuz serviste",
+      "updatedSeconds": "{seconds} saniye önce güncellendi",
+      "updatedMinutes": "{minutes} dakika önce güncellendi",
+      "waitingGps": "Servisin konumu bekleniyor…",
+      "stale": "Bir dakikadan uzun süredir yeni konum gelmedi. Şoförün telefonunda sinyal zayıf olabilir.",
+      "doneHidden": "Çocuğunuzun durağı tamamlandı, bu yüzden servis artık gösterilmiyor.",
+      "noTrip": "Şu anda sefer yok",
+      "noTripBody": "Şoför seferi başlatır başlatmaz servisi burada göreceksiniz.",
+      "noHome": "Eviniz henüz haritada değil. Okuldan eklemesini isteyin.",
+      "updateFailed": "Güncellenemedi. Yeniden deneniyor…"
+    },
+    "eta": {
+      "arrives": "Yaklaşık {minutes} dk sonra gelir · <t>{time}</t>",
+      "arrivingNow": "Servis şimdi geliyor",
+      "approximate": "Tahmini süre (yol bilgisi şu anda yok)."
+    },
+    "alerts": {
+      "title": "Telefon bildirimleri",
+      "body": "Sefer başladığında, servis yaklaşık 5 dakika uzaktayken ve çocuğunuz bindiğinde, gelmediğinde veya indiğinde size haber veririz.",
+      "turnOn": "Bildirimleri aç",
+      "turnOff": "Bildirimleri kapat",
+      "on": "Bu telefonda bildirimler açık.",
+      "blocked": "Bildirimler engellendi. Telefon ayarlarından bu uygulamaya bildirim izni verin, sonra geri dönün.",
+      "unsupported": "Bu tarayıcı bildirim gösteremez. Android’de Chrome, iPhone’da yüklü uygulamayı kullanın.",
+      "iphoneTitle": "iPhone’da önce uygulamayı ekleyin",
+      "iphoneSteps": "Paylaş (Share) düğmesine, sonra “Add to Home Screen”a dokunun. Rêga Bus’ı ana ekrandan açın ve bildirimleri orada açın.",
+      "failed": "Bildirimler açılamadı. İnternetinizi kontrol edip tekrar deneyin."
+    }
   },
   "account": {
     "title": "Hesap",
@@ -302,7 +382,12 @@
     "locationFailed": "Konumunuz bulunamadı. Pencereye yaklaşın veya dışarı çıkıp tekrar deneyin ya da haritaya dokunun.",
     "mapFailed": "Harita yüklenemedi. İnternetinizi kontrol edin.",
     "busHere": "Servis (siz)",
-    "driverMapLabel": "Servis ve durak haritası"
+    "driverMapLabel": "Servis ve durak haritası",
+    "parentMapLabel": "Servisin ve evinizin haritası",
+    "bus": "Servis",
+    "busStale": "Servis (bir dakikadan uzun süredir yeni konum yok)",
+    "yourHome": "Eviniz",
+    "adminMapLabel": "Yoldaki okul servislerinin haritası"
   },
   "password": {
     "title": "Şifre",
@@ -508,5 +593,40 @@
     "saving": "Kaydediliyor…",
     "save": "Evimi kaydet",
     "privacy": "Bu konumu yalnızca çocuğunuzun okulu, sefer günü servis şoförü ve siz görebilirsiniz."
+  },
+  "consent": {
+    "title": "Gizlilik",
+    "heading": "Başlamadan önce",
+    "intro": "Rêga Bus size çocuğunuzun okul servisini gösterir. Lütfen bilgilerinizi nasıl kullandığımızı okuyun.",
+    "p1": "Çocuğunuzun ev konumu yalnızca size servisi ve varış zamanını göstermek için kullanılır.",
+    "p2": "Diğer veliler evinizi, çocuğunuzun adını veya durağınızı asla görmez.",
+    "p3": "Servisi yalnızca çocuğunuzun seferi sırasında görürsünüz.",
+    "p4": "Servis konum geçmişi 30 gün sonra silinir.",
+    "readPolicy": "Gizlilik politikasının tamamını okuyun",
+    "agree": "Bunu okudum ve kabul ediyorum.",
+    "accept": "Kabul et ve devam et",
+    "declineHint": "Kabul etmiyorsanız çıkış yapabilirsiniz. Sorularınızı okulunuz yanıtlayabilir."
+  },
+  "push": {
+    "trip_started": {
+      "title": "Servis yola çıktı",
+      "body": "{route} başladı. Servisi izlemek için Rêga Bus’ı açın."
+    },
+    "five_min": {
+      "title": "Servis neredeyse geldi",
+      "body": "Servis, {name} adlı öğrencinin evine yaklaşık 5 dakika uzaklıkta."
+    },
+    "picked_up": {
+      "title": "{name} serviste",
+      "body": "Saat {time}’de bindi."
+    },
+    "absent": {
+      "title": "{name} gelmedi olarak işaretlendi",
+      "body": "Şoför, {name} için saat {time}’de “gelmedi” işaretledi."
+    },
+    "dropped_off": {
+      "title": "{name} indi",
+      "body": "Saat {time}’de indi."
+    }
   }
 }

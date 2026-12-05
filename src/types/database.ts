@@ -518,6 +518,55 @@ export type Database = {
         }[];
       };
       can_listen_trip: { Args: { p_topic: string }; Returns: boolean };
+      parent_has_consent: { Args: NoArgs; Returns: boolean };
+      parent_give_consent: { Args: NoArgs; Returns: string };
+      push_subscribe: { Args: { p_endpoint: string; p_subscription: Json; p_locale: AppLocale }; Returns: undefined };
+      push_unsubscribe: { Args: { p_endpoint: string }; Returns: undefined };
+      trip_tick_state: { Args: { p_trip_id: string }; Returns: Json };
+      trip_claim_eta: { Args: { p_trip_id: string; p_every_seconds: number }; Returns: boolean };
+      cleanup_old_data: { Args: NoArgs; Returns: undefined };
+      current_admin_school: { Args: NoArgs; Returns: string | null };
+      admin_today: {
+        Args: NoArgs;
+        Returns: {
+          route_id: string;
+          route_name: string;
+          route_type: RouteType;
+          start_time: string;
+          bus_plate: string | null;
+          driver_name: string | null;
+          driver_phone: string | null;
+          trip_id: string | null;
+          trip_status: TripStatus | null;
+          started_at: string | null;
+          ended_at: string | null;
+          stops_total: number;
+          picked_up: number;
+          absent: number;
+          dropped_off: number;
+          bus_lat: number | null;
+          bus_lng: number | null;
+          bus_at: string | null;
+        }[];
+      };
+      admin_route_today: {
+        Args: { p_route_id: string };
+        Returns: {
+          student_id: string;
+          full_name: string;
+          grade: string;
+          stop_order: number;
+          has_home: boolean;
+          last_event: TripEventType | null;
+          last_event_at: string | null;
+          eta_at: string | null;
+          eta_approximate: boolean | null;
+        }[];
+      };
+      trip_alert_recipients: {
+        Args: { p_trip_id: string; p_student_ids: string[] };
+        Returns: { student_id: string; parent_id: string; locale: AppLocale; subscription_id: string; subscription: Json }[];
+      };
       admin_set_route_stops: { Args: { p_route_id: string; p_student_ids: string[] }; Returns: number };
       location_link_info: {
         Args: { p_token: string };
