@@ -247,7 +247,17 @@
     "stops": "Stops",
     "stopsDone": "{done} of {total} done",
     "next": "Next",
-    "tapToChoose": "Tap a stop to do it now (out of order)."
+    "tapToChoose": "Tap a stop to do it now (out of order).",
+    "navigateWarning": "While you are in {app}, parents cannot see the bus. Come back to Rêga Bus right after.",
+    "paused": "Rêga Bus was off the screen for {minutes, plural, one {# minute} other {# minutes}}, so parents could not see the bus then. Keep this app on the screen.",
+    "gpsWeak": "Weak GPS signal. The bus position is not sent until it gets better.",
+    "saveFailed": "This phone could not save that. Try again. If it keeps happening, turn the phone off and on.",
+    "failedTitle": "{count, plural, one {# tap was} other {# taps were}} not saved on the server.",
+    "failedTell": "Tell the school office:",
+    "failedSeeTrip": "Tell the school office which children you marked on that trip.",
+    "failedOk": "OK, I told the office",
+    "endedPending": "Trip ended on this phone. It will be sent when there is internet.",
+    "waitingToSend": "{count, plural, one {# item is} other {# items are}} waiting to be sent. Keep the app open with internet."
   },
   "parent": {
     "title": "My children",

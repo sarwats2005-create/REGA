@@ -247,7 +247,17 @@
     "stops": "Duraklar",
     "stopsDone": "{total} duraktan {done} tanesi tamam",
     "next": "Sıradaki",
-    "tapToChoose": "Bir durağı şimdi yapmak için ona dokunun (sıra dışı)."
+    "tapToChoose": "Bir durağı şimdi yapmak için ona dokunun (sıra dışı).",
+    "navigateWarning": "{app} açıkken veliler servisi göremez. Hemen ardından Rêga Bus'a geri dönün.",
+    "paused": "Rêga Bus {minutes} dakika ekranda değildi, bu sürede veliler servisi göremedi. Bu uygulamayı ekranda tutun.",
+    "gpsWeak": "GPS sinyali zayıf. Servisin konumu düzelene kadar gönderilmiyor.",
+    "saveFailed": "Bu telefon bunu kaydedemedi. Tekrar deneyin. Sürerse telefonu kapatıp açın.",
+    "failedTitle": "{count} dokunuş sunucuya kaydedilemedi.",
+    "failedTell": "Okul idaresine bildirin:",
+    "failedSeeTrip": "O seferde işaretlediğiniz öğrencileri okul idaresine bildirin.",
+    "failedOk": "Tamam, idareye bildirdim",
+    "endedPending": "Sefer bu telefonda bitirildi. İnternet olunca gönderilecek.",
+    "waitingToSend": "{count} öğe gönderilmeyi bekliyor. Uygulamayı internetle açık tutun."
   },
   "parent": {
     "title": "Çocuklarım",

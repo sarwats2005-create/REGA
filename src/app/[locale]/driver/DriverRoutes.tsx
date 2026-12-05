@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Bus, Clock, MapPinned, Play, Route } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -10,7 +10,8 @@ import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
 import { useRouter } from '@/i18n/navigation';
 import { NAV_APPS, saveNavApp } from '@/lib/driver/geo';
-import { useNavApp } from '@/lib/driver/hooks';
+import { useNavApp, useOutbox } from '@/lib/driver/hooks';
+import { clearFailed, pendingFor } from '@/lib/driver/queue';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import type { RouteType, TripStatus } from '@/types/database';
 
@@ -32,12 +33,32 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ routeId: string; text: string } | null>(null);
+  // The outbox is also sent from here, so an "End trip" made without internet still arrives
+  // after the driver left the trip screen.
+  const supabase = useMemo(() => getBrowserSupabase(), []);
+  const outbox = useOutbox(supabase);
+  const waiting = outbox.items?.length ?? 0;
+  const hadWaiting = useRef(false);
+
+  // Everything sent: read the trips again so "Continue trip" becomes "finished".
+  useEffect(() => {
+    if (waiting > 0) hadWaiting.current = true;
+    else if (hadWaiting.current && outbox.items !== null) {
+      hadWaiting.current = false;
+      router.refresh();
+    }
+  }, [waiting, outbox.items, router]);
+
+  async function okFailed() {
+    await clearFailed().catch(() => undefined);
+    outbox.refresh();
+  }
 
   async function start(route: DriverRoute) {
     setBusy(route.routeId);
     setProblem(null);
     try {
-      const { data, error } = await getBrowserSupabase().rpc('driver_start_trip', { p_route_id: route.routeId });
+      const { data, error } = await supabase.rpc('driver_start_trip', { p_route_id: route.routeId });
       if (error || !data) {
         setProblem({
           routeId: route.routeId,
@@ -55,6 +76,18 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
   }
 
   return (
+    <>
+      {outbox.storageError ? <Notice tone="error">{t('saveFailed')}</Notice> : null}
+      {outbox.failed.length > 0 ? (
+        <Notice tone="error">
+          <p className="font-semibold">{t('failedTitle', { count: outbox.failed.length })}</p>
+          <p>{t('failedSeeTrip')}</p>
+          <Button variant="secondary" size="md" className="mt-3" onClick={() => void okFailed()}>
+            {t('failedOk')}
+          </Button>
+        </Notice>
+      ) : null}
+      {waiting > 0 ? <Notice tone="warn">{t('waitingToSend', { count: waiting })}</Notice> : null}
     <ul className="flex flex-col gap-4">
       {routes.map((route) => (
         <li key={route.routeId}>
@@ -82,6 +115,8 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
             <div className="mt-4 flex flex-col gap-2">
               {route.tripStatus === 'finished' ? (
                 <Notice tone="success">{t('finished')}</Notice>
+              ) : route.tripId && outbox.items && pendingFor(outbox.items, route.tripId).ended ? (
+                <Notice tone="warn">{t('endedPending')}</Notice>
               ) : route.tripStatus === 'running' && route.tripId ? (
                 <ButtonLink href={`/driver/trip/${route.tripId}`} size="driver" block icon={<Play aria-hidden className="size-6 rtl:-scale-x-100" />}>
                   {t('continueTrip')}
@@ -105,6 +140,7 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
         </li>
       ))}
     </ul>
+    </>
   );
 }
 

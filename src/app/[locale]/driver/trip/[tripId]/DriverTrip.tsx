@@ -12,8 +12,8 @@ import { Pill } from '@/components/ui/Pill';
 import { Sheet } from '@/components/ui/Sheet';
 import { EmptyState } from '@/components/ui/States';
 import { distanceKm, navigateUrl } from '@/lib/driver/geo';
-import { useGps, useNavApp, useOnline, useTicker, useWakeLock } from '@/lib/driver/hooks';
-import { cancel, enqueue, flush, releaseWaiting } from '@/lib/driver/queue';
+import { useGps, useNavApp, useOnline, useOutbox, usePausedFor, useTicker, useWakeLock } from '@/lib/driver/hooks';
+import { cancel, clearFailed, enqueue, pendingFor, releaseWaiting } from '@/lib/driver/queue';
 import type { LatLng } from '@/lib/map/cities';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import type { RouteType, TripEventType } from '@/types/database';
@@ -40,6 +40,10 @@ const POSITION_EVERY_MS = 5000;
 const UNDO_MS = 10_000;
 const GPS_LOST_MS = 30_000;
 const TICK_EVERY_MS = 15_000;
+/** GPS points less precise than this are not sent (they make the bus jump on parents' maps). */
+const MAX_ACCURACY_M = 100;
+/** Off the screen at least this long: tell the driver that parents could not see the bus. */
+const PAUSED_NOTICE_MS = 20_000;
 
 /** Read the clock only inside taps (not while drawing the screen). */
 const undoDeadline = () => Date.now() + UNDO_MS;
@@ -71,18 +75,42 @@ export function DriverTrip({
   const online = useOnline();
   const navApp = useNavApp();
   const now = useTicker(1000);
+  const outbox = useOutbox(supabase);
+  const { refresh } = outbox;
+  const { pausedMs, clear: clearPaused } = usePausedFor(!ended, PAUSED_NOTICE_MS);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const [marks, setMarks] = useState<Record<string, Mark>>(() =>
     Object.fromEntries(stops.flatMap((s) => (s.last ? [[s.studentId, { type: s.last, eventId: null, until: 0 }]] : []))),
   );
   const [selected, setSelected] = useState<string | null>(null);
-  const [waiting, setWaiting] = useState(0);
   const [endOpen, setEndOpen] = useState(false);
   const lastSent = useRef(0);
+  const [restored, setRestored] = useState(false);
+  const waiting = outbox.items?.length ?? 0;
 
-  // Bus position: at most one every 5 seconds, through the outbox.
+  // After a reload (done once, while drawing, as soon as the outbox has been read): taps still on the
+  // phone count as done (Undo still works inside its 10 s), and an "End trip" still waiting to be
+  // sent keeps the trip ended here, so GPS does not start again.
+  if (!restored && outbox.items !== null) {
+    setRestored(true);
+    const pending = pendingFor(outbox.items, tripId);
+    if (pending.ended) setEnded(true);
+    if (pending.taps.length > 0) {
+      setMarks((current) => {
+        const next = { ...current };
+        for (const tap of pending.taps) {
+          next[tap.studentId] = { type: tap.type, eventId: tap.id, until: tap.sendAfter };
+        }
+        return next;
+      });
+    }
+  }
+
+  // Bus position: at most one every 5 seconds, through the outbox. Very imprecise points are skipped.
   useEffect(() => {
     if (!fix || ended || fix.at - lastSent.current < POSITION_EVERY_MS) return;
+    if (fix.accuracy !== null && fix.accuracy > MAX_ACCURACY_M) return;
     lastSent.current = fix.at;
     void enqueue({
       id: crypto.randomUUID(),
@@ -95,27 +123,10 @@ export function DriverTrip({
       accuracy: fix.accuracy,
       at: new Date(fix.at).toISOString(),
     })
-      .then(() => flush(supabase))
-      .then((result) => setWaiting(result.left));
-  }, [fix, ended, supabase, tripId]);
-
-  // Empty the outbox every few seconds and as soon as the internet is back.
-  useEffect(() => {
-    let alive = true;
-    const run = () => {
-      void flush(supabase).then((result) => {
-        if (alive) setWaiting(result.left);
-      });
-    };
-    run();
-    const id = window.setInterval(run, 4000);
-    window.addEventListener('online', run);
-    return () => {
-      alive = false;
-      window.clearInterval(id);
-      window.removeEventListener('online', run);
-    };
-  }, [supabase]);
+      .then(refresh)
+      // A lost position is not worth an alarm: the next one comes in 5 s.
+      .catch(() => undefined);
+  }, [fix, ended, tripId, refresh]);
 
   // Every 15 s ask the server to update arrival times and send parents their alerts.
   useEffect(() => {
@@ -150,23 +161,36 @@ export function DriverTrip({
     [stops, marks],
   );
 
-  function mark(stop: TripStop, type: TripEventType) {
+  async function mark(stop: TripStop, type: TripEventType) {
     const eventId = crypto.randomUUID();
     const until = undoDeadline();
     setMarks((current) => ({ ...current, [stop.studentId]: { type, eventId, until } }));
     setSelected(null);
+    setSaveFailed(false);
     navigator.vibrate?.(40);
-    void enqueue({
-      id: eventId,
-      kind: 'event',
-      tripId,
-      studentId: stop.studentId,
-      type,
-      lat: fix?.lat ?? null,
-      lng: fix?.lng ?? null,
-      at: new Date().toISOString(),
-      sendAfter: until,
-    });
+    try {
+      await enqueue({
+        id: eventId,
+        kind: 'event',
+        tripId,
+        studentId: stop.studentId,
+        type,
+        lat: fix?.lat ?? null,
+        lng: fix?.lng ?? null,
+        at: new Date().toISOString(),
+        sendAfter: until,
+      });
+      refresh();
+    } catch {
+      // The phone could not save the tap: show the stop as not done again, and say so.
+      setMarks((current) => {
+        if (current[stop.studentId]?.eventId !== eventId) return current;
+        const next = { ...current };
+        delete next[stop.studentId];
+        return next;
+      });
+      setSaveFailed(true);
+    }
   }
 
   async function undo(studentId: string) {
@@ -183,21 +207,53 @@ export function DriverTrip({
   }
 
   async function endTrip() {
-    await releaseWaiting(tripId);
-    await enqueue({ id: crypto.randomUUID(), kind: 'end', tripId });
+    try {
+      await releaseWaiting(tripId);
+      await enqueue({ id: crypto.randomUUID(), kind: 'end', tripId });
+    } catch {
+      setEndOpen(false);
+      setSaveFailed(true);
+      return;
+    }
     setEnded(true);
     setEndOpen(false);
     navigator.vibrate?.(60);
-    const result = await flush(supabase);
-    setWaiting(result.left);
+    refresh();
+  }
+
+  async function okFailed() {
+    await clearFailed().catch(() => undefined);
+    refresh();
   }
 
   const doneCount = stops.length - remaining.length;
   const nameOf = (id: string) => stops.find((s) => s.studentId === id)?.name ?? '';
+  const failedHere = outbox.failed.filter((f) => f.tripId === tripId);
+
+  const problems = (
+    <>
+      {outbox.storageError || saveFailed ? <Notice tone="error">{t('saveFailed')}</Notice> : null}
+      {failedHere.length > 0 ? (
+        <Notice tone="error">
+          <p className="font-semibold">{t('failedTitle', { count: failedHere.length })}</p>
+          <p>{t('failedTell')}</p>
+          <ul className="mt-1 list-disc ps-5">
+            {failedHere.map((f) => (
+              <li key={f.id}>{t('markedAs', { name: nameOf(f.studentId), status: t(`events.${f.type}`) })}</li>
+            ))}
+          </ul>
+          <Button variant="secondary" size="md" className="mt-3" onClick={() => void okFailed()}>
+            {t('failedOk')}
+          </Button>
+        </Notice>
+      ) : null}
+    </>
+  );
 
   if (ended) {
     return (
       <>
+        {problems}
         <Card>
           <EmptyState
             icon={<CircleCheck className="size-7" />}
@@ -218,11 +274,27 @@ export function DriverTrip({
 
   const gpsLost = problem === 'unavailable' || (fix !== null && now - fix.at > GPS_LOST_MS);
 
+  const gpsWeak = !gpsLost && fix !== null && fix.accuracy !== null && fix.accuracy > MAX_ACCURACY_M;
+
   return (
     <>
+      {problems}
+      {pausedMs !== null ? (
+        <Notice
+          tone="warn"
+          action={
+            <Button variant="secondary" size="md" onClick={clearPaused}>
+              {tc('close')}
+            </Button>
+          }
+        >
+          {t('paused', { minutes: Math.max(1, Math.round(pausedMs / 60_000)) })}
+        </Notice>
+      ) : null}
       {problem === 'denied' ? <Notice tone="error">{t('gpsDenied')}</Notice> : null}
       {problem === 'unsupported' ? <Notice tone="error">{t('gpsUnsupported')}</Notice> : null}
       {gpsLost ? <Notice tone="error">{t('gpsLost')}</Notice> : null}
+      {gpsWeak ? <Notice tone="warn">{t('gpsWeak')}</Notice> : null}
       {!fix && !problem ? <Notice tone="warn">{t('gpsWaiting')}</Notice> : null}
       {!online ? <Notice tone="error">{t('offline', { count: waiting })}</Notice> : null}
       <Notice tone="info">{t('keepOpenTrip')}</Notice>
@@ -248,6 +320,7 @@ export function DriverTrip({
               <span>{t('navigate', { app: t(`navApps.${navApp}`) })}</span>
             </a>
           ) : null}
+          {target ? <p className="text-sm font-medium text-white">{t('navigateWarning', { app: t(`navApps.${navApp}`) })}</p> : null}
         </section>
       ) : (
         <Card>
@@ -258,15 +331,15 @@ export function DriverTrip({
       {current ? (
         <div className="grid grid-cols-2 gap-3">
           {routeType === 'morning' ? (
-            <Button variant="ok" size="driver" onClick={() => mark(current, 'picked_up')} icon={<UserCheck aria-hidden className="size-6" />}>
+            <Button variant="ok" size="driver" onClick={() => void mark(current, 'picked_up')} icon={<UserCheck aria-hidden className="size-6" />}>
               {t('events.picked_up')}
             </Button>
           ) : (
-            <Button variant="ok" size="driver" onClick={() => mark(current, 'dropped_off')} icon={<UserCheck aria-hidden className="size-6" />}>
+            <Button variant="ok" size="driver" onClick={() => void mark(current, 'dropped_off')} icon={<UserCheck aria-hidden className="size-6" />}>
               {t('events.dropped_off')}
             </Button>
           )}
-          <Button variant="secondary" size="driver" onClick={() => mark(current, 'absent')} icon={<UserX aria-hidden className="size-6" />}>
+          <Button variant="secondary" size="driver" onClick={() => void mark(current, 'absent')} icon={<UserX aria-hidden className="size-6" />}>
             {t('events.absent')}
           </Button>
         </div>

@@ -1,7 +1,10 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/types/database';
 import { readNavApp, subscribeNavApp, type NavApp } from './geo';
+import { flush, readFailed, readQueue, type FailedTap, type QueueItem } from './queue';
 
 export interface Fix {
   lat: number;
@@ -99,4 +102,85 @@ export function useTicker(ms: number): number {
     return () => window.clearInterval(id);
   }, [ms]);
   return now;
+}
+
+export interface Outbox {
+  /** Everything still on the phone, oldest first (null until read once). */
+  items: QueueItem[] | null;
+  /** Taps the server refused (shown until the driver taps OK). */
+  failed: FailedTap[];
+  /** The phone's storage does not work (private mode, full, blocked). */
+  storageError: boolean;
+  /** Send now and read again (call after saving something new). */
+  refresh: () => void;
+}
+
+const OUTBOX_EVERY_MS = 4000;
+
+/**
+ * Keeps sending the driver's outbox while this screen is open: every few seconds, as soon as the
+ * internet is back, and when the driver comes back to the app. Used on the trip screen AND the
+ * driver home screen, so an "End trip" made offline is sent even after leaving the trip.
+ */
+export function useOutbox(supabase: SupabaseClient<Database>): Outbox {
+  const [items, setItems] = useState<QueueItem[] | null>(null);
+  const [failed, setFailed] = useState<FailedTap[]>([]);
+  const [storageError, setStorageError] = useState(false);
+  const [round, setRound] = useState(0);
+  const refresh = useCallback(() => setRound((n) => n + 1), []);
+
+  useEffect(() => {
+    let alive = true;
+    const run = async () => {
+      try {
+        await flush(supabase).catch(() => undefined);
+        const [queue, refused] = await Promise.all([readQueue(), readFailed()]);
+        if (!alive) return;
+        setItems(queue);
+        setFailed(refused);
+        setStorageError(false);
+      } catch {
+        if (alive) setStorageError(true);
+      }
+    };
+    void run();
+    const id = window.setInterval(() => void run(), OUTBOX_EVERY_MS);
+    const onBack = () => {
+      if (document.visibilityState === 'visible') void run();
+    };
+    window.addEventListener('online', onBack);
+    document.addEventListener('visibilitychange', onBack);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+      window.removeEventListener('online', onBack);
+      document.removeEventListener('visibilitychange', onBack);
+    };
+  }, [supabase, round]);
+
+  return { items, failed, storageError, refresh };
+}
+
+/**
+ * How long the app was off the screen (ms) the last time the driver came back, if that was more
+ * than `minMs`. Web pages are paused by the phone while not on screen, so GPS stopped then.
+ */
+export function usePausedFor(active: boolean, minMs: number): { pausedMs: number | null; clear: () => void } {
+  const [pausedMs, setPausedMs] = useState<number | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    let hiddenAt: number | null = document.visibilityState === 'hidden' ? Date.now() : null;
+    const onChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+      } else if (hiddenAt !== null) {
+        const away = Date.now() - hiddenAt;
+        hiddenAt = null;
+        if (away >= minMs) setPausedMs(away);
+      }
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, [active, minMs]);
+  return { pausedMs, clear: useCallback(() => setPausedMs(null), []) };
 }

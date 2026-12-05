@@ -14,7 +14,8 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
   polish at 360 px in 4 languages, deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
-  safety lock, privacy test passing again, README, `.env.example`). Next: fix phase 2 (driver reliability).
+  safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
+  retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Next: fix phase 3 (privacy).
 
 Build one phase at a time. Stop after each phase and wait for the owner's "go".
 
