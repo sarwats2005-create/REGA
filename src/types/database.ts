@@ -525,6 +525,10 @@ export type Database = {
       trip_tick_state: { Args: { p_trip_id: string }; Returns: Json };
       trip_claim_eta: { Args: { p_trip_id: string; p_every_seconds: number }; Returns: boolean };
       cleanup_old_data: { Args: NoArgs; Returns: undefined };
+      driver_login_try: {
+        Args: { p_phone: string };
+        Returns: { allowed: boolean; tries: number; locked_minutes: number }[];
+      };
       current_admin_school: { Args: NoArgs; Returns: string | null };
       admin_today: {
         Args: NoArgs;

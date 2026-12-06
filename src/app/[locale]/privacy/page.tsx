@@ -5,7 +5,7 @@ import { AppShell } from '@/components/shell/AppShell';
 import { Card, CardHeader, IconTile } from '@/components/ui/Card';
 import { localeFromParams } from '@/i18n/params';
 
-const UPDATED = new Date('2026-11-29T00:00:00Z');
+const UPDATED = new Date('2026-12-06T00:00:00Z');
 const POINTS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'] as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {

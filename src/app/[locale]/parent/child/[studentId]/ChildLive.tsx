@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Clock } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
@@ -28,8 +28,12 @@ const POLL_MS = 10_000;
 /** No new position for this long: grey bus and a notice. */
 const STALE_MS = 60_000;
 
-/** What the database broadcasts on "trip:<id>" (tg_broadcast_bus_position). */
-const positionMessage = z.object({ lat: z.number(), lng: z.number(), at: z.string() });
+/**
+ * What the database broadcasts on "trip:<id>" (tg_broadcast_bus_position): only "there is a new
+ * position" and its time, never where the bus is. The phone then asks parent_child_live, which
+ * checks every time that this parent may still see the bus (privacy audit T-07).
+ */
+const positionPing = z.object({ at: z.string() });
 
 const sameSpot = (a: LatLng | null, b: LatLng | null) =>
   a === b || (a !== null && b !== null && a.lat === b.lat && a.lng === b.lng);
@@ -50,8 +54,8 @@ function useNow(ms: number): number | null {
 }
 
 /**
- * One child, live. The bus comes from the private Realtime channel of the trip (only allowed
- * listeners get it) and, as a fallback, from parent_child_live every 10 seconds.
+ * One child, live. The bus position always comes from parent_child_live: right away when the trip's
+ * private channel says "new position", and every 10 seconds as a fallback.
  */
 export function ChildLive({
   studentId,
@@ -78,13 +82,13 @@ export function ChildLive({
   const tripId = live.tripId;
   const showBus = busVisible(live);
 
-  // Fallback and status: ask the server every 10 s (and when the parent comes back to the app).
-  useEffect(() => {
-    let alive = true;
-    const poll = async () => {
-      if (document.visibilityState !== 'visible') return;
+  // Ask the server for the child's status and the bus (the server decides what this parent may see).
+  const busy = useRef(false);
+  const poll = useCallback(async () => {
+    if (busy.current || document.visibilityState !== 'visible') return;
+    busy.current = true;
+    try {
       const { data, error } = await supabase.rpc('parent_child_live', { p_student_id: studentId });
-      if (!alive) return;
       if (error) {
         setPollFailed(true);
         return;
@@ -99,18 +103,23 @@ export function ChildLive({
         home: sameSpot(current.home, fresh.home) ? current.home : fresh.home,
         bus: !fresh.bus ? null : current.bus && current.bus.at >= fresh.bus.at ? current.bus : fresh.bus,
       }));
-    };
+    } finally {
+      busy.current = false;
+    }
+  }, [supabase, studentId, router, initial.tripId]);
+
+  // Fallback: every 10 s, and when the parent comes back to the app or the internet is back.
+  useEffect(() => {
     const id = window.setInterval(() => void poll(), POLL_MS);
     const onBack = () => void poll();
     document.addEventListener('visibilitychange', onBack);
     window.addEventListener('online', onBack);
     return () => {
-      alive = false;
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', onBack);
       window.removeEventListener('online', onBack);
     };
-  }, [supabase, studentId, router, initial.tripId]);
+  }, [poll]);
 
   // Live: the trip's private channel, only while the bus may be shown.
   useEffect(() => {
@@ -124,15 +133,8 @@ export function ChildLive({
         channel = supabase
           .channel(`trip:${tripId}`, { config: { private: true } })
           .on('broadcast', { event: 'position' }, (message) => {
-            const parsed = positionMessage.safeParse(message.payload);
-            if (!parsed.success) return;
-            const at = Date.parse(parsed.data.at);
-            if (!Number.isFinite(at)) return;
-            setLive((current) =>
-              current.tripId !== tripId || !busVisible(current) || (current.bus && current.bus.at >= at)
-                ? current
-                : { ...current, bus: { lat: parsed.data.lat, lng: parsed.data.lng, at } },
-            );
+            // A new position exists: fetch it through the permission check.
+            if (positionPing.safeParse(message.payload).success) void poll();
           })
           .subscribe();
       })
@@ -143,7 +145,7 @@ export function ChildLive({
       stopped = true;
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [supabase, tripId, showBus]);
+  }, [supabase, tripId, showBus, poll]);
 
   const bus = showBus ? live.bus : null;
   const age = bus && now !== null ? Math.max(0, Math.round((now - bus.at) / 1000)) : null;

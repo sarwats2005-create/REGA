@@ -291,6 +291,30 @@ async function main(): Promise<void> {
         error?.message ?? `kept ${left?.length}`,
       );
     }
+
+    // ════════════════ Driver PIN lock (T-09) ════════════════
+    section('Driver PIN lock');
+    {
+      const phone = '+9647500000099'; // fake number, no account
+      await service.from('login_attempts').delete().eq('phone', phone);
+      for (const [name, client] of [
+        ['Parent A', parentA.client],
+        ['Driver', driver],
+        ['Logged-out visitor', anon],
+      ] as const) {
+        const { error } = await client.rpc('driver_login_try', { p_phone: phone });
+        check(`${name} cannot use the PIN try counter`, Boolean(error));
+      }
+      const tries = await Promise.all(
+        Array.from({ length: 20 }, () => service.rpc('driver_login_try', { p_phone: phone })),
+      );
+      const allowed = tries.filter((r) => r.data?.[0]?.allowed === true).length;
+      const failed = tries.find((r) => r.error);
+      check('20 PIN tries at the same moment: only 5 may check a PIN', !failed && allowed === 5, failed?.error?.message ?? `${allowed} allowed`);
+      const { data: after } = await service.rpc('driver_login_try', { p_phone: phone });
+      check('After that, the phone is locked for about 15 minutes', after?.[0]?.allowed === false && (after?.[0]?.locked_minutes ?? 0) >= 14);
+      await service.from('login_attempts').delete().eq('phone', phone);
+    }
   } finally {
     if (tripId) await service.from('trips').delete().eq('id', tripId);
     await service.from('profiles').update({ consent_at: originalConsent }).eq('id', parentA.userId);
@@ -452,12 +476,14 @@ async function waitFor(test: () => boolean, ms: number): Promise<boolean> {
 async function listen(
   client: Client,
   topic: string,
-): Promise<{ joined: boolean; why: string; got: () => boolean; stop: () => Promise<void> }> {
+): Promise<{ joined: boolean; why: string; got: () => boolean; payloads: unknown[]; stop: () => Promise<void> }> {
   await client.realtime.setAuth();
   let received = false;
+  const payloads: unknown[] = [];
   let why = 'no answer in 15 s';
-  const channel = client.channel(topic, { config: { private: true } }).on('broadcast', { event: 'position' }, () => {
+  const channel = client.channel(topic, { config: { private: true } }).on('broadcast', { event: 'position' }, (message) => {
     received = true;
+    payloads.push(message.payload);
   });
   // The live client retries by itself after a hiccup, so wait up to 15 s for a successful join.
   const joined = await new Promise<boolean>((resolve) => {
@@ -475,6 +501,7 @@ async function listen(
     joined,
     why,
     got: () => received,
+    payloads,
     stop: async () => {
       await client.removeChannel(channel);
     },
@@ -530,6 +557,15 @@ async function liveChecks(who: {
   const got = await waitFor(a.got, 10_000);
   check('Parent A receives the new bus position live', !error && got, error?.message ?? 'nothing arrived in 10 s');
   check('School B admin and logged-out visitors receive nothing', !b.got() && !nobody.got());
+  {
+    // T-07: the channel only says "new position"; the place comes from parent_child_live (checked every time).
+    const text = JSON.stringify(a.payloads);
+    check(
+      'The live message carries NO bus location (only a time)',
+      got && !/"(lat|lng|latitude|longitude|location)"/.test(text) && !/36\.19|44\.01/.test(text),
+      text,
+    );
+  }
   await Promise.all([a.stop(), b.stop(), nobody.stop()]);
 
   section('Child’s own stop done (Phase 4)');
