@@ -18,7 +18,9 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
   retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
   (migration 0012: live channel = ping only, atomic driver PIN lock `driver_login_try`; owner decision T-08: parents
   see the bus the whole trip, stated in the privacy notice). Fix phase 4 done (alert retry after short push problems;
-  ETA approximate + no 5-min alert when the bus position is > 60 s old). Next: fix phase 5 (infra/dashboard, T-11..T-14).
+  ETA approximate + no 5-min alert when the bus position is > 60 s old). Fix phase 5 code done (`vercel.json` region
+  hnd1, `/api/health` for uptime monitors); owner dashboard steps in `docs/production-setup.md`. Next: fix phase 6
+  (commercial pack, T-15/T-16).
 
 Build one phase at a time. Stop after each phase and wait for the owner's "go".
 
@@ -78,6 +80,7 @@ reports/exports, hardware trackers.
   running > 4 h, old ETAs / lockouts / location links).
 - Supabase Realtime must be ENABLED for the project (only "public access" off). If the privacy test says
   "Parent A can join the private live bus channel" FAIL, check Supabase → Realtime settings first.
+- Vercel functions run in Tokyo (`hnd1`, `vercel.json`). `/api/health` = 200 when app + Supabase Auth answer (no data).
 - Supabase is in Tokyo (ap-northeast-1). `db push` uses the IPv4 pooler
   `aws-1-ap-northeast-1.pooler.supabase.com:5432` (user `postgres.<ref>`).
 - Owner-made admins get a temporary password (`app_metadata.temp_password`); they change it on Account.

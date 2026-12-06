@@ -154,10 +154,13 @@ public/                  service worker, offline page, icons
 
 ## Before the first real school
 
+Step-by-step clicks for these: `docs/production-setup.md`.
+
 - [ ] Make the test project (above) and check `npm run test:privacy` passes there
 - [ ] Connect a real SMS provider for parent codes (Authentication → Phone) and raise the "SMS per hour" limit
 - [ ] In the live project: remove the test phone numbers and delete the fake test data and test logins
 - [ ] Supabase **Pro** plan (backups; free projects pause) and one test restore; Vercel **Pro** (needed to sell)
 - [ ] A native speaker checks the Kurdish, Arabic and Turkish texts
+- [ ] Uptime alert on `/api/health` and a weekly clean-up job check (see the checklist)
 - [ ] Raise Supabase's sign-in rate limit if many drivers log in at the same time (Authentication → Rate Limits)
 - [ ] The other items in `docs/audit-2026-12-05.md` (driver GPS on a real phone first)
