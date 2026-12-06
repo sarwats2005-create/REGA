@@ -26,6 +26,8 @@ export type Database = {
           bus_limit: number;
           active: boolean;
           default_locale: AppLocale;
+          /** Normal school days, 0 = Sunday … 6 = Saturday. */
+          school_days: number[];
           created_at: string;
         };
         Insert: {
@@ -36,6 +38,7 @@ export type Database = {
           bus_limit?: number;
           active?: boolean;
           default_locale?: AppLocale;
+          school_days?: number[];
           created_at?: string;
         };
         Update: {
@@ -46,6 +49,7 @@ export type Database = {
           bus_limit?: number;
           active?: boolean;
           default_locale?: AppLocale;
+          school_days?: number[];
           created_at?: string;
         };
         Relationships: [];
@@ -525,6 +529,7 @@ export type Database = {
       trip_tick_state: { Args: { p_trip_id: string }; Returns: Json };
       trip_claim_eta: { Args: { p_trip_id: string; p_every_seconds: number }; Returns: boolean };
       cleanup_old_data: { Args: NoArgs; Returns: undefined };
+      admin_set_school_days: { Args: { p_days: number[] }; Returns: number[] };
       driver_login_try: {
         Args: { p_phone: string };
         Returns: { allowed: boolean; tries: number; locked_minutes: number }[];
