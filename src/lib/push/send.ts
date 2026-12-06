@@ -14,6 +14,8 @@ import type { AppLocale } from '@/types/database';
 
 // Phone alerts. Each alert is sent ONCE (push_log), only to the child's own parents, in each
 // parent's language. Phones that are gone (404 / 410) are removed.
+// If the push service has a short problem (no answer, 429, 5xx), the alert is released again,
+// so the next tick (15 s later) tries once more. Phones show alerts with the same tag only once.
 
 export type AlertKind = 'trip_started' | 'five_min' | 'picked_up' | 'absent' | 'dropped_off';
 
@@ -54,6 +56,15 @@ function payload(locale: AppLocale, alert: Alert, trip: AlertTrip): string {
   });
 }
 
+/**
+ * Is it worth trying this send again later? Yes for a short problem (timeout, no connection,
+ * 429 too many, 5xx server trouble); no for a refused phone (other 4xx), which would fail again.
+ */
+export function retryable(error: unknown): boolean {
+  if (error instanceof WebPushError) return error.statusCode === 429 || error.statusCode >= 500;
+  return true;
+}
+
 /** Sends the alerts that were not sent before. Returns how many phones got one. */
 export async function sendAlerts(admin: Admin, trip: AlertTrip, alerts: Alert[]): Promise<number> {
   const vapid = vapidConfig();
@@ -82,6 +93,7 @@ export async function sendAlerts(admin: Admin, trip: AlertTrip, alerts: Alert[])
 
   // "Trip started" once per phone; the others once per child per phone.
   const messages = new Map<string, { subscriptionId: string; subscription: unknown; locale: AppLocale; alert: Alert }>();
+  const retry = new Set<Alert>();
   for (const alert of fresh) {
     for (const r of recipients.filter((x) => x.student_id === alert.studentId)) {
       const key = alert.kind === 'trip_started' ? `${r.subscription_id}:start` : `${r.subscription_id}:${alert.kind}:${alert.studentId}`;
@@ -106,11 +118,22 @@ export async function sendAlerts(admin: Admin, trip: AlertTrip, alerts: Alert[])
         if (sendError instanceof WebPushError && (sendError.statusCode === 404 || sendError.statusCode === 410)) {
           dead.add(m.subscriptionId);
         } else {
+          if (retryable(sendError)) retry.add(m.alert);
           console.warn('Alerts: send failed', sendError instanceof Error ? sendError.message : sendError);
         }
       }
     }),
   );
   if (dead.size > 0) await admin.from('push_subscriptions').delete().in('id', [...dead]);
+  // Release the alerts that hit a short problem: the next tick sends them again.
+  for (const alert of retry) {
+    const { error: releaseError } = await admin
+      .from('push_log')
+      .delete()
+      .eq('trip_id', trip.id)
+      .eq('student_id', alert.studentId)
+      .eq('kind', alert.kind);
+    if (releaseError) console.warn('Alerts: could not release for retry', releaseError.message);
+  }
   return sent;
 }

@@ -17,7 +17,8 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
   retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
   (migration 0012: live channel = ping only, atomic driver PIN lock `driver_login_try`; owner decision T-08: parents
-  see the bus the whole trip, stated in the privacy notice). Next: fix phase 4 (alerts/ETA, T-10).
+  see the bus the whole trip, stated in the privacy notice). Fix phase 4 done (alert retry after short push problems;
+  ETA approximate + no 5-min alert when the bus position is > 60 s old). Next: fix phase 5 (infra/dashboard, T-11..T-14).
 
 Build one phase at a time. Stop after each phase and wait for the owner's "go".
 
@@ -67,8 +68,9 @@ reports/exports, hardware trackers.
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
 - ETA + alerts: the driver phone POSTs `/api/trips/[tripId]/tick` every 15 s (route checks `driver_owns_running_trip`).
   `src/lib/trips/tick.ts` (service key): alerts each sent ONCE via `push_log` (`src/lib/push/send.ts`, parent's
-  profile language, 404/410 phones deleted); ETAs at most every 30 s (`trip_claim_eta`) from ORS directions
-  (per-leg `segments`, needs instructions on) + 60 s per stop; fallback straight line 25 km/h = `approximate`.
+  profile language, 404/410 phones deleted; timeout/429/5xx → the `push_log` row is released so the next tick retries); ETAs at most every 30 s (`trip_claim_eta`) from ORS directions
+  (per-leg `segments`, needs instructions on) + 60 s per stop; fallback straight line 25 km/h = `approximate`;
+  bus position older than 60 s → `approximate` and no `five_min` alert.
   `trip_tick_state` / `trip_claim_eta` / `trip_alert_recipients` / `cleanup_old_data` are service_role only.
   Parents turn alerts on with `push_subscribe` (server action `src/lib/actions/push.ts`). VAPID keys are in
   `.env.local` and Vercel. Real push can't be tested in Playwright (no push service): test on a phone.
