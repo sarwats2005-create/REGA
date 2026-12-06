@@ -183,7 +183,8 @@
       "running": "Yolda",
       "finished": "Bitti",
       "late": "Başlamadı",
-      "later": "Bugün daha sonra"
+      "later": "Bugün daha sonra",
+      "dayOff": "Bugün okul yok"
     },
     "bus": "Servis",
     "driver": "Şoför",
@@ -192,7 +193,8 @@
     "noStops": "Bu güzergâhta henüz çocuk yok.",
     "expected": "Yaklaşık {time}",
     "noHome": "Ev işareti yok",
-    "editRoute": "Bu güzergâhı düzenle"
+    "editRoute": "Bu güzergâhı düzenle",
+    "dayOffHint": "Okul günü değil (Okul günlerine bakın)"
   },
   "driver": {
     "title": "Bugün",
@@ -341,7 +343,16 @@
     "p3": "Veliler haritalarında asla başka çocukların adlarını, evlerini veya duraklarını görmez.",
     "p4": "Veliler servisi yalnızca çocuklarının güzergâhında bir sefer sürerken, kendi çocukları indirilene veya gelmedi olarak işaretlenene kadar görür. Bu sürede servisin nereden geçtiğini ve nerede durduğunu görebilirler.",
     "p5": "Servis konum geçmişi 30 gün sonra otomatik olarak silinir.",
-    "p6": "Verilerinizi görmek veya silmek için okulunuzla iletişime geçin."
+    "p6": "Verilerinizi görmek veya silmek için okulunuzla iletişime geçin.",
+    "detailsTitle": "Ayrıntılar",
+    "d1": "Saklananlar: her çocuğun adı, ev konumu ve güzergâhı; velilerin ve sürücülerin adları ve telefon numaraları; okul personelinin e-postaları.",
+    "d2": "Binme, gelmedi ve inme kayıtları, okul çocuğu silene veya Rêga Bus'ı kullanmayı bırakana kadar okul için saklanır.",
+    "d3": "Veriler Tokyo, Japonya'daki Supabase sunucularında saklanır. Uygulama Tokyo'daki Vercel sunucularında çalışır.",
+    "d4": "Varış saatlerini tahmin etmek için servisin konumu ve durak konumları (isimsiz) OpenRouteService'e (HeiGIT, Almanya) gönderilir.",
+    "d5": "Telefon bildirimleri telefonunuzun bildirim servisi (Google, Apple veya tarayıcınız) üzerinden gider. Çocuğunuzun adını ve durumunu içerir.",
+    "d6": "Harita görüntüleri OpenFreeMap'ten yüklenir. Bu servis cihazınızın internet adresini görür, kim olduğunuzu değil.",
+    "d7": "Verileriniz asla satılmaz, reklam için kullanılmaz ve okul servisi hizmeti dışında hiçbir şey için kullanılmaz.",
+    "d8": "Sorularınız için veya verilerinizi görmek ya da sildirmek için: okulunuzla iletişime geçin. Okul Rêga Bus ile iletişime geçer."
   },
   "nav": {
     "home": "Ana sayfa",
@@ -638,5 +649,21 @@
       "title": "{name} indi",
       "body": "Saat {time}’de indi."
     }
+  },
+  "schoolDays": {
+    "title": "Okul günleri",
+    "hint": "Okulun açık olduğu günler. Diğer günlerde güzergâhlar Bugün ekranında gecikmiş görünmez. Sürücü yine de her gün sefer başlatabilir.",
+    "d0": "Pazar",
+    "d1": "Pazartesi",
+    "d2": "Salı",
+    "d3": "Çarşamba",
+    "d4": "Perşembe",
+    "d5": "Cuma",
+    "d6": "Cumartesi",
+    "save": "Okul günlerini kaydet",
+    "saving": "Kaydediliyor…",
+    "saved": "Okul günleri kaydedildi.",
+    "none": "Hiç gün seçilmedi: her gün \"Bugün okul yok\" olarak görünür.",
+    "count": "{count, plural, =0 {Gün yok} other {Haftada # gün}}"
   }
 }

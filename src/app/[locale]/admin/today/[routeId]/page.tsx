@@ -12,7 +12,7 @@ import { LoadError } from '@/components/ui/LoadError';
 import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
 import { localeFromParams } from '@/i18n/params';
-import { EVENT_TONE, hasNoGps, ROUTE_STATE_TONE, routeState, stopsDone } from '@/lib/admin/today';
+import { EVENT_TONE, hasNoGps, ROUTE_STATE_TONE, isSchoolDay, routeState, stopsDone } from '@/lib/admin/today';
 import { requireRole } from '@/lib/auth/roles';
 import { baghdadClock } from '@/lib/parent/status';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -29,16 +29,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function RouteTodayPage({ params }: { params: Params }) {
   const locale = await localeFromParams(params);
   setRequestLocale(locale);
-  await requireRole(locale, 'admin');
+  const { profile } = await requireRole(locale, 'admin');
   const { routeId } = await params;
   if (!z.guid().safeParse(routeId).success) notFound();
   const t = await getTranslations();
   const back = { href: '/admin/today', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: rows, error }, { data: stops, error: stopsError }] = await Promise.all([
+  const [{ data: rows, error }, { data: stops, error: stopsError }, { data: school }] = await Promise.all([
     supabase.rpc('admin_today'),
     supabase.rpc('admin_route_today', { p_route_id: routeId }),
+    supabase.from('schools').select('school_days').eq('id', profile.school_id ?? '').maybeSingle(),
   ]);
   if (error || stopsError || !rows || !stops) {
     return (
@@ -51,7 +52,7 @@ export default async function RouteTodayPage({ params }: { params: Params }) {
   if (!route) notFound();
 
   const nowDate = new Date();
-  const state = routeState(route, baghdadClock(nowDate));
+  const state = routeState(route, baghdadClock(nowDate), isSchoolDay(school?.school_days, nowDate));
   const noGps = hasNoGps(route, nowDate.getTime());
   const time = (iso: string) => baghdadClock(new Date(iso));
 

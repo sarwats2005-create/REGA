@@ -37,7 +37,9 @@ export function PasswordCard({ temporary }: { temporary: boolean }) {
       setPassword('');
       setConfirm('');
       setSaved(true);
-      router.refresh();
+      // Someone who had to replace a temporary password goes on to their home screen.
+      if (temporary) router.replace('/');
+      else router.refresh();
     } catch {
       setProblem({ ok: false, error: 'generic' });
     } finally {

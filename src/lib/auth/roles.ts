@@ -28,12 +28,17 @@ export async function requireRole(
   locale: Locale,
   role: UserRole,
 ): Promise<{ profile: Profile; school: SchoolSummary | null }> {
-  const { userId, profile, school } = await getSession();
+  const { userId, profile, school, tempPassword } = await getSession();
   if (!userId) {
     return redirect({ href: '/login', locale });
   }
   if (!profile || profile.role !== role || accountState(profile, school) !== 'ok') {
     return redirect({ href: '/', locale });
+  }
+  // A temporary password from the owner must be replaced before anything else (audit F-15).
+  // The Account page uses requireAccount, so it stays open.
+  if (tempPassword && (role === 'admin' || role === 'owner')) {
+    return redirect({ href: '/account', locale });
   }
   return { profile, school };
 }

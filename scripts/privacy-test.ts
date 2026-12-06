@@ -357,6 +357,33 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     check('Admin A sees their own student’s home pin', !error && data?.home_lat != null, error?.message);
   }
 
+  section('School days (fix phase 6)');
+  {
+    const days = async (id: string) => (await service.from('schools').select('school_days').eq('id', id).single()).data?.school_days ?? [];
+    const beforeA = await days(IDS.schoolA);
+    const beforeB = await days(IDS.schoolB);
+    try {
+      const { data, error } = await adminA.rpc('admin_set_school_days', { p_days: [4, 0, 1, 0] });
+      check('Admin A can set their school days (sorted, no doubles)', !error && JSON.stringify(data) === '[0,1,4]', error?.message ?? JSON.stringify(data));
+      check('…and it changes only School A', JSON.stringify(await days(IDS.schoolB)) === JSON.stringify(beforeB));
+      const { error: bad } = await adminA.rpc('admin_set_school_days', { p_days: [7] });
+      check('A day number outside 0–6 is refused', Boolean(bad));
+      for (const [name, client] of [
+        ['Parent A', parentA],
+        ['Driver', driver],
+        ['Logged-out visitor', anon],
+      ] as const) {
+        const { error: e } = await client.rpc('admin_set_school_days', { p_days: [5] });
+        check(`${name} cannot change school days`, Boolean(e));
+      }
+      const { error: limit } = await adminA.from('schools').update({ bus_limit: 999 }).eq('id', IDS.schoolA).select('id');
+      const { data: school } = await service.from('schools').select('bus_limit').eq('id', IDS.schoolA).single();
+      check('Admin A still cannot change other school fields (bus limit)', Boolean(limit) || school?.bus_limit !== 999);
+    } finally {
+      await service.from('schools').update({ school_days: beforeA }).eq('id', IDS.schoolA);
+    }
+  }
+
   section('Stop order (Phase 2)');
   const order = [IDS.student1, IDS.student2, IDS.student3, IDS.student4];
   {

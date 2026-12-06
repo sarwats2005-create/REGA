@@ -183,7 +183,8 @@
       "running": "On the road",
       "finished": "Finished",
       "late": "Not started",
-      "later": "Later today"
+      "later": "Later today",
+      "dayOff": "No school today"
     },
     "bus": "Bus",
     "driver": "Driver",
@@ -192,7 +193,8 @@
     "noStops": "No children on this route yet.",
     "expected": "About {time}",
     "noHome": "No home pin",
-    "editRoute": "Edit this route"
+    "editRoute": "Edit this route",
+    "dayOffHint": "Not a school day (see School days)"
   },
   "driver": {
     "title": "Today",
@@ -341,7 +343,16 @@
     "p3": "Parents never see other children's names, homes or stops on their map.",
     "p4": "Parents see the bus only while a trip is running on their child's route, until their own child is dropped off or marked absent. During that time they can see where the bus drives and stops.",
     "p5": "Bus location history is deleted automatically after 30 days.",
-    "p6": "To see or delete your data, contact your school."
+    "p6": "To see or delete your data, contact your school.",
+    "detailsTitle": "The details",
+    "d1": "What is stored: each child's name, home location and route; the names and phone numbers of parents and drivers; school staff emails.",
+    "d2": "Pick-up, absent and drop-off records are kept for the school until the school deletes the child or stops using Rêga Bus.",
+    "d3": "The data is stored on Supabase servers in Tokyo, Japan. The app runs on Vercel servers in Tokyo.",
+    "d4": "To estimate arrival times, the bus position and the stop locations (without names) are sent to OpenRouteService (HeiGIT, Germany).",
+    "d5": "Phone alerts go through your phone's push service (Google, Apple or your browser). They contain your child's name and status.",
+    "d6": "Map pictures are loaded from OpenFreeMap. That service sees your device's internet address, not who you are.",
+    "d7": "Your data is never sold, never used for ads, and never used for anything other than the school bus service.",
+    "d8": "Questions, or to see or delete your data: contact your school. The school contacts Rêga Bus."
   },
   "nav": {
     "home": "Home",
@@ -638,5 +649,21 @@
       "title": "{name} was dropped off",
       "body": "Dropped off at {time}."
     }
+  },
+  "schoolDays": {
+    "title": "School days",
+    "hint": "Days with school. On other days, routes are not shown as late on the Today screen. Drivers can still start a trip on any day.",
+    "d0": "Sunday",
+    "d1": "Monday",
+    "d2": "Tuesday",
+    "d3": "Wednesday",
+    "d4": "Thursday",
+    "d5": "Friday",
+    "d6": "Saturday",
+    "save": "Save school days",
+    "saving": "Saving…",
+    "saved": "School days saved.",
+    "none": "No day chosen: every day will show as \"No school today\".",
+    "count": "{count, plural, =0 {No days} one {# day a week} other {# days a week}}"
   }
 }

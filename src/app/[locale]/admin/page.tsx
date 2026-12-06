@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
   Bus,
+  CalendarDays,
   ChevronRight,
   CircleCheck,
   GraduationCap,
@@ -44,9 +45,10 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
   const t = await getTranslations();
 
   const supabase = await createServerSupabase();
-  const [{ data: o, error }, { data: today }] = await Promise.all([
+  const [{ data: o, error }, { data: today }, { data: schoolDays }] = await Promise.all([
     supabase.from('school_overview').select('*').eq('id', profile.school_id ?? '').maybeSingle(),
     supabase.rpc('admin_today'),
+    supabase.from('schools').select('school_days').eq('id', profile.school_id ?? '').maybeSingle(),
   ]);
   const onRoad = (today ?? []).filter((r) => r.trip_status === 'running').length;
   const picked = (today ?? []).reduce((sum, r) => sum + r.picked_up + r.dropped_off, 0);
@@ -155,6 +157,15 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
               label={t('admin.homesMissing')}
               value={String(o.students_without_home)}
             />
+            {schoolDays ? (
+              <Tile
+                href="/admin/school-days"
+                icon={<CalendarDays className="size-5" />}
+                tone="blue"
+                label={t('schoolDays.title')}
+                value={t('schoolDays.count', { count: schoolDays.school_days.length })}
+              />
+            ) : null}
           </section>
         </>
       )}

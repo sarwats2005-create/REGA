@@ -12,7 +12,7 @@ import { Pill } from '@/components/ui/Pill';
 import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { schoolMapCenter } from '@/lib/admin/map-center';
-import { hasNoGps, ROUTE_STATE_TONE, routeState, stopsDone } from '@/lib/admin/today';
+import { hasNoGps, isSchoolDay, ROUTE_STATE_TONE, routeState, stopsDone } from '@/lib/admin/today';
 import { requireRole } from '@/lib/auth/roles';
 import { baghdadClock } from '@/lib/parent/status';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -32,9 +32,10 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const back = { href: '/admin', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: rows, error }, center] = await Promise.all([
+  const [{ data: rows, error }, center, { data: school }] = await Promise.all([
     supabase.rpc('admin_today'),
     schoolMapCenter(supabase, profile.school_id ?? ''),
+    supabase.from('schools').select('school_days').eq('id', profile.school_id ?? '').maybeSingle(),
   ]);
 
   if (error || !rows) {
@@ -68,6 +69,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const nowDate = new Date();
   const now = nowDate.getTime();
   const clock = baghdadClock(nowDate);
+  const schoolDay = isSchoolDay(school?.school_days, nowDate);
   const running = rows.filter((r) => r.trip_status === 'running');
   const buses: AdminBus[] = running.flatMap((r) =>
     r.bus_lat !== null && r.bus_lng !== null
@@ -114,7 +116,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           {t('today.routes')}
         </h2>
         {rows.map((r) => {
-          const state = routeState(r, clock);
+          const state = routeState(r, clock, schoolDay);
           const noGps = hasNoGps(r, now);
           const details = [r.bus_plate ?? t('routes.noBus'), r.driver_name || t('routes.noDriver')].join(' · ');
           return (
@@ -128,7 +130,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 <>
                   <span className="block truncate">{details}</span>
                   <span className="block truncate">
-                    {state === 'later' || state === 'late'
+                    {state === 'dayOff'
+                      ? t('today.dayOffHint')
+                      : state === 'later' || state === 'late'
                       ? t('today.startsAt', { time: r.start_time.slice(0, 5) })
                       : t('today.progress', { done: stopsDone(r), total: r.stops_total })}
                   </span>
