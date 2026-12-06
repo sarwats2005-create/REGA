@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CircleCheck, Navigation, Square, UserCheck, UserX } from 'lucide-react';
 import { DriverMap, type DriverMapStop } from '@/components/map/DriverMap';
+import { ProgressRing } from '@/components/ui/ProgressRing';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -18,6 +19,8 @@ import type { LatLng } from '@/lib/map/cities';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import type { RouteType, TripEventType } from '@/types/database';
 import { NavAppChoice } from '../../DriverRoutes';
+import { NavScreen } from './NavScreen';
+import { SwipeStop } from './SwipeStop';
 
 export interface TripStop {
   studentId: string;
@@ -85,6 +88,8 @@ export function DriverTrip({
   );
   const [selected, setSelected] = useState<string | null>(null);
   const [endOpen, setEndOpen] = useState(false);
+  /** In-app turn-by-turn navigation (stays open from stop to stop until closed). */
+  const [navOpen, setNavOpen] = useState(false);
   const lastSent = useRef(0);
   const [restored, setRestored] = useState(false);
   const waiting = outbox.items?.length ?? 0;
@@ -227,6 +232,8 @@ export function DriverTrip({
   }
 
   const doneCount = stops.length - remaining.length;
+  /** Morning: the child gets ON at home. Afternoon: OFF at home. */
+  const DONE_TYPE: TripEventType = routeType === 'morning' ? 'picked_up' : 'dropped_off';
   const nameOf = (id: string) => stops.find((s) => s.studentId === id)?.name ?? '';
   const failedHere = outbox.failed.filter((f) => f.tripId === tripId);
 
@@ -299,55 +306,83 @@ export function DriverTrip({
       {!online ? <Notice tone="error">{t('offline', { count: waiting })}</Notice> : null}
       <Notice tone="info">{t('keepOpenTrip')}</Notice>
 
-      {current ? (
-        <section className="bg-hero flex flex-col gap-4 p-5" aria-live="polite">
-          <div>
-            <p className="font-semibold text-white/85">{t('nextStop', { number: current.order, total: stops.length })}</p>
-            <h2 className="mt-1 text-2xl leading-tight font-bold">{current.name}</h2>
-            {current.note ? <p className="mt-1 font-medium text-white">{current.note}</p> : null}
-            <p className="mt-2 font-semibold text-white">
-              {target ? (km !== null ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) }) : t('distanceUnknown')) : t('noHomePin')}
-            </p>
-          </div>
-          {target ? (
-            <a
-              href={navigateUrl(navApp, target)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-driver btn-light w-full"
-            >
-              <Navigation aria-hidden className="size-6" />
-              <span>{t('navigate', { app: t(`navApps.${navApp}`) })}</span>
-            </a>
-          ) : null}
-          {target ? <p className="text-sm font-medium text-white">{t('navigateWarning', { app: t(`navApps.${navApp}`) })}</p> : null}
-        </section>
-      ) : (
-        <Card>
-          <EmptyState icon={<CircleCheck className="size-7" />} tone="green" title={t('allDone')} body={t('allDoneBody')} />
-        </Card>
-      )}
+      <div className="flex flex-col">
+        <DriverMap bus={here} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} />
 
-      {current ? (
-        <div className="grid grid-cols-2 gap-3">
-          {routeType === 'morning' ? (
-            <Button variant="ok" size="driver" onClick={() => void mark(current, 'picked_up')} icon={<UserCheck aria-hidden className="size-6" />}>
-              {t('events.picked_up')}
-            </Button>
+        <section className="sheet-card" aria-live="polite">
+          <div className="flex items-center gap-3">
+            <ProgressRing value={stops.length ? doneCount / stops.length : 0} size={44} label={t('stopsDone', { done: doneCount, total: stops.length })}>
+              <span className="disp num text-[0.8rem]">
+                {doneCount}/{stops.length}
+              </span>
+            </ProgressRing>
+            <div className="min-w-0 flex-1">
+              <p className="lab">{t('stops')}</p>
+              <p className="text-sm">{t('stopsDone', { done: doneCount, total: stops.length })}</p>
+            </div>
+          </div>
+
+          {current ? (
+            <SwipeStop
+              behind={Math.min(2, remaining.length - 1)}
+              onRight={() => void mark(current, DONE_TYPE)}
+              onLeft={() => void mark(current, 'absent')}
+              rightLabel={t(`events.${DONE_TYPE}`)}
+              leftLabel={t('events.absent')}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="lab text-warn">{t('nextStop', { number: current.order, total: stops.length })}</p>
+                  <h2 className="disp mt-1.5 text-[1.9rem] break-words">{current.name}</h2>
+                  {current.note ? <p className="mt-1 text-sm text-muted">{current.note}</p> : null}
+                </div>
+                <span className="stop-number size-11 text-[1.4rem]" aria-hidden>
+                  {current.order}
+                </span>
+              </div>
+              <p className="mt-2 text-sm">
+                {target ? (km !== null ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) }) : t('distanceUnknown')) : t('noHomePin')}
+              </p>
+            </SwipeStop>
           ) : (
-            <Button variant="ok" size="driver" onClick={() => void mark(current, 'dropped_off')} icon={<UserCheck aria-hidden className="size-6" />}>
-              {t('events.dropped_off')}
-            </Button>
+            <EmptyState icon={<CircleCheck className="size-7" />} tone="green" title={t('allDone')} body={t('allDoneBody')} />
           )}
-          <Button variant="secondary" size="driver" onClick={() => void mark(current, 'absent')} icon={<UserX aria-hidden className="size-6" />}>
-            {t('events.absent')}
-          </Button>
-        </div>
-      ) : null}
+
+          {current && target ? (
+            <>
+              <Button size="driver" block onClick={() => setNavOpen(true)} icon={<Navigation aria-hidden className="size-5" />}>
+                {t('nav.start')}
+              </Button>
+              <a
+                href={navigateUrl(navApp, target)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-mt-1 text-center text-xs text-muted underline underline-offset-4"
+              >
+                {t('nav.external', { app: t(`navApps.${navApp}`) })}
+              </a>
+            </>
+          ) : null}
+
+          {current ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Button variant="secondary" size="driver" onClick={() => void mark(current, 'absent')} icon={<UserX aria-hidden className="size-5" />}>
+                {t('events.absent')}
+              </Button>
+              <Button variant="ok" size="driver" onClick={() => void mark(current, DONE_TYPE)} icon={<UserCheck aria-hidden className="size-5 text-[var(--ok)]" />}>
+                {t(`events.${DONE_TYPE}`)}
+              </Button>
+            </div>
+          ) : null}
+        </section>
+      </div>
 
       {undoable ? (
-        <div className="surface flex items-center gap-3 p-3" role="status">
-          <p className="min-w-0 flex-1 font-semibold">
+        <div
+          className={`${navOpen ? 'fixed inset-x-3 bottom-60 z-[60]' : 'sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-20'} flex items-center gap-3 rounded-full bg-ink py-1.5 ps-5 pe-1.5 text-app shadow-[var(--shadow-card)]`}
+          role="status"
+        >
+          <p className="min-w-0 flex-1 truncate text-sm font-medium">
             {t('markedAs', { name: nameOf(undoable[0]), status: t(`events.${undoable[1].type}`) })}
           </p>
           <Button variant="secondary" size="md" onClick={() => void undo(undoable[0])}>
@@ -361,8 +396,6 @@ export function DriverTrip({
           {t('endTrip')}
         </Button>
       ) : null}
-
-      <DriverMap bus={here} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} />
 
       <Card>
         <CardHeader icon={<CircleCheck className="size-5" />} tone="green" title={t('stops')} hint={t('stopsDone', { done: doneCount, total: stops.length })} />
@@ -403,6 +436,33 @@ export function DriverTrip({
       ) : null}
 
       <NavAppChoice />
+
+      {navOpen && current && target ? (
+        <NavScreen
+          tripId={tripId}
+          fix={fix ? { lat: fix.lat, lng: fix.lng, heading: fix.heading, speed: fix.speed, at: fix.at } : null}
+          stop={{ id: current.studentId, name: current.name, order: current.order, lat: target.lat, lng: target.lng }}
+          total={stops.length}
+          doneLabel={t(`events.${DONE_TYPE}`)}
+          absentLabel={t('events.absent')}
+          onDone={() => void mark(current, DONE_TYPE)}
+          onAbsent={() => void mark(current, 'absent')}
+          onClose={() => setNavOpen(false)}
+          externalHref={navigateUrl(navApp, target)}
+          externalLabel={t(`navApps.${navApp}`)}
+          problem={
+            problem === 'denied'
+              ? t('gpsDenied')
+              : gpsLost
+                ? t('gpsLost')
+                : !online
+                  ? t('offline', { count: waiting })
+                  : gpsWeak
+                    ? t('gpsWeak')
+                    : null
+          }
+        />
+      ) : null}
 
       <Sheet open={endOpen} onClose={() => setEndOpen(false)} title={t('endTitle')} closeLabel={tc('close')}>
         <p className="text-muted">{remaining.length > 0 ? t('endBodyLeft', { count: remaining.length }) : t('endBody')}</p>

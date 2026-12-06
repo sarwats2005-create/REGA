@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { LogOut } from 'lucide-react';
+import { Logout01 } from '@/components/icons/animated';
 import { Button } from '@/components/ui/Button';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 
@@ -27,7 +27,7 @@ export function LogoutButton() {
       size="lg"
       block
       loading={busy}
-      icon={<LogOut aria-hidden className="size-5 rtl:-scale-x-100" />}
+      icon={<Logout01 aria-hidden size={20} className="flex-none rtl:-scale-x-100" />}
       onClick={logout}
     >
       {busy ? t('loggingOut') : t('logout')}

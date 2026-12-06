@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
-import { WifiOff } from 'lucide-react';
+import { WifiOff01 } from '@/components/icons/animated';
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener('online', onChange);
@@ -26,9 +26,9 @@ export function OfflineBanner() {
   return (
     <div
       role="alert"
-      className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 bg-bad px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-center text-sm font-semibold text-white shadow-lg"
+      className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 bg-ink px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-center text-sm font-semibold text-app"
     >
-      <WifiOff aria-hidden className="size-4 flex-none" />
+      <WifiOff01 aria-hidden size={16} animate className="flex-none" />
       <span>{t('offline')}</span>
     </div>
   );

@@ -23,7 +23,7 @@ export function AppShell({
       <TopBar title={title} back={back} end={end} />
       <main
         id="main"
-        className={`rise-in mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-4 md:px-6 ${nav ? 'pb-tabbar' : 'pb-safe'}`}
+        className={`rise-in mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pt-4 md:px-6 ${nav ? 'pb-tabbar' : 'pb-safe'}`}
       >
         {children}
       </main>

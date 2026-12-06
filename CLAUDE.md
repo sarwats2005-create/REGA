@@ -70,6 +70,13 @@ reports/exports, hardware trackers.
 - Parent: consent first (`/parent/consent`, `parent_give_consent()`; `consent_at` is not writable by clients). Without
   consent `parent_child_live` errors and `can_listen_trip` is false. The bus is hidden from a parent once their own child
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
+- In-app navigation (driver): "Start navigation" opens `NavScreen` (full screen, `NavMap`). Road route + turn steps come
+  from `POST /api/trips/[tripId]/directions` (checks `driver_owns_running_trip`; ORS via `src/lib/trips/directions.ts`,
+  90 s cache). Turn maths in `src/lib/driver/nav.ts`, voice in `src/lib/driver/voice.ts` (phone speech, mute saved).
+  Reroute when > 60 m off route twice. Google Maps link stays as a small backup.
+- Parent road line: `GET /api/parent/route?student=` reads `parent_child_live` with the parent's own login and returns
+  ONLY the line bus → own home (no stops, no other homes); empty once picked up / dropped off / absent. Asked at most
+  once a minute and only after the bus moved 300 m. Full-screen map = `.map-box-full`.
 - ETA + alerts: the driver phone POSTs `/api/trips/[tripId]/tick` every 15 s (route checks `driver_owns_running_trip`).
   `src/lib/trips/tick.ts` (service key): alerts each sent ONCE via `push_log` (`src/lib/push/send.ts`, parent's
   profile language, 404/410 phones deleted; timeout/429/5xx → the `push_log` row is released so the next tick retries); ETAs at most every 30 s (`trip_claim_eta`) from ORS directions
@@ -92,8 +99,11 @@ reports/exports, hardware trackers.
 - All text in `src/messages/*.json` (all 4 files, same keys; `npm run lint` checks). No hard-coded words.
 - Only logical directions: `ms- me- ps- pe- start- end- text-start`; `npm run lint` fails on left/right.
 - Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone.
-- Look: Saro design system: raised white cards (`.surface`), one hero card (`.bg-hero`), one primary
-  button per screen (`.btn-primary`), icon tiles with colour = meaning. Tokens in `src/app/globals.css`.
+- Look: design system v2 "Aurora × Whitewash" (`docs/design-system.md`): light default + dark via the phone, one orange
+  hero (`.bg-hero`) and one orange button (`.btn-primary`) per screen, blue = map/movement, black text on orange/blue,
+  hairline cards (no shadows), pills, `disp` for big numbers, body text Light 300. Tokens in `src/app/globals.css`.
+- Motion: Motion + Animate UI (`@animate-ui/react`) for presses, tab bar, sliding numbers, animated icons
+  (`src/components/icons/animated`). Everything must respect "reduce motion". No heavy backgrounds on driver/parent screens.
 - Every screen: loading (skeleton), empty and error states.
 - Times stored UTC, shown Asia/Baghdad. Phones stored E.164 (`toE164`), shown LTR inside RTL (`.num`, `<bdi>`).
 - Only fake test data ("Test Student 1"). Never real children's names.

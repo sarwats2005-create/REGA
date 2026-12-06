@@ -11,16 +11,22 @@ export function MapFrame({
   failed,
   label,
   tall = false,
+  hero = false,
+  full = false,
 }: {
   containerRef: RefObject<HTMLDivElement | null>;
   ready: boolean;
   failed: boolean;
   label: string;
   tall?: boolean;
+  /** Map-first screens: a tall map with a sheet card over its lower edge. */
+  hero?: boolean;
+  /** Full screen (Uber style). */
+  full?: boolean;
 }) {
   const t = useTranslations('map');
   return (
-    <div className={`map-box ${tall ? 'map-box-tall' : ''}`} role="region" aria-label={label}>
+    <div className={`map-box ${full ? 'map-box-full' : hero ? 'map-box-hero' : tall ? 'map-box-tall' : ''}`} role="region" aria-label={label}>
       {/* Full width + height (not "absolute"): the map's own CSS makes its container position:relative. */}
       <div ref={containerRef} className="h-full w-full" />
       {!ready && !failed ? <div aria-hidden className="skeleton absolute inset-0 rounded-none" /> : null}

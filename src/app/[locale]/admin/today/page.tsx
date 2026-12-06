@@ -4,11 +4,13 @@ import { Bus, CircleCheck, Route, SignalZero, UserRoundX } from 'lucide-react';
 import { AdminLiveMap, type AdminBus } from '@/components/map/AdminLiveMap';
 import { AutoRefresh } from '@/components/shell/AutoRefresh';
 import { RoleShell } from '@/components/shell/RoleShell';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card } from '@/components/ui/Card';
 import { ListRow } from '@/components/ui/ListRow';
 import { LoadError } from '@/components/ui/LoadError';
 import { Pill } from '@/components/ui/Pill';
+import { ProgressRing } from '@/components/ui/ProgressRing';
 import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { schoolMapCenter } from '@/lib/admin/map-center';
@@ -85,16 +87,16 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     <RoleShell role="admin" title={t('today.title')} back={back}>
       <AutoRefresh seconds={15} />
 
-      <section className="bg-hero flex flex-col gap-3 p-5" aria-label={t('today.summary')}>
+      <section className="bg-hero flex flex-col gap-3 p-4" aria-label={t('today.summary')}>
         <div className="flex items-center gap-4">
-          <span aria-hidden className="icon-tile xl" data-tone="glass">
-            <Bus className="size-7" />
+          <span className="disp text-[5.5rem]" aria-hidden>
+            <AnimatedNumber value={running.length} />
           </span>
           <div className="min-w-0">
-            <h2 className="text-xl leading-tight font-bold">
+            <h2 className="disp text-[1.6rem]">
               {running.length > 0 ? t('today.onRoad', { count: running.length }) : t('today.noneOnRoad')}
             </h2>
-            <p className="mt-1 font-medium text-white">{t('today.autoUpdate')}</p>
+            <p className="mt-1.5 text-sm">{t('today.autoUpdate')}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -102,7 +104,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             <CircleCheck aria-hidden className="size-4" />
             {t('today.pickedCount', { count: totals.picked })}
           </span>
-          <span className="pill" data-tone="glass">
+          <span className="pill border-[1.5px] border-on-accent bg-transparent text-on-accent">
             <UserRoundX aria-hidden className="size-4" />
             {t('today.absentCount', { count: totals.absent })}
           </span>
@@ -111,8 +113,8 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
 
       {buses.length > 0 ? <AdminLiveMap buses={buses} fallbackCenter={center} /> : null}
 
-      <section className="flex flex-col gap-3" aria-labelledby="today-routes">
-        <h2 id="today-routes" className="text-lg font-semibold">
+      <section className="stagger flex flex-col gap-3" aria-labelledby="today-routes">
+        <h2 id="today-routes" className="lab">
           {t('today.routes')}
         </h2>
         {rows.map((r) => {
@@ -125,6 +127,15 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               href={`/admin/today/${r.route_id}`}
               icon={<Bus className="size-5" />}
               tone={ROUTE_STATE_TONE[state]}
+              lead={
+                state === 'running' || state === 'finished' ? (
+                  <ProgressRing value={r.stops_total ? stopsDone(r) / r.stops_total : 0} size={46} stroke={5}>
+                    <span className="disp num text-[0.75rem]">
+                      {stopsDone(r)}/{r.stops_total}
+                    </span>
+                  </ProgressRing>
+                ) : undefined
+              }
               title={r.route_name}
               subtitle={
                 <>

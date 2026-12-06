@@ -2,16 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Bus, Clock, MapPinned, Play, Route } from 'lucide-react';
+import { MapPinned, Play, Route } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card, CardHeader, IconTile } from '@/components/ui/Card';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Notice } from '@/components/ui/Notice';
-import { Pill } from '@/components/ui/Pill';
+import { ProgressRing } from '@/components/ui/ProgressRing';
 import { useRouter } from '@/i18n/navigation';
 import { NAV_APPS, saveNavApp } from '@/lib/driver/geo';
 import { useNavApp, useOutbox } from '@/lib/driver/hooks';
 import { clearFailed, pendingFor } from '@/lib/driver/queue';
+import { baghdadClock } from '@/lib/parent/status';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import type { RouteType, TripStatus } from '@/types/database';
 
@@ -48,6 +50,21 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
       router.refresh();
     }
   }, [waiting, outbox.items, router]);
+
+  // The trip that gets the big orange card: running, else the next one not finished.
+  const heroId =
+    (routes.find((r) => r.tripStatus === 'running') ?? routes.find((r) => r.tripStatus !== 'finished' && r.stopCount > 0))?.routeId ?? null;
+  // Baghdad time on the phone (null while the server draws the page), for the "starts in" ring.
+  const [clock, setClock] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => setClock(baghdadClock());
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 20_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, []);
 
   async function okFailed() {
     await clearFailed().catch(() => undefined);
@@ -88,60 +105,116 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
         </Notice>
       ) : null}
       {waiting > 0 ? <Notice tone="warn">{t('waitingToSend', { count: waiting })}</Notice> : null}
-    <ul className="flex flex-col gap-4">
-      {routes.map((route) => (
-        <li key={route.routeId}>
-          <Card>
-            <div className="flex items-start gap-3">
-              <IconTile tone={route.type === 'morning' ? 'gold' : 'blue'} size="lg">
-                <Route className="size-6" />
-              </IconTile>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-lg leading-snug font-bold">{route.name}</h2>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Pill tone={route.type === 'morning' ? 'gold' : 'blue'}>{tr(`types.${route.type}`)}</Pill>
-                  <Pill icon={<Clock aria-hidden className="size-4" />}>
-                    <bdi className="num">{route.startTime}</bdi>
-                  </Pill>
-                  <Pill icon={<MapPinned aria-hidden className="size-4" />}>{t('stopsCount', { count: route.stopCount })}</Pill>
-                  {route.busPlate ? (
-                    <Pill icon={<Bus aria-hidden className="size-4" />}>
-                      <bdi className="num">{route.busPlate}</bdi>
-                    </Pill>
-                  ) : null}
+      <ul className="stagger flex flex-col gap-3">
+        {routes.map((route) => {
+          const hero = route.routeId === heroId;
+          const action =
+            route.tripStatus === 'finished' ? (
+              <Notice tone="success">{t('finished')}</Notice>
+            ) : route.tripId && outbox.items && pendingFor(outbox.items, route.tripId).ended ? (
+              <Notice tone="warn">{t('endedPending')}</Notice>
+            ) : route.tripStatus === 'running' && route.tripId ? (
+              <ButtonLink
+                href={`/driver/trip/${route.tripId}`}
+                size="driver"
+                block
+                className={hero ? 'btn-light' : ''}
+                icon={<Play aria-hidden className="size-5 rtl:-scale-x-100" />}
+              >
+                {t('continueTrip')}
+              </ButtonLink>
+            ) : route.stopCount === 0 ? (
+              <Notice tone="warn">{t('noStops')}</Notice>
+            ) : (
+              <Button
+                size="driver"
+                block
+                variant={hero ? 'primary' : 'secondary'}
+                className={hero ? 'btn-light' : ''}
+                loading={busy === route.routeId}
+                onClick={() => void start(route)}
+                icon={<Play aria-hidden className="size-5 rtl:-scale-x-100" />}
+              >
+                {busy === route.routeId ? t('starting') : t('startTrip')}
+              </Button>
+            );
+          const facts = (
+            <>
+              {tr(`types.${route.type}`)} · <bdi className="num">{route.startTime}</bdi> · {t('stopsCount', { count: route.stopCount })}
+              {route.busPlate ? (
+                <>
+                  {' · '}
+                  <bdi className="num">{route.busPlate}</bdi>
+                </>
+              ) : null}
+            </>
+          );
+
+          if (hero) {
+            const mins = minutesUntil(route.startTime, clock);
+            return (
+              <li key={route.routeId}>
+                <section className="bg-hero flex flex-col gap-4 p-4" aria-label={route.name}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="lab text-on-accent">{route.tripStatus === 'running' ? t('continueTrip') : t('nextTrip')}</p>
+                      <h2 className="disp mt-2 text-[2.25rem] break-words">{route.name}</h2>
+                      <p className="mt-2 text-sm">{facts}</p>
+                    </div>
+                    {route.tripStatus !== 'running' && mins !== null ? (
+                      <ProgressRing value={1 - Math.min(mins, 60) / 60} size={92} stroke={7} tone="onAccent">
+                        {mins > 0 ? (
+                          <>
+                            <span className="text-[0.625rem] font-medium tracking-widest uppercase">{t('startsIn')}</span>
+                            <span className="disp mt-1 text-[1.75rem]">
+                              <AnimatedNumber value={mins} />
+                            </span>
+                            <span className="text-[0.625rem] font-medium tracking-widest uppercase">{t('minUnit')}</span>
+                          </>
+                        ) : (
+                          <span className="disp text-xl">{t('startsNow')}</span>
+                        )}
+                      </ProgressRing>
+                    ) : null}
+                  </div>
+                  {action}
+                  {problem?.routeId === route.routeId ? <Notice tone="error">{problem.text}</Notice> : null}
+                </section>
+              </li>
+            );
+          }
+
+          return (
+            <li key={route.routeId}>
+              <Card>
+                <div className="flex items-center gap-3">
+                  <IconTile tone={route.tripStatus === 'finished' ? 'green' : 'gray'}>
+                    <Route className="size-5" />
+                  </IconTile>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-semibold">{route.name}</h2>
+                    <p className="truncate text-sm text-muted">{facts}</p>
+                  </div>
                 </div>
-              </div>
-            </div>
-            <div className="mt-4 flex flex-col gap-2">
-              {route.tripStatus === 'finished' ? (
-                <Notice tone="success">{t('finished')}</Notice>
-              ) : route.tripId && outbox.items && pendingFor(outbox.items, route.tripId).ended ? (
-                <Notice tone="warn">{t('endedPending')}</Notice>
-              ) : route.tripStatus === 'running' && route.tripId ? (
-                <ButtonLink href={`/driver/trip/${route.tripId}`} size="driver" block icon={<Play aria-hidden className="size-6 rtl:-scale-x-100" />}>
-                  {t('continueTrip')}
-                </ButtonLink>
-              ) : route.stopCount === 0 ? (
-                <Notice tone="warn">{t('noStops')}</Notice>
-              ) : (
-                <Button
-                  size="driver"
-                  block
-                  loading={busy === route.routeId}
-                  onClick={() => void start(route)}
-                  icon={<Play aria-hidden className="size-6 rtl:-scale-x-100" />}
-                >
-                  {busy === route.routeId ? t('starting') : t('startTrip')}
-                </Button>
-              )}
-              {problem?.routeId === route.routeId ? <Notice tone="error">{problem.text}</Notice> : null}
-            </div>
-          </Card>
-        </li>
-      ))}
-    </ul>
+                <div className="mt-3 flex flex-col gap-2">
+                  {action}
+                  {problem?.routeId === route.routeId ? <Notice tone="error">{problem.text}</Notice> : null}
+                </div>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
+}
+
+/** Minutes from now (Baghdad clock "HH:MM") to a start time "HH:MM"; null before the phone knows the time. */
+function minutesUntil(start: string, clock: string | null): number | null {
+  if (!clock) return null;
+  const [sh = 0, sm = 0] = start.split(':').map(Number);
+  const [ch = 0, cm = 0] = clock.split(':').map(Number);
+  return Math.max(0, sh * 60 + sm - (ch * 60 + cm));
 }
 
 /** Which app the Navigate button opens. Saved on this phone. */

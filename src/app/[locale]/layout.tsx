@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { Inter, Noto_Sans_Arabic } from 'next/font/google';
+import { Archivo, Inter, Noto_Kufi_Arabic, Noto_Sans_Arabic } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { OfflineBanner } from '@/components/shell/OfflineBanner';
@@ -13,10 +13,13 @@ const latin = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-latin',
 // Noto Sans Arabic covers Kurdish Sorani letters (ڕ ڵ ۆ ێ ە) as well as Arabic.
 const arabic = Noto_Sans_Arabic({
   subsets: ['arabic'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['300', '400', '500', '600', '700'],
   variable: '--font-arabic',
   display: 'swap',
 });
+// Display type (big condensed numbers and titles): Archivo with its width axis, Noto Kufi for Kurdish/Arabic.
+const dispLatin = Archivo({ subsets: ['latin', 'latin-ext'], axes: ['wdth'], variable: '--font-disp-latin', display: 'swap' });
+const dispArabic = Noto_Kufi_Arabic({ subsets: ['arabic'], variable: '--font-disp-arabic', display: 'swap' });
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -26,7 +29,10 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#ffffff',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f9f9f9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0b0b' },
+  ],
   interactiveWidget: 'resizes-content',
 };
 
@@ -61,7 +67,7 @@ export default async function LocaleLayout({
   const t = await getTranslations({ locale, namespace: 'common' });
 
   return (
-    <html lang={locale} dir={isRtl(locale) ? 'rtl' : 'ltr'} className={`${latin.variable} ${arabic.variable}`}>
+    <html lang={locale} dir={isRtl(locale) ? 'rtl' : 'ltr'} className={`${latin.variable} ${arabic.variable} ${dispLatin.variable} ${dispArabic.variable}`}>
       <body>
         <NextIntlClientProvider>
           <a href="#main" className="skip-link">

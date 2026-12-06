@@ -1,53 +1,142 @@
 @import 'tailwindcss';
 
 /* ════════════════════════════════════════════════════════════════════
-   Rêga Bus design tokens (Saro design system: raised cards on soft
-   gradients, one deep-blue brand, green = good, red = problem).
+   Rêga Bus design system v2: "Aurora × Whitewash"
+   Aurora's shapes and type (condensed uppercase numbers, pill controls,
+   hairline cards, no card shadows) in the Rêga palette:
+     Tangarine #F85014 = the ONE action / "the bus" colour
+     Daylight  #4891D1 = map, place, movement
+     White-wash #F9F9F9 = the ground
+   Light is the default; dark follows the phone (prefers-color-scheme).
+   Text on orange or blue is always near-black. Green only means "done".
    ════════════════════════════════════════════════════════════════════ */
 
-@theme {
-  --color-brand: #1e40af;
-  --color-brand-2: #2563eb;
-  --color-ink: #0f172a;
-  --color-muted: #475569;
-  --color-app: #f6f7fb;
-  --color-card: #ffffff;
-  --color-soft: #f1f5f9;
-  --color-line: #e2e8f0;
-  --color-ok: #15803d;
-  --color-bad: #dc2626;
-  --color-warn: #c2410c;
-  --color-info: #2563eb;
-  --color-gold: #b45309;
-  --color-people: #7c3aed;
-  --color-neutral: #64748b;
+:root {
+  color-scheme: light dark;
 
-  --radius-card: 1.25rem;
-  --radius-hero: 1.75rem;
-  --radius-control: 0.75rem;
+  --bg: #f9f9f9;
+  --s1: #ffffff;
+  --s2: #f2f2f0;
+  --s3: #e9e9e6;
+  --s4: #dededa;
+  --line: #e7e7e4;
+  --line2: #d5d5d1;
+  --dove: #8c8c87;
+  --mute: #5f5f5a;
+  --ink: #141414;
+
+  --accent: #f85014;
+  --on-accent: #141414;
+  --accent-text: #b93d0d;
+  --accent-soft: #fdebe3;
+
+  --blue: #4891d1;
+  --on-blue: #141414;
+  --blue-text: #2d6da8;
+  --blue-soft: #e9f2fb;
+
+  --ok: #2f9e5e;
+  --ok-text: #1f7a45;
+  --ok-soft: #e8f5ec;
+
+  --danger: #d9442f;
+  --on-danger: #ffffff;
+  --danger-text: #b3321f;
+  --danger-soft: #fbe9e6;
+
+  --map-bg: #eef1f3;
+  --scrim: rgb(20 20 20 / 0.45);
+  /* Only floating things (tab bar, toasts, a dragged row) get a shadow; cards never do. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -14px rgb(0 0 0 / 0.22);
+  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.06), 0 18px 40px -14px rgb(0 0 0 / 0.3);
+
+  --dur-instant: 100ms;
+  --dur-fast: 200ms;
+  --dur-base: 300ms;
+  --dur-enter: 450ms;
+
+  --target-min: 48px;
+  --target-main: 48px;
+  --target-driver: 56px;
+  --tabbar-h: 4.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0b0b;
+    --s1: #141414;
+    --s2: #1b1b1b;
+    --s3: #242424;
+    --s4: #2e2e2e;
+    --line: #232323;
+    --line2: #343434;
+    --dove: #6f6f6b;
+    --mute: #9b9b96;
+    --ink: #f5f5f3;
+
+    --accent: #ff5a1f;
+    --on-accent: #0a0a0a;
+    --accent-text: #ff8a5c;
+    --accent-soft: #3a1a0e;
+
+    --blue: #5fa2de;
+    --on-blue: #0a0a0a;
+    --blue-text: #7db5e6;
+    --blue-soft: #142536;
+
+    --ok: #3dbe74;
+    --ok-text: #6fd69b;
+    --ok-soft: #12301d;
+
+    --danger: #e08070;
+    --on-danger: #0a0a0a;
+    --danger-text: #f0a496;
+    --danger-soft: #3a1914;
+
+    --map-bg: #161718;
+    --scrim: rgb(0 0 0 / 0.6);
+    --shadow-card: 0 0 0 1px #2a2a2a, 0 12px 32px -14px rgb(0 0 0 / 0.8);
+    --shadow-card-hover: 0 0 0 1px #343434, 0 18px 40px -14px rgb(0 0 0 / 0.9);
+  }
+}
+
+/* Tailwind colour names used across the screens, pointed at the live tokens
+   (so light/dark switch without touching a page). */
+@theme inline {
+  --color-brand: var(--accent-text);
+  --color-brand-2: var(--accent);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ink: var(--ink);
+  --color-muted: var(--mute);
+  --color-dove: var(--dove);
+  --color-app: var(--bg);
+  --color-card: var(--s1);
+  --color-soft: var(--s2);
+  --color-line: var(--line);
+  --color-line-2: var(--line2);
+  --color-ok: var(--ok-text);
+  --color-bad: var(--danger-text);
+  --color-warn: var(--accent-text);
+  --color-info: var(--blue-text);
+  --color-map: var(--blue);
+  --color-gold: var(--mute);
+  --color-people: var(--mute);
+  --color-neutral: var(--mute);
+
+  --font-display: var(--font-disp-latin), var(--font-disp-arabic), 'Tahoma', sans-serif;
+
+  --radius-card: 1.5rem;
+  --radius-hero: 1.875rem;
+  --radius-control: 0.875rem;
+
+  /* Lighter text everywhere: body is Light (300); "medium" and up step down one. */
+  --font-weight-medium: 400;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
 
   --ease-smooth: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-:root {
-  --brand: var(--color-brand);
-  --brand-2: var(--color-brand-2);
-  --brand-ink: #ffffff;
-
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -8px color-mix(in srgb, var(--brand) 18%, transparent);
-  --shadow-card-hover: 0 2px 4px rgb(15 23 42 / 0.05), 0 14px 32px -10px color-mix(in srgb, var(--brand) 26%, transparent);
-  --shadow-hero: 0 18px 40px -12px color-mix(in srgb, var(--brand) 45%, transparent);
-
-  --dur-instant: 100ms;
-  --dur-fast: 150ms;
-  --dur-base: 200ms;
-  --dur-enter: 300ms;
-
-  --target-min: 48px;
-  --target-main: 52px;
-  --target-driver: 56px;
-  --tabbar-h: 4.5rem;
 }
 
 /* Custom spacing helpers for notches and the phone home bar. */
@@ -61,25 +150,40 @@
   padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 1.5rem);
 }
 
+/* Big condensed numbers and titles (Aurora "disp"). Kurdish/Arabic use Noto Kufi. */
+@utility disp {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 72%;
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+}
+/* Small uppercase label above a value. */
+@utility lab {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
 @layer base {
-  /* 1rem = 18px: bigger text and buttons for everyone. */
+  /* 1rem = 16px (the phone's normal size). Touch targets stay ≥ 48 px, driver buttons 56 px. */
   html {
-    font-size: 112.5%;
+    font-size: 100%;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     touch-action: manipulation;
-    color-scheme: light;
   }
 
   body {
     min-height: 100dvh;
-    color: var(--color-ink);
+    color: var(--ink);
+    background: var(--bg);
     font-family: var(--font-latin), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-    background:
-      radial-gradient(60rem 40rem at 100% -10%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 60%),
-      radial-gradient(50rem 30rem at -10% 110%, rgb(251 191 36 / 0.1), transparent 60%),
-      var(--color-app);
-    background-attachment: fixed;
+    font-weight: 300;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
@@ -88,6 +192,11 @@
   html[dir='rtl'] body {
     font-family: var(--font-arabic), var(--font-latin), ui-sans-serif, system-ui, sans-serif;
     line-height: 1.7;
+  }
+  /* Kurdish and Arabic letters are not upper-cased and need more line height. */
+  html[dir='rtl'] .disp {
+    text-transform: none;
+    line-height: 1.15;
   }
 
   /* Native feel: no text selection or long-press menu on controls. */
@@ -108,7 +217,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--brand) 55%, white);
+    outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
     outline-offset: 2px;
   }
 
@@ -116,68 +225,87 @@
   h2,
   h3 {
     text-wrap: balance;
+    font-weight: 600;
   }
 }
 
 @layer components {
-  /* ── surfaces ─────────────────────────────────────────────────── */
+  /* ── surfaces: hairline cards, no shadows ─────────────────────── */
   .surface {
-    background: var(--color-card);
+    background: var(--s1);
+    border: 1px solid var(--line);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
   }
   .surface-tap {
     transition:
-      box-shadow var(--dur-fast) var(--ease-smooth),
-      transform var(--dur-fast) var(--ease-smooth);
+      border-color var(--dur-fast) var(--ease-drawer),
+      transform var(--dur-fast) var(--ease-drawer);
   }
   .surface-tap:active {
     transform: scale(0.985);
   }
   @media (hover: hover) {
     .surface-tap:hover {
-      box-shadow: var(--shadow-card-hover);
+      border-color: var(--line2);
     }
   }
   .inset {
-    background: var(--color-soft);
-    border-radius: 1rem;
+    background: var(--s2);
+    border-radius: 1.125rem;
     padding: 1rem;
   }
+  /* The ONE loud card per screen: solid Tangarine, near-black text, faint rings. */
   .bg-hero {
-    color: var(--brand-ink);
-    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--on-accent);
+    background: var(--accent);
     border-radius: var(--radius-hero);
-    box-shadow: var(--shadow-hero);
+  }
+  .bg-hero::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline-end: -4rem;
+    inset-block-start: -4rem;
+    inline-size: 9rem;
+    block-size: 9rem;
+    border-radius: 999px;
+    border: 2px solid color-mix(in srgb, var(--on-accent) 12%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--on-accent) 8%, transparent);
+    outline-offset: 2.5rem;
+    pointer-events: none;
   }
   .glass-bar {
-    background: rgb(255 255 255 / 0.94);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
   }
   .login-bg {
     background:
-      linear-gradient(160deg, var(--brand) 0%, var(--brand-2) 100%) top / 100% 17rem no-repeat,
-      transparent;
+      linear-gradient(var(--accent), var(--accent)) top / 100% 17rem no-repeat,
+      var(--bg);
   }
 
-  /* ── buttons ──────────────────────────────────────────────────── */
+  /* ── buttons: pills ───────────────────────────────────────────── */
   .btn {
     min-height: var(--target-min);
-    padding-inline: 1.25rem;
-    border-radius: var(--radius-control);
+    padding-inline: 1.375rem;
+    border-radius: 999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.2;
     text-align: center;
     cursor: pointer;
+    border: 1px solid transparent;
     transition:
-      transform var(--dur-fast) var(--ease-smooth),
-      box-shadow var(--dur-fast) var(--ease-smooth),
-      background-color var(--dur-instant) var(--ease-smooth),
+      transform var(--dur-fast) var(--ease-drawer),
+      background-color var(--dur-fast) var(--ease-smooth),
+      border-color var(--dur-fast) var(--ease-smooth),
       opacity var(--dur-instant) var(--ease-smooth);
   }
   .btn:active:not(:disabled) {
@@ -185,57 +313,70 @@
   }
   .btn:disabled {
     cursor: not-allowed;
-    opacity: 0.6;
+    opacity: 0.55;
   }
   .btn-md {
     min-height: 48px;
   }
   .btn-lg {
     min-height: var(--target-main);
-    font-size: 1.05rem;
+    font-size: 1rem;
   }
   .btn-driver {
     min-height: var(--target-driver);
-    font-size: 1.15rem;
+    font-size: 1.0625rem;
   }
   .btn-sm {
     min-height: var(--target-min);
-    padding-inline: 0.75rem;
+    padding-inline: 0.875rem;
   }
   .btn-icon {
     min-width: var(--target-min);
     padding-inline: 0;
   }
+  /* One per screen. */
   .btn-primary {
-    color: var(--brand-ink);
-    background: linear-gradient(135deg, var(--brand), var(--brand-2));
-    box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--brand) 60%, transparent);
+    color: var(--on-accent);
+    background: var(--accent);
   }
   .btn-secondary {
-    color: var(--color-brand);
-    background: color-mix(in srgb, var(--brand) 9%, white);
+    color: var(--ink);
+    background: var(--s1);
+    border-color: var(--line2);
   }
+  @media (hover: hover) {
+    .btn-secondary:hover {
+      border-color: var(--ink);
+    }
+  }
+  /* "Done" actions (Picked up, Save): inverse ink pill. */
   .btn-ok {
-    color: #fff;
-    background: var(--color-ok);
-    box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--color-ok) 60%, transparent);
+    color: var(--bg);
+    background: var(--ink);
   }
   .btn-danger {
-    color: #fff;
-    background: var(--color-bad);
+    color: var(--on-danger);
+    background: var(--danger);
   }
   .btn-ghost {
-    color: var(--color-ink);
+    color: var(--ink);
     background: transparent;
   }
   @media (hover: hover) {
     .btn-ghost:hover {
-      background: var(--color-soft);
+      background: var(--s2);
     }
   }
+  /* Outline pill on the orange hero. */
   .btn-on-dark {
-    color: #fff;
-    background: rgb(255 255 255 / 0.14);
+    color: var(--on-accent);
+    background: transparent;
+    border: 1.5px solid var(--on-accent);
+  }
+  /* Solid ink button on the orange hero (driver "Navigate"). */
+  .btn-light {
+    color: #f9f9f9;
+    background: var(--on-accent);
   }
 
   /* ── inputs ───────────────────────────────────────────────────── */
@@ -244,21 +385,25 @@
     width: 100%;
     padding-inline: 1rem;
     border-radius: var(--radius-control);
-    border: 1.5px solid #cbd5e1;
-    background: #fff;
-    color: var(--color-ink);
-    transition: border-color var(--dur-instant) var(--ease-smooth);
+    border: 1px solid var(--line);
+    background: var(--s2);
+    color: var(--ink);
+    font-weight: 400;
+    transition:
+      border-color var(--dur-fast) var(--ease-smooth),
+      background-color var(--dur-fast) var(--ease-smooth);
   }
   .input:focus {
-    border-color: var(--brand);
-    outline: 3px solid color-mix(in srgb, var(--brand) 25%, transparent);
+    border-color: var(--ink);
+    background: var(--s1);
+    outline: 3px solid color-mix(in srgb, var(--accent) 30%, transparent);
     outline-offset: 0;
   }
   .input[aria-invalid='true'] {
-    border-color: var(--color-bad);
+    border-color: var(--danger);
   }
   .input::placeholder {
-    color: #94a3b8;
+    color: var(--dove);
   }
   /* Phone numbers, codes and emails are typed left-to-right but sit on the RTL side. */
   .input-ltr {
@@ -271,7 +416,7 @@
   .input-code {
     letter-spacing: 0.4em;
     font-size: 1.4rem;
-    font-weight: 700;
+    font-weight: 600;
     text-align: center;
   }
   html[dir='rtl'] .input-code {
@@ -282,57 +427,52 @@
   .segmented {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.375rem;
-    padding: 0.375rem;
-    border-radius: 1rem;
-    background: var(--color-soft);
+    gap: 3px;
+    padding: 3px;
+    border-radius: 1.375rem;
+    background: var(--s3);
   }
   .segment {
     min-height: 3.5rem;
-    border-radius: 0.75rem;
+    border-radius: 1.2rem;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
     font-size: 0.85rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.15;
-    color: var(--color-muted);
+    color: var(--mute);
     padding: 0.375rem 0.25rem;
     transition:
       background-color var(--dur-fast) var(--ease-smooth),
       color var(--dur-fast) var(--ease-smooth),
-      transform var(--dur-fast) var(--ease-smooth);
+      transform var(--dur-fast) var(--ease-drawer);
   }
   .segment:active {
     transform: scale(0.97);
   }
   .segment[aria-selected='true'] {
-    background: #fff;
-    color: var(--color-brand);
-    box-shadow: var(--shadow-card);
+    background: var(--ink);
+    color: var(--bg);
   }
 
   /* ── bottom tab bar ───────────────────────────────────────────── */
   .tab {
+    position: relative;
+    z-index: 1;
     min-height: 3.5rem;
-    border-radius: 0.875rem;
+    border-radius: 1.1rem;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.125rem;
-    color: var(--color-muted);
-    font-size: 0.8rem;
-    font-weight: 600;
-    transition:
-      color var(--dur-fast) var(--ease-smooth),
-      background-color var(--dur-fast) var(--ease-smooth),
-      transform var(--dur-fast) var(--ease-smooth);
-  }
-  .tab:active {
-    transform: scale(0.95);
+    color: var(--dove);
+    font-size: 0.78rem;
+    font-weight: 500;
+    transition: color var(--dur-fast) var(--ease-smooth);
   }
   .tab span {
     max-width: 100%;
@@ -342,8 +482,12 @@
     padding-inline: 0.125rem;
   }
   .tab[aria-current='page'] {
-    color: var(--color-brand);
-    background: color-mix(in srgb, var(--brand) 9%, white);
+    color: var(--ink);
+  }
+  /* The sliding highlight behind the current tab (Animate UI BottomNavigation). */
+  .tab-highlight {
+    background: var(--s3);
+    border-radius: 1.1rem;
   }
 
   /* ── language list ────────────────────────────────────────────── */
@@ -354,84 +498,117 @@
     align-items: center;
     gap: 0.75rem;
     padding-inline: 1rem;
-    border-radius: 0.875rem;
-    background: var(--color-soft);
+    border-radius: 1rem;
+    background: var(--s2);
+    border: 1px solid var(--line);
     transition:
-      transform var(--dur-fast) var(--ease-smooth),
-      background-color var(--dur-fast) var(--ease-smooth);
+      transform var(--dur-fast) var(--ease-drawer),
+      border-color var(--dur-fast) var(--ease-smooth);
   }
   .list-option:active {
     transform: scale(0.98);
   }
   .list-option[aria-current='true'] {
-    background: color-mix(in srgb, var(--brand) 10%, white);
-    color: var(--color-brand);
-    outline: 2px solid color-mix(in srgb, var(--brand) 35%, transparent);
+    background: var(--s1);
+    border-color: var(--ink);
+    font-weight: 500;
   }
 
-  /* ── icon tiles: one colour = one meaning ─────────────────────── */
+  /* ── icon tiles: greyscale, colour only when it means something ── */
   .icon-tile {
-    --tile: var(--brand);
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
+    --tile-bg: var(--s3);
+    --tile-fg: var(--ink);
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
     flex: none;
-    border-radius: 0.75rem;
+    border-radius: 0.875rem;
     display: grid;
     place-items: center;
-    color: #fff;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--tile) 78%, white), var(--tile));
+    color: var(--tile-fg);
+    background: var(--tile-bg);
+  }
+  .icon-tile svg {
+    stroke-width: 1.7;
   }
   .icon-tile.sm {
     inline-size: 2rem;
     block-size: 2rem;
-    border-radius: 0.6rem;
+    border-radius: 0.7rem;
   }
   .icon-tile.lg {
     inline-size: 3rem;
     block-size: 3rem;
-    border-radius: 0.9rem;
-  }
-  .icon-tile.xl {
-    inline-size: 3.5rem;
-    block-size: 3.5rem;
     border-radius: 1rem;
   }
+  .icon-tile.xl {
+    inline-size: 4rem;
+    block-size: 4rem;
+    border-radius: 1.25rem;
+  }
+  .icon-tile[data-tone='brand'] {
+    --tile-bg: var(--ink);
+    --tile-fg: var(--bg);
+  }
   .icon-tile[data-tone='green'] {
-    --tile: var(--color-ok);
+    --tile-bg: var(--ok-soft);
+    --tile-fg: var(--ok-text);
   }
   .icon-tile[data-tone='red'] {
-    --tile: var(--color-bad);
+    --tile-bg: var(--danger-soft);
+    --tile-fg: var(--danger-text);
   }
   .icon-tile[data-tone='orange'] {
-    --tile: var(--color-warn);
+    --tile-bg: var(--accent-soft);
+    --tile-fg: var(--accent-text);
   }
   .icon-tile[data-tone='blue'] {
-    --tile: var(--color-info);
-  }
-  .icon-tile[data-tone='purple'] {
-    --tile: var(--color-people);
-  }
-  .icon-tile[data-tone='gold'] {
-    --tile: var(--color-gold);
-  }
-  .icon-tile[data-tone='gray'] {
-    --tile: var(--color-neutral);
+    --tile-bg: var(--blue-soft);
+    --tile-fg: var(--blue-text);
   }
   .icon-tile[data-tone='glass'] {
-    background: rgb(255 255 255 / 0.18);
+    --tile-bg: color-mix(in srgb, var(--on-accent) 12%, transparent);
+    --tile-fg: var(--on-accent);
   }
 
+  /* ── status pills: soft tint + dark text, colour = meaning ─────── */
   .pill {
+    --pill-bg: var(--s2);
+    --pill-fg: var(--mute);
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.25rem 0.75rem;
+    min-height: 1.75rem;
+    padding: 0.125rem 0.75rem;
     border-radius: 999px;
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.8rem;
+    font-weight: 500;
     white-space: nowrap;
-    color: var(--pill, var(--color-neutral));
-    background: color-mix(in srgb, var(--pill, var(--color-neutral)) 12%, white);
+    color: var(--pill-fg);
+    background: var(--pill-bg);
+  }
+  .pill[data-tone='glass'] {
+    --pill-bg: var(--on-accent);
+    --pill-fg: var(--accent);
+  }
+  .pill[data-tone='brand'] {
+    --pill-bg: var(--ink);
+    --pill-fg: var(--bg);
+  }
+  .pill[data-tone='green'] {
+    --pill-bg: var(--ok-soft);
+    --pill-fg: var(--ok-text);
+  }
+  .pill[data-tone='red'] {
+    --pill-bg: var(--danger-soft);
+    --pill-fg: var(--danger-text);
+  }
+  .pill[data-tone='orange'] {
+    --pill-bg: var(--accent-soft);
+    --pill-fg: var(--accent-text);
+  }
+  .pill[data-tone='blue'] {
+    --pill-bg: var(--blue-soft);
+    --pill-fg: var(--blue-text);
   }
 
   /* Numbers, phones and codes stay left-to-right inside RTL text. */
@@ -443,8 +620,8 @@
 
   /* ── loading skeleton ─────────────────────────────────────────── */
   .skeleton {
-    border-radius: 0.75rem;
-    background: linear-gradient(90deg, #e9edf3 25%, #f5f7fa 50%, #e9edf3 75%);
+    border-radius: 0.875rem;
+    background: linear-gradient(90deg, var(--s2) 25%, var(--s3) 50%, var(--s2) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.4s linear infinite;
   }
@@ -457,103 +634,116 @@
     max-height: 92dvh;
     border: 0;
     padding: 0;
+    color: var(--ink);
     background: transparent;
     overflow: visible;
   }
   .sheet::backdrop {
-    background: rgb(15 23 42 / 0.45);
+    background: var(--scrim);
   }
   .sheet[open] {
     animation: sheet-in var(--dur-enter) var(--ease-drawer);
   }
   .sheet[open]::backdrop {
-    animation: fade-in var(--dur-enter) var(--ease-smooth);
+    animation: fade-in var(--dur-base) var(--ease-smooth);
   }
   .sheet-panel {
     max-height: 92dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: #fff;
-    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 1.75rem 1.75rem 0 0;
     padding: 0.75rem 1rem max(1.25rem, env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -12px 40px -12px rgb(15 23 42 / 0.3);
   }
 
   .rise-in {
-    animation: rise-in 360ms var(--ease-smooth) both;
+    animation: rise-in 450ms var(--ease-smooth) backwards;
   }
-
-  /* ── status pills: colour = meaning ───────────────────────────── */
-  /* White-on-blue pill inside the hero card. */
-  .pill[data-tone='glass'] {
-    color: #fff;
-    background: rgb(255 255 255 / 0.18);
+  /* Children appear one after another (lists, card stacks). */
+  .stagger > * {
+    animation: rise-in 450ms var(--ease-smooth) backwards;
   }
-  .pill[data-tone='brand'] {
-    --pill: var(--color-brand);
+  .stagger > *:nth-child(2) {
+    animation-delay: 40ms;
   }
-  .pill[data-tone='green'] {
-    --pill: var(--color-ok);
+  .stagger > *:nth-child(3) {
+    animation-delay: 80ms;
   }
-  .pill[data-tone='red'] {
-    --pill: var(--color-bad);
+  .stagger > *:nth-child(4) {
+    animation-delay: 120ms;
   }
-  .pill[data-tone='orange'] {
-    --pill: var(--color-warn);
+  .stagger > *:nth-child(5) {
+    animation-delay: 160ms;
   }
-  .pill[data-tone='blue'] {
-    --pill: var(--color-info);
-  }
-  .pill[data-tone='purple'] {
-    --pill: var(--color-people);
-  }
-  .pill[data-tone='gold'] {
-    --pill: var(--color-gold);
+  .stagger > *:nth-child(n + 6) {
+    animation-delay: 200ms;
   }
 
   /* ── notices (error / success / warning / info) ────────────────── */
   .notice {
+    --notice-bg: var(--blue-soft);
+    --notice-fg: var(--blue-text);
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
     padding: 0.875rem 1rem;
-    border-radius: 1rem;
-    font-weight: 600;
-    --notice: var(--color-info);
-    color: color-mix(in srgb, var(--notice) 80%, black);
-    background: color-mix(in srgb, var(--notice) 10%, white);
+    border-radius: 1.125rem;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--notice-bg);
+    animation: rise-in 350ms var(--ease-smooth) backwards;
+  }
+  .notice > svg {
+    color: var(--notice-fg);
   }
   .notice-error {
-    --notice: var(--color-bad);
+    --notice-bg: var(--danger-soft);
+    --notice-fg: var(--danger-text);
   }
   .notice-success {
-    --notice: var(--color-ok);
+    --notice-bg: var(--ok-soft);
+    --notice-fg: var(--ok-text);
   }
   .notice-warn {
-    --notice: var(--color-warn);
+    --notice-bg: var(--accent-soft);
+    --notice-fg: var(--accent-text);
+  }
+  /* Calm hint box (Aurora "note"). */
+  .note {
+    padding: 0.875rem 1rem;
+    border: 1px dashed var(--line2);
+    border-radius: 1rem;
+    font-size: 0.85rem;
+    color: var(--mute);
   }
 
   /* ── filter chips and tick lists ──────────────────────────────── */
   .chip {
     min-height: var(--target-min);
-    padding-inline: 1rem;
+    padding-inline: 1.1rem;
     border-radius: 999px;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
-    color: var(--color-muted);
-    background: var(--color-soft);
-    transition: transform var(--dur-fast) var(--ease-smooth);
+    color: var(--ink);
+    background: var(--s2);
+    border: 1px solid var(--line);
+    transition:
+      transform var(--dur-fast) var(--ease-drawer),
+      background-color var(--dur-fast) var(--ease-smooth),
+      color var(--dur-fast) var(--ease-smooth);
   }
   .chip:active {
     transform: scale(0.97);
   }
   .chip[aria-pressed='true'] {
-    color: var(--color-brand);
-    background: color-mix(in srgb, var(--brand) 12%, white);
-    outline: 2px solid color-mix(in srgb, var(--brand) 30%, transparent);
+    color: var(--bg);
+    background: var(--ink);
+    border-color: var(--ink);
   }
   .check-row {
     min-height: 3.5rem;
@@ -561,24 +751,41 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 1rem;
-    border-radius: 0.875rem;
-    background: var(--color-soft);
+    border-radius: 1rem;
+    background: var(--s2);
+    border: 1px solid var(--line);
     cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-smooth);
   }
   .check-row:has(input:checked) {
-    background: color-mix(in srgb, var(--brand) 10%, white);
-    outline: 2px solid color-mix(in srgb, var(--brand) 35%, transparent);
+    background: var(--s1);
+    border-color: var(--ink);
   }
   .check-row input {
     inline-size: 1.4rem;
     block-size: 1.4rem;
     flex: none;
-    accent-color: var(--brand);
+    accent-color: var(--accent);
   }
   textarea.input {
     min-height: 6rem;
     padding-block: 0.75rem;
     resize: vertical;
+  }
+
+  /* ── progress bar ─────────────────────────────────────────────── */
+  .progress {
+    block-size: 6px;
+    border-radius: 999px;
+    background: var(--s3);
+    overflow: hidden;
+  }
+  .progress > span {
+    display: block;
+    block-size: 100%;
+    border-radius: 999px;
+    background: var(--ink);
+    transition: inline-size 600ms var(--ease-drawer);
   }
 
   /* ── route stops: drag handle and sticky save bar ─────────────── */
@@ -587,8 +794,8 @@
     min-height: var(--target-min);
     display: grid;
     place-items: center;
-    border-radius: 0.75rem;
-    color: var(--color-muted);
+    border-radius: 0.875rem;
+    color: var(--mute);
     cursor: grab;
     touch-action: none;
   }
@@ -596,15 +803,18 @@
     cursor: grabbing;
   }
   .stop-number {
-    inline-size: 2rem;
-    block-size: 2rem;
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
     flex: none;
     border-radius: 999px;
     display: grid;
     place-items: center;
-    font-weight: 700;
-    color: #fff;
-    background: var(--brand);
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-stretch: 72%;
+    font-size: 1.15rem;
+    color: var(--bg);
+    background: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   .save-bar {
@@ -620,33 +830,86 @@
     overflow: hidden;
     isolation: isolate;
     border-radius: var(--radius-card);
-    background: var(--color-soft);
-    box-shadow: inset 0 0 0 1px var(--color-line);
+    background: var(--map-bg);
+    border: 1px solid var(--line);
   }
-  .map-stop-done {
-    background: var(--color-neutral);
-    opacity: 0.75;
+  .map-box-tall {
+    height: min(26rem, 60dvh);
   }
-  .map-stop-next {
-    outline: 4px solid color-mix(in srgb, var(--color-warn) 55%, transparent);
+  /* GoTaxi-style "map first": a tall map with a bottom-sheet card pulled up over its lower edge. */
+  .map-box-hero {
+    height: clamp(17rem, 52dvh, 30rem);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
+  /* Uber-style full-screen map (parent). */
+  .map-box-full {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .sheet-card {
+    position: relative;
+    z-index: 2;
+    margin-block-start: -2.25rem;
+    padding: 0.625rem 1rem 1.25rem;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+  .sheet-card::before {
+    content: '';
+    align-self: center;
+    inline-size: 42px;
+    block-size: 5px;
+    border-radius: 999px;
+    background: var(--line2);
+  }
+  /* Radar rings round the parent's home while the bus is coming (GoTaxi pickup rings). */
+  .map-home-radar::before,
+  .map-home-radar::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--blue) 55%, transparent);
+    background: color-mix(in srgb, var(--blue) 10%, transparent);
+    animation: radar 2.6s var(--ease-smooth) infinite;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .map-home-radar::after {
+    animation-delay: 1.3s;
+  }
+  .map-home {
+    position: relative;
+  }
+  /* The bus: Tangarine. */
   .map-bus {
-    inline-size: 2.6rem;
-    block-size: 2.6rem;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
     border-radius: 999px;
     display: grid;
     place-items: center;
-    color: #fff;
-    background: var(--color-warn);
-    border: 3px solid #fff;
-    box-shadow: 0 6px 16px -4px rgb(15 23 42 / 0.45);
-  }
-  .map-bus {
-    transition: background-color 0.3s ease;
+    color: var(--on-accent);
+    background: var(--accent);
+    border: 3px solid var(--s1);
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent),
+      0 6px 16px -6px rgb(0 0 0 / 0.4);
+    transition:
+      background-color 0.3s ease,
+      box-shadow 0.3s ease;
   }
   /* No new position for a minute: the bus turns grey. */
   .map-bus-stale {
-    background: var(--color-neutral);
+    background: var(--dove);
+    box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.4);
   }
   /* Route name under a bus on the school admin's map (centred with both insets + auto margins). */
   .map-tag {
@@ -659,49 +922,48 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 0.1rem 0.5rem;
+    padding: 0.1rem 0.6rem;
     border-radius: 999px;
     font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--color-ink);
-    background: #fff;
-    box-shadow: 0 4px 10px -4px rgb(15 23 42 / 0.45);
+    font-weight: 500;
+    color: var(--bg);
+    background: var(--ink);
     pointer-events: none;
   }
-  /* The parent's own home. */
+  /* The parent's own home: Daylight blue. */
   .map-home {
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
     border-radius: 999px;
     display: grid;
     place-items: center;
-    color: #fff;
-    background: var(--color-brand);
-    border: 3px solid #fff;
-    box-shadow: 0 6px 16px -4px rgb(15 23 42 / 0.45);
-  }
-  /* White button on the blue hero card (driver "Navigate"). */
-  .btn-light {
-    color: var(--color-brand);
-    background: #fff;
-    box-shadow: 0 8px 20px -10px rgb(15 23 42 / 0.5);
-  }
-  .map-box-tall {
-    height: min(26rem, 60dvh);
+    color: var(--on-blue);
+    background: var(--blue);
+    border: 3px solid var(--s1);
+    box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.4);
   }
   .map-stop {
-    inline-size: 2.1rem;
-    block-size: 2.1rem;
+    inline-size: 2.2rem;
+    block-size: 2.2rem;
     border-radius: 999px;
     display: grid;
     place-items: center;
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.95rem;
-    background: var(--brand);
-    border: 3px solid #fff;
-    box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.4);
+    color: var(--bg);
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-stretch: 72%;
+    font-size: 1.1rem;
+    background: var(--ink);
+    border: 3px solid var(--s1);
+    box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.4);
     font-variant-numeric: tabular-nums;
+  }
+  .map-stop-done {
+    background: var(--dove);
+    opacity: 0.8;
+  }
+  .map-stop-next {
+    outline: 4px solid color-mix(in srgb, var(--accent) 60%, transparent);
   }
 
   .skip-link {
@@ -709,25 +971,37 @@
     inset-inline-start: 1rem;
     top: -10rem;
     z-index: 60;
-    padding: 0.75rem 1rem;
-    border-radius: 0.75rem;
-    background: #fff;
-    color: var(--color-brand);
-    font-weight: 700;
+    padding: 0.75rem 1.1rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 500;
   }
   .skip-link:focus {
     top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
   }
 }
 
+/* "backwards" (not "both"): after the animation no transform stays on the page, so full-screen
+   layers (navigation, full map) are not trapped inside it. */
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: none;
+  }
+}
+@keyframes radar {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(4.2);
+    opacity: 0;
   }
 }
 @keyframes shimmer {
@@ -767,8 +1041,33 @@
 }
 
 /* Outside @layer on purpose: MapLibre's own CSS is unlayered, so a layered rule would always lose.
-   Zoom + / − big enough for a thumb (MapLibre's default is 29 px). */
+   Zoom + / − big enough for a thumb (MapLibre's default is 29 px), pill-shaped, in the theme. */
+.map-box .maplibregl-ctrl-group {
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  box-shadow: none;
+}
 .map-box .maplibregl-ctrl-group button {
   inline-size: 44px;
   block-size: 44px;
+}
+.map-box .maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+@media (prefers-color-scheme: dark) {
+  .map-box .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+}
+
+/* Navigation and full-screen maps: zoom buttons out of the way of the turn banner / top bar. */
+.nav-map .maplibregl-ctrl-top-right,
+.nav-map .maplibregl-ctrl-top-left {
+  display: none;
+}
+.map-box-full .maplibregl-ctrl-top-right,
+.map-box-full .maplibregl-ctrl-top-left {
+  top: calc(env(safe-area-inset-top, 0px) + 4.5rem);
 }

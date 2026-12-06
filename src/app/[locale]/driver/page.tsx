@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Bus, Route, UserRound } from 'lucide-react';
+import { Route, UserRound } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
-import { WelcomeHero } from '@/components/shell/WelcomeHero';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card } from '@/components/ui/Card';
 import { LoadError } from '@/components/ui/LoadError';
-import { Notice } from '@/components/ui/Notice';
 import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
@@ -38,12 +36,13 @@ export default async function DriverHome({ params }: { params: Promise<{ locale:
         </ButtonLink>
       }
     >
-      <WelcomeHero
-        icon={<Bus className="size-7" />}
-        title={profile.full_name ? t('home.welcome', { name: profile.full_name }) : t('home.welcomeNoName')}
-        subtitle={school ? `${t('roles.driver')} · ${school.name}` : t('roles.driver')}
-      />
-      <Notice tone="info">{t('driver.keepOpen')}</Notice>
+      <div>
+        <p className="lab">{school ? `${t('roles.driver')} · ${school.name}` : t('roles.driver')}</p>
+        <p className="mt-1 text-lg font-medium">
+          {profile.full_name ? t('home.welcome', { name: profile.full_name }) : t('home.welcomeNoName')}
+        </p>
+      </div>
+      <p className="note">{t('driver.keepOpen')}</p>
       {error ? (
         <LoadError retryHref="/driver" />
       ) : (routes ?? []).length === 0 ? (

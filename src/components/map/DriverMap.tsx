@@ -82,7 +82,7 @@ export function DriverMap({
     } else if (points.length === 2) {
       const bounds = new lib.LngLatBounds();
       for (const p of points) bounds.extend([p.lng, p.lat]);
-      map.fitBounds(bounds, { padding: 70, maxZoom: 16, duration: 500 });
+      map.fitBounds(bounds, { padding: { top: 60, bottom: 100, left: 50, right: 50 }, maxZoom: 16, duration: 500 });
     }
   }, [map, lib, bus, stops, nextId]);
 
@@ -94,5 +94,5 @@ export function DriverMap({
     [],
   );
 
-  return <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('driverMapLabel')} />;
+  return <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('driverMapLabel')} hero />;
 }

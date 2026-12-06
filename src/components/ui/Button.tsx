@@ -1,5 +1,8 @@
+'use client';
+
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { LoaderCircle } from 'lucide-react';
+import { Button as PressSpring } from '@animate-ui/react/primitives/buttons/button';
+import { AnimateIcon, Loading03 } from '@/components/icons/animated';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ok' | 'danger' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'driver';
@@ -17,6 +20,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   block?: boolean;
 }
 
+/**
+ * Pill button. A tap springs it down a little (Animate UI) and plays its animated icon, if it has one.
+ * "Reduce motion" on the phone turns both off.
+ */
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -30,15 +37,19 @@ export function Button({
   ...rest
 }: ButtonProps) {
   return (
-    <button
-      type={type}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className={buttonClass(variant, size, block, className)}
-      {...rest}
-    >
-      {loading ? <LoaderCircle aria-hidden className="size-5 flex-none animate-spin" /> : icon}
-      <span>{children}</span>
-    </button>
+    <AnimateIcon animateOnTap asChild>
+      <PressSpring asChild>
+        <button
+          type={type}
+          disabled={disabled || loading}
+          aria-busy={loading || undefined}
+          className={buttonClass(variant, size, block, className)}
+          {...rest}
+        >
+          {loading ? <Loading03 aria-hidden size={20} animate loop className="flex-none" /> : icon}
+          <span>{children}</span>
+        </button>
+      </PressSpring>
+    </AnimateIcon>
   );
 }

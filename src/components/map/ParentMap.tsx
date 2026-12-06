@@ -3,7 +3,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Map as MapLibreMap, Marker } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import { distanceKm } from '@/lib/driver/geo';
 import type { LatLng } from '@/lib/map/cities';
 import { BUS_SVG, HOME_SVG } from './icons';
@@ -23,7 +23,7 @@ function frame(map: MapLibreMap, Bounds: LngLatBoundsClass, points: LatLng[]): v
   } else if (points.length > 1) {
     const bounds = new Bounds();
     for (const p of points) bounds.extend([p.lng, p.lat]);
-    map.fitBounds(bounds, { padding: 70, maxZoom: 16, duration: 500 });
+    map.fitBounds(bounds, { padding: { top: 70, bottom: 110, left: 60, right: 60 }, maxZoom: 16, duration: 500 });
   }
 }
 
@@ -36,11 +36,29 @@ export function ParentMap({
   bus,
   stale,
   fallbackCenter,
+  radar = false,
+  hero = false,
+  full = false,
+  follow = false,
+  road = null,
+  onUserMove,
 }: {
   home: LatLng | null;
   bus: LatLng | null;
   stale: boolean;
   fallbackCenter: LatLng;
+  /** Pulse rings round the home while the bus is coming to it. */
+  radar?: boolean;
+  /** Tall map-first layout. */
+  hero?: boolean;
+  /** Full screen (Uber style). */
+  full?: boolean;
+  /** Keep the bus in the middle as it moves. */
+  follow?: boolean;
+  /** Road line from the bus to the home ([lng, lat] points), from /api/parent/route. */
+  road?: [number, number][] | null;
+  /** The parent dragged the map (stop following). */
+  onUserMove?: () => void;
 }) {
   const t = useTranslations('map');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -65,6 +83,57 @@ export function ParentMap({
     element.setAttribute('aria-label', t('yourHome'));
     homeMarker.current = new lib.Marker({ element }).setLngLat([home.lng, home.lat]).addTo(map);
   }, [map, lib, home, t]);
+
+  // Road line from the bus to the home.
+  useEffect(() => {
+    if (!map) return;
+    if (!map.getSource('parent-road')) {
+      const blue = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#4891d1';
+      map.addSource('parent-road', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'parent-road-casing', type: 'line', source: 'parent-road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 14, 'line-opacity': 0.22 } });
+      map.addLayer({ id: 'parent-road-line', type: 'line', source: 'parent-road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 5 } });
+    }
+    const source = map.getSource('parent-road') as GeoJSONSource | undefined;
+    source?.setData(
+      road && road.length > 1
+        ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: road } }
+        : { type: 'FeatureCollection', features: [] },
+    );
+  }, [map, road]);
+
+  // Going full screen (or back): the map must measure its new size.
+  useEffect(() => {
+    if (!map) return;
+    const id = requestAnimationFrame(() => map.resize());
+    return () => cancelAnimationFrame(id);
+  }, [map, full]);
+
+  // A drag by the parent stops "follow the bus".
+  const moveCb = useRef(onUserMove);
+  useEffect(() => {
+    moveCb.current = onUserMove;
+  }, [onUserMove]);
+  useEffect(() => {
+    if (!map) return;
+    const moved = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) moveCb.current?.();
+    };
+    map.on('dragstart', moved);
+    return () => {
+      map.off('dragstart', moved);
+    };
+  }, [map]);
+
+  // Follow the bus.
+  useEffect(() => {
+    if (!map || !follow || !bus) return;
+    map.easeTo({ center: [bus.lng, bus.lat], zoom: Math.max(map.getZoom(), 15), duration: 800 });
+  }, [map, follow, bus]);
+
+  // Radar rings round the home while the bus is on its way to it.
+  useEffect(() => {
+    homeMarker.current?.getElement().classList.toggle('map-home-radar', radar);
+  }, [map, home, radar]);
 
   // The bus: glide from where it is drawn to the new position.
   useEffect(() => {
@@ -135,5 +204,5 @@ export function ParentMap({
     [],
   );
 
-  return <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('parentMapLabel')} tall />;
+  return <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('parentMapLabel')} tall hero={hero} full={full} />;
 }

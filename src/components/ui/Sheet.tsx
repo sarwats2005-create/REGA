@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { AnimateIcon, Cancel01 } from '@/components/icons/animated';
 
 /** Bottom sheet that slides up, like a native app. Uses <dialog>, so focus and Escape just work. */
 export function Sheet({
@@ -38,12 +38,14 @@ export function Sheet({
       }}
     >
       <div className="sheet-panel">
-        <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
+        <div aria-hidden className="mx-auto mb-3 h-[5px] w-[42px] rounded-full bg-line-2" />
         <div className="mb-4 flex items-center gap-2">
-          <h2 className="flex-1 text-lg font-bold">{title}</h2>
-          <button type="button" onClick={onClose} className="btn btn-ghost btn-icon" aria-label={closeLabel}>
-            <X aria-hidden className="size-5" />
-          </button>
+          <h2 className="disp flex-1 text-2xl">{title}</h2>
+          <AnimateIcon animateOnHover animateOnTap asChild>
+            <button type="button" onClick={onClose} className="btn btn-secondary btn-icon" aria-label={closeLabel}>
+              <Cancel01 aria-hidden size={20} />
+            </button>
+          </AnimateIcon>
         </div>
         {children}
       </div>

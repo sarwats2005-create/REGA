@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, Globe } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { AnimateIcon, Globe02 } from '@/components/icons/animated';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { isRtl, localeNames, locales, type Locale } from '@/i18n/routing';
 import { saveMyLocale } from '@/lib/actions/locale';
@@ -39,17 +40,19 @@ export function LanguageSwitcher({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        disabled={pending}
-        className={`btn btn-sm ${look}`}
-      >
-        <Globe aria-hidden className="size-5 flex-none" />
-        <span>{localeNames[locale]}</span>
-        <span className="sr-only">· {t('language')}</span>
-      </button>
+      <AnimateIcon animateOnHover animateOnTap asChild>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          disabled={pending}
+          className={`btn btn-sm ${look}`}
+        >
+          <Globe02 aria-hidden size={20} className="flex-none" />
+          <span>{localeNames[locale]}</span>
+          <span className="sr-only">· {t('language')}</span>
+        </button>
+      </AnimateIcon>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t('language')} closeLabel={t('close')}>
         <ul className="flex flex-col gap-2">

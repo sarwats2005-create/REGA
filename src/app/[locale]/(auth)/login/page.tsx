@@ -28,18 +28,18 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
     <div className="login-bg flex min-h-dvh flex-col">
       <header className="pt-safe">
         <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3">
-          <span className="flex items-center gap-2 text-white">
+          <span className="flex items-center gap-2 text-on-accent">
             <span aria-hidden className="icon-tile" data-tone="glass">
               <Bus className="size-5" />
             </span>
-            <span className="text-xl font-bold">{t('app.name')}</span>
+            <span className="disp text-[1.6rem]">{t('app.name')}</span>
           </span>
           <LanguageSwitcher onDark />
         </div>
       </header>
 
       <main id="main" className="rise-in mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-safe">
-        <h1 className="py-5 text-3xl leading-tight font-bold text-white">{t('app.tagline')}</h1>
+        <h1 className="disp py-5 text-[2.6rem] text-on-accent">{t('app.tagline')}</h1>
         <LoginForm />
         <p className="mt-6 text-center text-sm text-muted">
           {t('login.privacyNote')}{' '}
