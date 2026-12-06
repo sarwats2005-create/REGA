@@ -15,7 +15,9 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
-  retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Next: fix phase 3 (privacy).
+  retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
+  (migration 0012: live channel = ping only, atomic driver PIN lock `driver_login_try`; owner decision T-08: parents
+  see the bus the whole trip, stated in the privacy notice). Next: fix phase 4 (alerts/ETA, T-10).
 
 Build one phase at a time. Stop after each phase and wait for the owner's "go".
 
@@ -26,8 +28,8 @@ Build one phase at a time. Stop after each phase and wait for the owner's "go".
 - A school never sees another school. Enforced by RLS + school_id triggers, not only by screens.
 - Drivers and parents have NO direct table access to students/positions/ETAs/events: they use the
   SECURITY DEFINER functions in `supabase/migrations/*_role_functions.sql`.
-- Live bus position is broadcast by the database on PRIVATE channel `trip:<id>`
-  (`can_listen_trip`). Clients can never broadcast.
+- The database broadcasts only a "new position" ping (a time, NO coordinates) on PRIVATE channel `trip:<id>`
+  (`can_listen_trip`); the parent phone then reads the bus via `parent_child_live`. Clients can never broadcast.
 - Bus positions older than 30 days get deleted (Phase 6 cron).
 - Run `npm run test:privacy` after any database change. Extend it for every new table or function.
 - Seed / demo / privacy test write fake data: they use `.env.test.local` (test project) when it exists, and
@@ -90,5 +92,5 @@ reports/exports, hardware trackers.
 ## Logins
 - Parent: phone + SMS code (`signInWithOtp`, `shouldCreateUser: false`). Test numbers in Supabase.
 - Driver: phone + 4-digit PIN via `/api/auth/driver-login` → hidden email + HMAC(pepper, phone:PIN)
-  password, 5 wrong tries = 15 min lock (`login_attempts`).
+  password, 5 wrong tries = 15 min lock (`login_attempts`, counted atomically by `driver_login_try` BEFORE the PIN check).
 - Owner/admin: email + password. Self sign-up is OFF in Supabase; the server creates every account.
