@@ -19,8 +19,10 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
   (migration 0012: live channel = ping only, atomic driver PIN lock `driver_login_try`; owner decision T-08: parents
   see the bus the whole trip, stated in the privacy notice). Fix phase 4 done (alert retry after short push problems;
   ETA approximate + no 5-min alert when the bus position is > 60 s old). Fix phase 5 code done (`vercel.json` region
-  hnd1, `/api/health` for uptime monitors); owner dashboard steps in `docs/production-setup.md`. Next: fix phase 6
-  (commercial pack, T-15/T-16).
+  hnd1, `/api/health` for uptime monitors); owner dashboard steps in `docs/production-setup.md`. Fix phase 6 done (migration 0013 `schools.school_days`
+  + `admin_set_school_days`, /admin/school-days, "No school today" on Today; temp-password users forced to Account;
+  48 px targets; privacy details card; docs: driver-guide, owner-runbook, privacy-notice, school-agreement templates).
+  All audit code tasks done. Remaining = owner steps in `docs/production-setup.md`.
 
 Build one phase at a time. Stop after each phase and wait for the owner's "go".
 
@@ -83,7 +85,10 @@ reports/exports, hardware trackers.
 - Vercel functions run in Tokyo (`hnd1`, `vercel.json`). `/api/health` = 200 when app + Supabase Auth answer (no data).
 - Supabase is in Tokyo (ap-northeast-1). `db push` uses the IPv4 pooler
   `aws-1-ap-northeast-1.pooler.supabase.com:5432` (user `postgres.<ref>`).
-- Owner-made admins get a temporary password (`app_metadata.temp_password`); they change it on Account.
+- Owner-made admins get a temporary password (`app_metadata.temp_password`); `requireRole` sends them to Account
+  until they change it.
+- School days: `schools.school_days` (0 = Sunday … 6 = Saturday, default Sun–Thu); admins change them only via
+  `admin_set_school_days`. `routeState(..., schoolDay)` gives `dayOff` instead of late.
 - All text in `src/messages/*.json` (all 4 files, same keys; `npm run lint` checks). No hard-coded words.
 - Only logical directions: `ms- me- ps- pe- start- end- text-start`; `npm run lint` fails on left/right.
 - Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone.

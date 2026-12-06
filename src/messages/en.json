@@ -194,7 +194,7 @@
     "expected": "About {time}",
     "noHome": "No home pin",
     "editRoute": "Edit this route",
-    "dayOffHint": "Not a school day (see School days)"
+    "dayOffHint": "Not a school day"
   },
   "driver": {
     "title": "Today",

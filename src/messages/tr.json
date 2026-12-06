@@ -194,7 +194,7 @@
     "expected": "Yaklaşık {time}",
     "noHome": "Ev işareti yok",
     "editRoute": "Bu güzergâhı düzenle",
-    "dayOffHint": "Okul günü değil (Okul günlerine bakın)"
+    "dayOffHint": "Okul günü değil"
   },
   "driver": {
     "title": "Bugün",
