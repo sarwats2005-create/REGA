@@ -99,9 +99,12 @@ reports/exports, hardware trackers.
 - All text in `src/messages/*.json` (all 4 files, same keys; `npm run lint` checks). No hard-coded words.
 - Only logical directions: `ms- me- ps- pe- start- end- text-start`; `npm run lint` fails on left/right.
 - Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone.
-- Look: design system v2 "Aurora × Whitewash" (`docs/design-system.md`): light default + dark via the phone, one orange
-  hero (`.bg-hero`) and one orange button (`.btn-primary`) per screen, blue = map/movement, black text on orange/blue,
-  hairline cards (no shadows), pills, `disp` for big numbers, body text Light 300. Tokens in `src/app/globals.css`.
+- Look: design system v3 "Court" (`docs/design-system.md`, owner palette 2026-12-06): Elite Blue #0250B0 = primary
+  (one `.bg-hero` + one `.btn-primary` per screen, white text), Volt Lime #D0FF41 = "touch" colour (bus marker, current
+  tab, small sparks; only as a background with navy text, never lime text on white), Silver Cloud #C6D0DD = secondary
+  (lines, soft grounds). Amber = late/check, green = done, red = problem. Light default + dark via the phone, hairline
+  cards (no shadows), pills, `disp` for big numbers, body text Light 300. Tokens in `src/app/globals.css`.
+  Error screens use `StatusScreen` (`src/components/shell/StatusScreen.tsx`).
 - Motion: Motion + Animate UI (`@animate-ui/react`) for presses, tab bar, sliding numbers, animated icons
   (`src/components/icons/animated`). Everything must respect "reduce motion". No heavy backgrounds on driver/parent screens.
 - Every screen: loading (skeleton), empty and error states.

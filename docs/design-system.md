@@ -1,20 +1,35 @@
-# Rêga Bus design system v2 — "Aurora × Whitewash"
+# Rêga Bus design system v3 — "Court"
 
-Approved by the owner on 2026-12-06 (preview canvas: "Rêga Bus — New Design System Preview").
-Aurora's shapes and type, painted with the Rêga palette. Light by default; dark follows the phone.
+Owner palette, 2026-12-06 (replaces the v2 orange "Aurora × Whitewash" colours; shapes, type and motion stay the same).
+Owner's words: "Changed my mind with the color pallete … Elite Blue primary, Volt Lime vibe and touch colour,
+Silver Cloud secondary." Light by default; dark follows the phone.
 
 ## Colours (tokens in `src/app/globals.css`)
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--accent` | #F85014 Tangarine | #FF5A1F | The ONE action per screen, the hero card, the bus on the map |
-| `--blue` | #4891D1 Daylight | #5FA2DE | Map, home pin, route line, "on the way", info |
-| `--bg` | #F9F9F9 White-wash | #0B0B0B | Page ground |
-| `--s1` | #FFFFFF | #141414 | Cards |
-| `--ink` / `--mute` / `--dove` | #141414 / #5F5F5A / #8C8C87 | #F5F5F3 / #9B9B96 / #6F6F6B | Text levels |
+| `--accent` | #0250B0 Elite Blue | #1B5FCC | The ONE action per screen (`.btn-primary`), the hero card, links. Text on it: white |
+| `--lime` | #D0FF41 Volt Lime | same | "Touch": the bus on the map, current tab, hero ring, Navigate button on the hero, next stop ring. Text on it: navy |
+| `--silver` | #C6D0DD Silver Cloud | same | Lines (`--line2`), road in pictures, `.btn-silver` |
+| `--blue` | = Elite Blue | #3B7FE6 | Map route line, home pin, "on the way", info |
+| `--bg` / `--s1` | #F4F6F9 / #FFFFFF | #07101F / #0E1A2E | Page ground / cards |
+| `--ink` / `--mute` / `--dove` | #0B1A33 / #4E5A6B / #7A8699 | #F2F5FA / #A3B0C4 / #6F7E96 | Text levels (navy, not black) |
+| `--warn` | amber | amber | Only "late / check this" (`tone="orange"` / `warn`) |
 | `--ok`, `--danger` | green / red | lighter | Only "done" and "problem" |
 
-Rules: text on orange or blue is near-black (`--on-accent`), never white. Green only means done. Orange text uses `--accent-text` (readable).
-Tailwind names still work (`text-muted`, `bg-soft`, `text-on-accent`, `bg-accent` …) and switch with dark mode.
+Rules: never lime text on white (contrast 1.2:1); lime is always a background with navy text (14.9:1).
+White on Elite Blue = 7.6:1. Green only means done. Tailwind names still work (`text-muted`, `bg-soft`,
+`text-on-accent`, `bg-accent`, `bg-lime`, `text-on-lime` …) and switch with dark mode.
+
+## App icon
+`public/icons/icon.svg` (white bus front, lime lights and road line, lime ring on an Elite Blue tile). PNGs are made
+from it with sharp (`icon-192/512`, `favicon-32`, `apple-touch-icon`; maskable versions keep the bus inside the
+safe 80 % circle). `badge-72` stays white-on-transparent (Android draws it in one colour). Bump `VERSION` in
+`public/sw.js` when icons or `offline.html` change.
+
+## Error screens
+`StatusScreen` (`src/components/shell/StatusScreen.tsx`): a small bus picture (`lost` = pin with "?", `broken` =
+red "!"), one title, one sentence, one blue button and an optional outline button. Used by `not-found.tsx` ("404"
++ Go to home) and `RouteError` ("Try again" + Go to home). `public/offline.html` uses the same colours.
 
 ## Type
 - Big numbers and titles: `disp` (Archivo condensed 900, uppercase; Noto Kufi Arabic in Kurdish/Arabic, not uppercased).
@@ -26,10 +41,10 @@ Pills for buttons and chips · cards 24 px · hero 30 px · fields 14 px · 1 px
 (only floating things — tab bar, toasts — get a shadow). Touch: 48 px, driver buttons 56 px, icon + word.
 
 ## Components (class → meaning)
-`.surface` card · `.bg-hero` the one orange card · `.btn-primary` orange (one per screen) · `.btn-secondary` outline ·
-`.btn-ok` ink pill (done actions) · `.btn-light` ink button on the orange hero · `.chip[aria-pressed]` ink when on ·
-`.pill[data-tone]` soft tint · `.icon-tile` grey, tinted only for green/red/orange/blue · `.progress > span` ·
-`.note` dashed hint · `.stagger` children rise in one after another · `.map-bus` orange · `.map-home` blue · `.map-stop` ink.
+`.surface` card · `.bg-hero` the one blue card · `.btn-primary` blue (one per screen) · `.btn-secondary` outline ·
+`.btn-ok` navy pill (done actions) · `.btn-light` lime button on the blue hero · `.btn-silver` quiet silver pill · `.chip[aria-pressed]` blue when on ·
+`.pill[data-tone]` soft tint (`glass` = lime on the hero) · `.icon-tile` grey, tinted only for brand/lime/green/red/orange(amber)/blue · `.progress > span` ·
+`.note` dashed hint · `.stagger` children rise in one after another · `.map-bus` lime with navy ring · `.map-home` blue · `.map-stop` ink.
 
 ## Motion (Motion + Animate UI, all off with "reduce motion")
 - `Button` / `ButtonLink`: spring press (Animate UI `buttons/button`), plays an animated icon on tap.

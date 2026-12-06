@@ -55,7 +55,7 @@ export function RouteMap({ stops, fallbackCenter }: { stops: MapStop[]; fallback
         type: 'line',
         source: LINE,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#2563eb', 'line-width': 4, 'line-opacity': 0.75, 'line-dasharray': [2, 1.5] },
+        paint: { 'line-color': '#0250b0', 'line-width': 4, 'line-opacity': 0.75, 'line-dasharray': [2, 1.5] },
       });
     }
 

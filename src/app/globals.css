@@ -1,39 +1,52 @@
 @import 'tailwindcss';
 
 /* ════════════════════════════════════════════════════════════════════
-   Rêga Bus design system v2: "Aurora × Whitewash"
-   Aurora's shapes and type (condensed uppercase numbers, pill controls,
-   hairline cards, no card shadows) in the Rêga palette:
-     Tangarine #F85014 = the ONE action / "the bus" colour
-     Daylight  #4891D1 = map, place, movement
-     White-wash #F9F9F9 = the ground
+   Rêga Bus design system v3: "Court" (owner palette, 2026-12-06)
+   Same shapes and type as v2 (pills, hairline cards, condensed numbers),
+   painted with the owner's three colours:
+     Elite Blue   #0250B0 = primary: the ONE action, the hero card, the map line, home pin
+     Volt Lime    #D0FF41 = "vibe and touch": the bus on the map, the current tab, small sparks.
+                            Always a BACKGROUND with navy text on it, never text on white.
+     Silver Cloud #C6D0DD = secondary: soft grounds, lines, secondary buttons
+   Text on Elite Blue is white; text on lime / silver is navy (--ink).
+   Green only means "done", red only "problem", amber only "late / check this".
    Light is the default; dark follows the phone (prefers-color-scheme).
-   Text on orange or blue is always near-black. Green only means "done".
    ════════════════════════════════════════════════════════════════════ */
 
 :root {
   color-scheme: light dark;
 
-  --bg: #f9f9f9;
+  --bg: #f4f6f9;
   --s1: #ffffff;
-  --s2: #f2f2f0;
-  --s3: #e9e9e6;
-  --s4: #dededa;
-  --line: #e7e7e4;
-  --line2: #d5d5d1;
-  --dove: #8c8c87;
-  --mute: #5f5f5a;
-  --ink: #141414;
+  --s2: #eef1f5;
+  --s3: #e2e7ee;
+  --s4: #c6d0dd;
+  --line: #e1e6ed;
+  --line2: #c6d0dd;
+  --dove: #7a8699;
+  --mute: #4e5a6b;
+  --ink: #0b1a33;
 
-  --accent: #f85014;
-  --on-accent: #141414;
-  --accent-text: #b93d0d;
-  --accent-soft: #fdebe3;
+  --accent: #0250b0;
+  --on-accent: #ffffff;
+  --accent-text: #0250b0;
+  --accent-soft: #e3ecf8;
 
-  --blue: #4891d1;
-  --on-blue: #141414;
-  --blue-text: #2d6da8;
-  --blue-soft: #e9f2fb;
+  --lime: #d0ff41;
+  --on-lime: #0b1a33;
+  --lime-soft: #f2fdd0;
+
+  --silver: #c6d0dd;
+  --on-silver: #0b1a33;
+
+  --blue: #0250b0;
+  --on-blue: #ffffff;
+  --blue-text: #0250b0;
+  --blue-soft: #e3ecf8;
+
+  --warn: #e08a00;
+  --warn-text: #8a5300;
+  --warn-soft: #fff2d9;
 
   --ok: #2f9e5e;
   --ok-text: #1f7a45;
@@ -44,11 +57,11 @@
   --danger-text: #b3321f;
   --danger-soft: #fbe9e6;
 
-  --map-bg: #eef1f3;
-  --scrim: rgb(20 20 20 / 0.45);
+  --map-bg: #e9eef4;
+  --scrim: rgb(11 26 51 / 0.45);
   /* Only floating things (tab bar, toasts, a dragged row) get a shadow; cards never do. */
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -14px rgb(0 0 0 / 0.22);
-  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.06), 0 18px 40px -14px rgb(0 0 0 / 0.3);
+  --shadow-card: 0 1px 2px rgb(11 26 51 / 0.05), 0 12px 32px -14px rgb(11 26 51 / 0.25);
+  --shadow-card-hover: 0 2px 4px rgb(11 26 51 / 0.06), 0 18px 40px -14px rgb(11 26 51 / 0.32);
 
   --dur-instant: 100ms;
   --dur-fast: 200ms;
@@ -63,26 +76,37 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0b0b;
-    --s1: #141414;
-    --s2: #1b1b1b;
-    --s3: #242424;
-    --s4: #2e2e2e;
-    --line: #232323;
-    --line2: #343434;
-    --dove: #6f6f6b;
-    --mute: #9b9b96;
-    --ink: #f5f5f3;
+    --bg: #07101f;
+    --s1: #0e1a2e;
+    --s2: #14223a;
+    --s3: #1c2c47;
+    --s4: #283a58;
+    --line: #1a2942;
+    --line2: #2a3c5c;
+    --dove: #6f7e96;
+    --mute: #a3b0c4;
+    --ink: #f2f5fa;
 
-    --accent: #ff5a1f;
-    --on-accent: #0a0a0a;
-    --accent-text: #ff8a5c;
-    --accent-soft: #3a1a0e;
+    --accent: #1b5fcc;
+    --on-accent: #ffffff;
+    --accent-text: #8db6ff;
+    --accent-soft: #13284a;
 
-    --blue: #5fa2de;
-    --on-blue: #0a0a0a;
-    --blue-text: #7db5e6;
-    --blue-soft: #142536;
+    --lime: #d0ff41;
+    --on-lime: #0b1a33;
+    --lime-soft: #26330a;
+
+    --silver: #c6d0dd;
+    --on-silver: #0b1a33;
+
+    --blue: #3b7fe6;
+    --on-blue: #ffffff;
+    --blue-text: #8db6ff;
+    --blue-soft: #13284a;
+
+    --warn: #f2c14e;
+    --warn-text: #f2c14e;
+    --warn-soft: #3a2a0a;
 
     --ok: #3dbe74;
     --ok-text: #6fd69b;
@@ -93,10 +117,10 @@
     --danger-text: #f0a496;
     --danger-soft: #3a1914;
 
-    --map-bg: #161718;
+    --map-bg: #111b2b;
     --scrim: rgb(0 0 0 / 0.6);
-    --shadow-card: 0 0 0 1px #2a2a2a, 0 12px 32px -14px rgb(0 0 0 / 0.8);
-    --shadow-card-hover: 0 0 0 1px #343434, 0 18px 40px -14px rgb(0 0 0 / 0.9);
+    --shadow-card: 0 0 0 1px #22324f, 0 12px 32px -14px rgb(0 0 0 / 0.8);
+    --shadow-card-hover: 0 0 0 1px #2a3c5c, 0 18px 40px -14px rgb(0 0 0 / 0.9);
   }
 }
 
@@ -117,7 +141,10 @@
   --color-line-2: var(--line2);
   --color-ok: var(--ok-text);
   --color-bad: var(--danger-text);
-  --color-warn: var(--accent-text);
+  --color-warn: var(--warn-text);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-silver: var(--silver);
   --color-info: var(--blue-text);
   --color-map: var(--blue);
   --color-gold: var(--mute);
@@ -254,7 +281,7 @@
     border-radius: 1.125rem;
     padding: 1rem;
   }
-  /* The ONE loud card per screen: solid Tangarine, near-black text, faint rings. */
+  /* The ONE loud card per screen: solid Elite Blue, white text, a Volt Lime ring in the corner. */
   .bg-hero {
     position: relative;
     isolation: isolate;
@@ -272,8 +299,8 @@
     inline-size: 9rem;
     block-size: 9rem;
     border-radius: 999px;
-    border: 2px solid color-mix(in srgb, var(--on-accent) 12%, transparent);
-    outline: 2px solid color-mix(in srgb, var(--on-accent) 8%, transparent);
+    border: 2px solid color-mix(in srgb, var(--lime) 70%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--on-accent) 10%, transparent);
     outline-offset: 2.5rem;
     pointer-events: none;
   }
@@ -367,16 +394,21 @@
       background: var(--s2);
     }
   }
-  /* Outline pill on the orange hero. */
+  /* Outline pill on the blue hero. */
   .btn-on-dark {
     color: var(--on-accent);
     background: transparent;
     border: 1.5px solid var(--on-accent);
   }
-  /* Solid ink button on the orange hero (driver "Navigate"). */
+  /* Volt Lime button on the blue hero (driver "Navigate"): the "touch" colour, navy text. */
   .btn-light {
-    color: #f9f9f9;
-    background: var(--on-accent);
+    color: var(--on-lime);
+    background: var(--lime);
+  }
+  /* Quiet Silver Cloud pill (secondary choices that are not an outline). */
+  .btn-silver {
+    color: var(--on-silver);
+    background: var(--silver);
   }
 
   /* ── inputs ───────────────────────────────────────────────────── */
@@ -482,11 +514,11 @@
     padding-inline: 0.125rem;
   }
   .tab[aria-current='page'] {
-    color: var(--ink);
+    color: var(--on-lime);
   }
   /* The sliding highlight behind the current tab (Animate UI BottomNavigation). */
   .tab-highlight {
-    background: var(--s3);
+    background: var(--lime);
     border-radius: 1.1rem;
   }
 
@@ -510,7 +542,7 @@
   }
   .list-option[aria-current='true'] {
     background: var(--s1);
-    border-color: var(--ink);
+    border-color: var(--accent);
     font-weight: 500;
   }
 
@@ -546,8 +578,12 @@
     border-radius: 1.25rem;
   }
   .icon-tile[data-tone='brand'] {
-    --tile-bg: var(--ink);
-    --tile-fg: var(--bg);
+    --tile-bg: var(--accent);
+    --tile-fg: var(--on-accent);
+  }
+  .icon-tile[data-tone='lime'] {
+    --tile-bg: var(--lime);
+    --tile-fg: var(--on-lime);
   }
   .icon-tile[data-tone='green'] {
     --tile-bg: var(--ok-soft);
@@ -558,8 +594,8 @@
     --tile-fg: var(--danger-text);
   }
   .icon-tile[data-tone='orange'] {
-    --tile-bg: var(--accent-soft);
-    --tile-fg: var(--accent-text);
+    --tile-bg: var(--warn-soft);
+    --tile-fg: var(--warn-text);
   }
   .icon-tile[data-tone='blue'] {
     --tile-bg: var(--blue-soft);
@@ -587,12 +623,12 @@
     background: var(--pill-bg);
   }
   .pill[data-tone='glass'] {
-    --pill-bg: var(--on-accent);
-    --pill-fg: var(--accent);
+    --pill-bg: var(--lime);
+    --pill-fg: var(--on-lime);
   }
   .pill[data-tone='brand'] {
-    --pill-bg: var(--ink);
-    --pill-fg: var(--bg);
+    --pill-bg: var(--accent);
+    --pill-fg: var(--on-accent);
   }
   .pill[data-tone='green'] {
     --pill-bg: var(--ok-soft);
@@ -603,8 +639,8 @@
     --pill-fg: var(--danger-text);
   }
   .pill[data-tone='orange'] {
-    --pill-bg: var(--accent-soft);
-    --pill-fg: var(--accent-text);
+    --pill-bg: var(--warn-soft);
+    --pill-fg: var(--warn-text);
   }
   .pill[data-tone='blue'] {
     --pill-bg: var(--blue-soft);
@@ -707,8 +743,8 @@
     --notice-fg: var(--ok-text);
   }
   .notice-warn {
-    --notice-bg: var(--accent-soft);
-    --notice-fg: var(--accent-text);
+    --notice-bg: var(--warn-soft);
+    --notice-fg: var(--warn-text);
   }
   /* Calm hint box (Aurora "note"). */
   .note {
@@ -741,9 +777,9 @@
     transform: scale(0.97);
   }
   .chip[aria-pressed='true'] {
-    color: var(--bg);
-    background: var(--ink);
-    border-color: var(--ink);
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
   }
   .check-row {
     min-height: 3.5rem;
@@ -759,7 +795,7 @@
   }
   .check-row:has(input:checked) {
     background: var(--s1);
-    border-color: var(--ink);
+    border-color: var(--accent);
   }
   .check-row input {
     inline-size: 1.4rem;
@@ -784,7 +820,7 @@
     display: block;
     block-size: 100%;
     border-radius: 999px;
-    background: var(--ink);
+    background: var(--accent);
     transition: inline-size 600ms var(--ease-drawer);
   }
 
@@ -813,8 +849,8 @@
     font-weight: 900;
     font-stretch: 72%;
     font-size: 1.15rem;
-    color: var(--bg);
-    background: var(--ink);
+    color: var(--on-accent);
+    background: var(--accent);
     font-variant-numeric: tabular-nums;
   }
   .save-bar {
@@ -889,18 +925,18 @@
   .map-home {
     position: relative;
   }
-  /* The bus: Tangarine. */
+  /* The bus: Volt Lime with a navy ring, so it stands out on any map. */
   .map-bus {
     inline-size: 2.75rem;
     block-size: 2.75rem;
     border-radius: 999px;
     display: grid;
     place-items: center;
-    color: var(--on-accent);
-    background: var(--accent);
-    border: 3px solid var(--s1);
+    color: var(--on-lime);
+    background: var(--lime);
+    border: 3px solid var(--ink);
     box-shadow:
-      0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent),
+      0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent),
       0 6px 16px -6px rgb(0 0 0 / 0.4);
     transition:
       background-color 0.3s ease,
@@ -930,7 +966,7 @@
     background: var(--ink);
     pointer-events: none;
   }
-  /* The parent's own home: Daylight blue. */
+  /* The parent's own home: Elite Blue. */
   .map-home {
     inline-size: 2.6rem;
     block-size: 2.6rem;
@@ -963,7 +999,7 @@
     opacity: 0.8;
   }
   .map-stop-next {
-    outline: 4px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline: 4px solid var(--lime);
   }
 
   .skip-link {

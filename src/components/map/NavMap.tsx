@@ -58,14 +58,14 @@ export function NavMap({
         type: 'line',
         source: 'nav-route',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': token('--blue', '#4891d1'), 'line-width': 16, 'line-opacity': 0.25 },
+        paint: { 'line-color': token('--blue', '#0250b0'), 'line-width': 16, 'line-opacity': 0.25 },
       });
       map.addLayer({
         id: 'nav-route-line',
         type: 'line',
         source: 'nav-route',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': token('--blue', '#4891d1'), 'line-width': 7 },
+        paint: { 'line-color': token('--blue', '#0250b0'), 'line-width': 7 },
       });
     }
     const userMoved = (e: { originalEvent?: unknown }) => {

@@ -386,6 +386,7 @@
   "privacy": {
     "title": "Gizlilik politikası",
     "updated": "Son güncelleme: {date}",
+    "shortTitle": "Kısaca",
     "intro": "Bu sayfa Rêga Bus'ın neleri sakladığını ve bunları kimin görebileceğini açıklar.",
     "p1": "Verilerinizin sahibi okulunuzdur. Rêga Bus bunları okul adına saklar.",
     "p2": "Çocuğun ev konumu yalnızca servisi ve varış saatini o çocuğun kendi velisine ve sefer sırasında şoföre göstermek için kullanılır.",

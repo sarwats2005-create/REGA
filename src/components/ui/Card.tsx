@@ -1,9 +1,9 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
-/** Colour = meaning. Design system v2 keeps tiles greyscale unless the colour means something:
- *  brand = solid ink, green = done, red = problem, orange = needs attention / the bus, blue = map / info.
+/** Colour = meaning. Tiles stay grey unless the colour means something (design system v3 "Court"):
+ *  brand = Elite Blue, lime = Volt Lime spark, green = done, red = problem, orange = late / check (amber), blue = map / info.
  *  purple, gold and gray stay neutral grey. */
-export type Tone = 'brand' | 'green' | 'red' | 'orange' | 'blue' | 'purple' | 'gold' | 'gray';
+export type Tone = 'brand' | 'lime' | 'green' | 'red' | 'orange' | 'blue' | 'purple' | 'gold' | 'gray';
 
 export function Card({ className = '', children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (

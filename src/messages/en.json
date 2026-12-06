@@ -386,6 +386,7 @@
   "privacy": {
     "title": "Privacy policy",
     "updated": "Last updated: {date}",
+    "shortTitle": "In short",
     "intro": "This page explains what Rêga Bus stores and who can see it.",
     "p1": "Your school owns your data. Rêga Bus stores it for the school.",
     "p2": "A child's home location is used only to show the bus and the arrival time to that child's own parents, and to the driver during the trip.",

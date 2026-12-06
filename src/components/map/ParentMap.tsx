@@ -88,7 +88,7 @@ export function ParentMap({
   useEffect(() => {
     if (!map) return;
     if (!map.getSource('parent-road')) {
-      const blue = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#4891d1';
+      const blue = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#0250b0';
       map.addSource('parent-road', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'parent-road-casing', type: 'line', source: 'parent-road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 14, 'line-opacity': 0.22 } });
       map.addLayer({ id: 'parent-road-line', type: 'line', source: 'parent-road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 5 } });
