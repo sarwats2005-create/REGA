@@ -309,10 +309,34 @@
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
-  .login-bg {
-    background:
-      linear-gradient(var(--accent), var(--accent)) top / 100% 17rem no-repeat,
-      var(--bg);
+  /* Login step 1: the whole top is Elite Blue, the role cards sit on a light sheet. */
+  .login-hero {
+    color: var(--on-accent);
+    background: var(--accent);
+  }
+  .login-sheet {
+    color: var(--ink);
+    background: var(--bg);
+    border-radius: 1.875rem 1.875rem 0 0;
+  }
+  /* The highlighted word in the big title ("live"): Volt Lime block, navy text. */
+  .login-mark {
+    color: var(--on-lime);
+    background: var(--lime);
+    border-radius: 0.6rem;
+    padding-inline: 0.18em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .login-ring {
+    position: absolute;
+    inset-inline-end: -4.5rem;
+    inset-block-start: -1.5rem;
+    inline-size: 12rem;
+    block-size: 12rem;
+    border-radius: 999px;
+    border: 2px solid var(--lime);
+    pointer-events: none;
   }
 
   /* ── buttons: pills ───────────────────────────────────────────── */

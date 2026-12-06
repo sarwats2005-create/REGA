@@ -63,3 +63,12 @@ Licences: React Bits and Animate UI are MIT + Commons Clause (use inside the app
 - Map-first screens: `.map-box-hero` + `.sheet-card` on top. Full-screen map: `.map-box-full` (close X top-start).
 - Navigation screen: dark turn banner on top, 2 big buttons at the bottom (Absent / Done), route line = `--blue`.
 - Fixed full-screen layers need entry animations with fill `backwards` (not `both`), or they get trapped in `main`.
+
+## Login (approved by the owner 2026-12-06: "Mix" — bold blue step 1, calm light step 2)
+- Step 1 `/login`: the whole top is Elite Blue with the big title (`login.heroTitle`, the word in `<hl>` gets a lime
+  block, `.login-mark`) and a lime ring; a light sheet (`.login-sheet`) holds 3 big role cards (icon tile xl + name +
+  one-line hint + chevron). No form on this screen.
+- Step 2 `/login?as=parent|driver|staff`: light page, Back + language at the top, role icon tile, role name (`lab`),
+  "Log in" title, one sentence what to type, only that role's form, privacy note at the bottom.
+  Changing language keeps `?as=`. Kurdish/Arabic titles are smaller (`rtl:text-*`), Turkish hero smaller too.
+- References used: Dribbble "PadelMix" (bold blue + lime), "Ridy" (role cards), "Rally" (calm light + lime).

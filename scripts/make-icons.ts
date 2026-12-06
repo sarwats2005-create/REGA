@@ -7,39 +7,45 @@ import sharp from 'sharp';
 const OUT = join(process.cwd(), 'public', 'icons');
 mkdirSync(OUT, { recursive: true });
 
-/** White school-bus front, drawn on a 512 × 512 grid. */
-function busGlyph(color: string, accent: string): string {
+// Colours of design system v3 "Court" (docs/design-system.md).
+const BLUE = '#0250B0';
+const LIME = '#D0FF41';
+const SILVER = '#C6D0DD';
+const NAVY = '#0B1A33';
+
+/** White school-bus front with lime lights, drawn on a 512 × 512 grid. */
+function busGlyph(color: string, accent: string, lights: string): string {
   return `
-    <rect x="112" y="160" width="24" height="64" rx="10" fill="${color}"/>
-    <rect x="376" y="160" width="24" height="64" rx="10" fill="${color}"/>
-    <rect x="136" y="104" width="240" height="264" rx="44" fill="${color}"/>
-    <rect x="166" y="140" width="180" height="112" rx="18" fill="${accent}"/>
-    <rect x="216" y="116" width="80" height="12" rx="6" fill="${accent}" opacity="0.55"/>
-    <circle cx="190" cy="308" r="20" fill="#facc15"/>
-    <circle cx="322" cy="308" r="20" fill="#facc15"/>
-    <rect x="232" y="298" width="48" height="20" rx="8" fill="${accent}" opacity="0.35"/>
-    <rect x="160" y="356" width="60" height="52" rx="16" fill="${color}"/>
-    <rect x="292" y="356" width="60" height="52" rx="16" fill="${color}"/>`;
+    <rect x="104" y="168" width="26" height="70" rx="12" fill="${accent === 'transparent' ? color : SILVER}"/>
+    <rect x="382" y="168" width="26" height="70" rx="12" fill="${accent === 'transparent' ? color : SILVER}"/>
+    <rect x="130" y="96" width="252" height="290" rx="52" fill="${color}"/>
+    <rect x="162" y="140" width="188" height="118" rx="22" fill="${accent}"/>
+    <circle cx="190" cy="314" r="22" fill="${lights}" stroke="${accent === 'transparent' ? 'none' : NAVY}" stroke-width="6"/>
+    <circle cx="322" cy="314" r="22" fill="${lights}" stroke="${accent === 'transparent' ? 'none' : NAVY}" stroke-width="6"/>
+    <rect x="156" y="374" width="62" height="54" rx="16" fill="${color}"/>
+    <rect x="294" y="374" width="62" height="54" rx="16" fill="${color}"/>`;
 }
 
+/** Elite Blue tile, the bus, a lime road line and (on the rounded icon) a lime ring in the corner. */
 function iconSvg({ rounded, scale }: { rounded: boolean; scale: number }): string {
-  const rx = rounded ? 112 : 0;
+  const rx = rounded ? 116 : 0;
+  const ring = rounded
+    ? `<circle cx="440" cy="72" r="130" fill="none" stroke="${LIME}" stroke-width="10" clip-path="url(#tile)"/>`
+    : '';
+  const lineWidth = Math.round(320 * (scale / 0.78));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1e40af"/>
-      <stop offset="1" stop-color="#2563eb"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="${rx}" fill="url(#g)"/>
-  <g transform="translate(256 256) scale(${scale}) translate(-256 -256)">${busGlyph('#ffffff', '#1e40af')}</g>
+  <defs><clipPath id="tile"><rect width="512" height="512" rx="${rx}"/></clipPath></defs>
+  <rect width="512" height="512" rx="${rx}" fill="${BLUE}"/>
+  ${ring}
+  <g transform="translate(256 248) scale(${scale}) translate(-256 -256)">${busGlyph('#FFFFFF', NAVY, LIME)}</g>
+  <rect x="${256 - lineWidth / 2}" y="${248 + 190 * scale}" width="${lineWidth}" height="${Math.round(14 * (scale / 0.78))}" rx="7" fill="${LIME}"/>
 </svg>`;
 }
 
 /** Notification badge: white shape on transparent (Android tints it). */
 function badgeSvg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <g transform="translate(256 256) scale(1.05) translate(-256 -256)">${busGlyph('#ffffff', 'transparent')}</g>
+  <g transform="translate(256 256) scale(1.05) translate(-256 -256)">${busGlyph('#ffffff', 'transparent', 'transparent')}</g>
 </svg>`;
 }
 
@@ -50,10 +56,10 @@ async function png(svg: string, size: number, file: string): Promise<void> {
 
 async function main(): Promise<void> {
   console.log('Making icons…');
-  const normal = iconSvg({ rounded: true, scale: 0.86 });
+  const normal = iconSvg({ rounded: true, scale: 0.78 });
   // Maskable: phone may cut it into a circle, so the bus stays inside the middle 60 %.
   const maskable = iconSvg({ rounded: false, scale: 0.62 });
-  const apple = iconSvg({ rounded: false, scale: 0.78 });
+  const apple = iconSvg({ rounded: false, scale: 0.72 });
 
   writeFileSync(join(OUT, 'icon.svg'), normal);
   await png(normal, 192, 'icon-192.png');

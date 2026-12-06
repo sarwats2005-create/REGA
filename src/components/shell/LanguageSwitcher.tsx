@@ -32,7 +32,8 @@ export function LanguageSwitcher({
     if (next === locale) return;
     startTransition(async () => {
       if (saveToProfile) await saveMyLocale(next);
-      router.replace(pathname, { locale: next });
+      // Keep ?as=… on the login page, so a driver who switches language stays on their own login.
+      router.replace(`${pathname}${window.location.search}`, { locale: next });
     });
   }
 
