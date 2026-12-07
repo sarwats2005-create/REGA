@@ -147,8 +147,8 @@ export function StudentForm({
                 error={err('parentPhone')}
                 onChange={(e) => setParentId(e.target.value)}
                 options={[
-                  { value: '', label: t('parentPick') },
-                  ...parents.map((p) => ({ value: p.id, label: p.phone ? `${p.fullName || p.phone} · ${p.phone}` : p.fullName })),
+                  { value: '', label: t('parentPickPlaceholder') },
+                  ...parents.map((p) => ({ value: p.id, label: p.phone ? `${p.fullName || p.phone} · \u2066${p.phone}\u2069` : p.fullName })),
                 ]}
               />
             ) : (

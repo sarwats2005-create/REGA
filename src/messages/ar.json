@@ -532,6 +532,7 @@
     "parentExisting": "ولي أمر موجود",
     "parentNew": "ولي أمر جديد",
     "parentPick": "ولي الأمر",
+    "parentPickPlaceholder": "اختر ولي أمر…",
     "parentPhone": "رقم هاتف ولي الأمر",
     "parentPhoneHint": "مثال: ⁦0750 123 4567⁩",
     "parentName": "اسم ولي الأمر",

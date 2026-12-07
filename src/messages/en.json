@@ -532,6 +532,7 @@
     "parentExisting": "Existing parent",
     "parentNew": "New parent",
     "parentPick": "Choose a parent",
+    "parentPickPlaceholder": "Choose a parent…",
     "parentPhone": "Parent mobile number",
     "parentPhoneHint": "Example: ⁦0750 123 4567⁩",
     "parentName": "Parent name",

@@ -10,12 +10,17 @@ import { firstIssue, ParentInput } from '@/lib/validation';
 
 // School admin: parents (log in with phone + SMS code) and which children they see.
 
+function linkError(error: { code?: string; message?: string }): ActionResult {
+  const failed = dbError(error);
+  return failed.error === 'childNeedsParent' ? fail('childNeedsParent', 'children') : failed;
+}
+
 async function setLinks(ctx: AdminContext, parentId: string, studentIds: string[], replace: boolean): Promise<ActionResult> {
   if (replace) {
     let remove = ctx.supabase.from('parent_links').delete().eq('parent_id', parentId);
     if (studentIds.length > 0) remove = remove.not('student_id', 'in', `(${studentIds.join(',')})`);
     const { error } = await remove;
-    if (error) return dbError(error);
+    if (error) return linkError(error);
   }
   if (studentIds.length > 0) {
     const { error } = await ctx.supabase
@@ -24,7 +29,7 @@ async function setLinks(ctx: AdminContext, parentId: string, studentIds: string[
         studentIds.map((student_id) => ({ parent_id: parentId, student_id, school_id: ctx.schoolId })),
         { onConflict: 'parent_id,student_id', ignoreDuplicates: true },
       );
-    if (error) return dbError(error);
+    if (error) return linkError(error);
   }
   return ok(null);
 }

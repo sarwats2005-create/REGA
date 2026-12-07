@@ -532,6 +532,7 @@
     "parentExisting": "Mevcut veli",
     "parentNew": "Yeni veli",
     "parentPick": "Veli seçin",
+    "parentPickPlaceholder": "Veli seçin…",
     "parentPhone": "Velinin cep telefonu",
     "parentPhoneHint": "Örnek: ⁦0750 123 4567⁩",
     "parentName": "Velinin adı",
