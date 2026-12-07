@@ -6,7 +6,7 @@ import { AppShell } from '@/components/shell/AppShell';
 import { InstallPrompt } from '@/components/shell/InstallPrompt';
 import { LanguageSwitcher } from '@/components/shell/LanguageSwitcher';
 import { LogoutButton } from '@/components/shell/LogoutButton';
-import { getNavLabels, roleNav } from '@/components/shell/nav';
+import { getNavLabels, roleNav, roleSideNav } from '@/components/shell/nav';
 import { PasswordCard } from '@/components/shell/PasswordCard';
 import { Card, CardHeader, IconTile } from '@/components/ui/Card';
 import { Link } from '@/i18n/navigation';
@@ -30,7 +30,9 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   const { tempPassword } = await getSession();
   const t = await getTranslations();
 
-  const nav = roleNav(profile.role, await getNavLabels());
+  const labels = await getNavLabels();
+  const nav = roleNav(profile.role, labels);
+  const side = roleSideNav(profile.role, labels);
   const isStaff = profile.role === 'owner' || profile.role === 'admin';
   const roleLabel = t(`roles.${profile.role}`);
 
@@ -39,6 +41,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
       title={t('account.title')}
       back={nav ? undefined : { href: ROLE_HOME[profile.role], label: t('common.back') }}
       nav={nav}
+      side={side ? { ...side, appName: t('app.name') } : undefined}
       navLabel={t('common.mainNav')}
     >
       <Card>

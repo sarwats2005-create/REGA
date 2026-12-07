@@ -163,7 +163,8 @@
     "buses": "Servisler",
     "busesUsed": "{count} / {limit}",
     "drivers": "Şoförler",
-    "homesMissing": "Ev işareti yok"
+    "homesMissing": "Ev işareti yok",
+    "missingHomesShort": "{count} öğrencinin ev işareti yok"
   },
   "today": {
     "title": "Bugün",
@@ -201,7 +202,14 @@
     "expected": "Yaklaşık {time}",
     "noHome": "Ev işareti yok",
     "editRoute": "Bu güzergâhı düzenle",
-    "dayOffHint": "Okul günü değil"
+    "dayOffHint": "Okul günü değil",
+    "kpiOnRoad": "{count, plural, other {Yoldaki servis}}",
+    "kpiPicked": "Bindi",
+    "kpiAbsent": "Gelmedi",
+    "kpiNotStarted": "Başlamadı",
+    "attention": "Dikkat edilecekler",
+    "noGpsItem": "{route}: yeni servis konumu yok",
+    "lateItem": "{route} başlamadı ({time})"
   },
   "driver": {
     "title": "Bugün",
@@ -480,7 +488,9 @@
     "bus": "Servis",
     "busStale": "Servis (bir dakikadan uzun süredir yeni konum yok)",
     "yourHome": "Eviniz",
-    "adminMapLabel": "Yoldaki okul servislerinin haritası"
+    "adminMapLabel": "Yoldaki okul servislerinin haritası",
+    "live": "Canlı harita",
+    "fullScreen": "Tam ekran"
   },
   "password": {
     "title": "Şifre",

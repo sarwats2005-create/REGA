@@ -25,6 +25,7 @@ export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center:
 
   useEffect(() => {
     let map: MapLibreMap | null = null;
+    let observer: ResizeObserver | null = null;
     let cancelled = false;
     // If the map has not appeared after 20 s (no internet, blocked tiles), say so.
     const timer = window.setTimeout(() => {
@@ -55,6 +56,9 @@ export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center:
           if (!cancelled) setState({ map: made, lib, failed: false });
         });
         map = made;
+        // Redraw when the box changes size (side menu, full screen, phone turned); otherwise tiles stay grey.
+        observer = new ResizeObserver(() => made.resize());
+        observer.observe(ref.current);
       })
       .catch(() => {
         if (!cancelled) setState((s) => ({ ...s, failed: true }));
@@ -63,6 +67,7 @@ export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center:
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      observer?.disconnect();
       map?.remove();
     };
     // The map is made once; later moves use flyTo / fitBounds.

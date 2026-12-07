@@ -95,3 +95,17 @@ Licences: React Bits and Animate UI are MIT + Commons Clause (use inside the app
   "All stops · End trip" (full list, End trip, backup app).
 - Navigation: blue turn banner (`bg-accent`), lime stop number in the bottom sheet, same 2 big buttons.
 - References used: Dribbble "Fleetly" (driver, 14 stops) and "Haul" (next stop + up next).
+
+## Admin screens (approved by the owner 2026-12-07: mockup v5 "Yes, build it")
+- Never emojis as icons: line icons only (animated ones from `src/components/icons/animated`, lucide when none exists:
+  bus, steering wheel, school, cap).
+- Menus live in the role layout (`RoleNavLayout`, `src/components/shell/RoleNav.tsx`) so they stay on screen between
+  pages. Computer (≥ 1024 px): side menu (`SideNav`, icon + word, current = lime). Phone: navy bottom tab bar where
+  ONLY the open tab shows its word in a lime pill; the others are 48 px icons (words stay in the page for screen
+  readers). A tapped tab slides open at once (Motion width spring; none with "reduce motion").
+- Home `/admin` = Today (old `/admin/today` forwards here): date + school, greeting; 4 small `.kpi` cards (icon tile +
+  big rolling number + word; "on the road" is the blue one with a lime tile; icons play once when seen); big live map
+  (`.map-tools`, "Live map" pill, **Full screen** button → `.map-box-full`, Close / Esc) next to "Routes today"
+  (state pills: on the road = lime, finished = green, not started = amber, no GPS = red; blue progress line);
+  "Needs attention" (amber lines); count tiles (students, parents, buses, drivers, school days); setup steps until done.
+- Maps redraw when their box changes size (ResizeObserver in `useMap`): no half-grey tiles.

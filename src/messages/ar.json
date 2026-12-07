@@ -163,7 +163,8 @@
     "buses": "الحافلات",
     "busesUsed": "{count} / {limit}",
     "drivers": "السائقون",
-    "homesMissing": "بلا علامة منزل"
+    "homesMissing": "بلا علامة منزل",
+    "missingHomesShort": "طلاب بلا علامة منزل: {count}"
   },
   "today": {
     "title": "اليوم",
@@ -201,7 +202,14 @@
     "expected": "حوالي {time}",
     "noHome": "بلا علامة منزل",
     "editRoute": "تعديل هذا الخط",
-    "dayOffHint": "ليس يوم دوام"
+    "dayOffHint": "ليس يوم دوام",
+    "kpiOnRoad": "{count, plural, one {حافلة في الطريق} other {حافلات في الطريق}}",
+    "kpiPicked": "صعدوا",
+    "kpiAbsent": "غائبون",
+    "kpiNotStarted": "لم تبدأ",
+    "attention": "يحتاج انتباهك",
+    "noGpsItem": "{route}: لا موقع جديد للحافلة",
+    "lateItem": "{route} لم تبدأ ({time})"
   },
   "driver": {
     "title": "اليوم",
@@ -480,7 +488,9 @@
     "bus": "الحافلة",
     "busStale": "الحافلة (لا يوجد موقع جديد منذ أكثر من دقيقة)",
     "yourHome": "منزلك",
-    "adminMapLabel": "خريطة حافلات المدرسة في الطريق"
+    "adminMapLabel": "خريطة حافلات المدرسة في الطريق",
+    "live": "خريطة مباشرة",
+    "fullScreen": "ملء الشاشة"
   },
   "password": {
     "title": "كلمة المرور",

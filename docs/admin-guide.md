@@ -67,20 +67,24 @@ Under **Students**, the **No home pin** filter shows who is still missing.
 
 ## 3. Watch today's trips
 
-Tap **Open today's trips** on **My school** to see the **Today** screen. It updates by itself.
+The **Today** screen is your home: it opens first and updates by itself. On a computer the menu is on the side;
+on a phone it is at the bottom (only the open tab shows its name; tap an icon to open it).
 
-- The top card shows how many buses are on the road, how many children were picked up,
-  and how many are absent.
-- The map shows every bus that is on the road now.
+- Four small cards on top: buses **on the road**, children **picked up**, children **absent**, and routes
+  **not started** yet.
+- The map shows every bus that is on the road now. Tap **Full screen** for a big map; **Close** (or Esc) goes back.
 - **Routes today** lists every route with its state:
   - **On the road**: the trip is running. You see how many stops are done.
   - **Later today**: the trip has not started yet.
-  - **Not started** (red): the start time has passed and the driver has not started.
+  - **Not started** (amber): the start time has passed and the driver has not started.
     Call the driver.
   - **Finished**: the trip is over.
   - **No GPS** (red): no new bus position for over a minute. The driver's phone may have
     no signal. Call the driver if it goes on.
 - Tap a route to see each child's stop and status, and the **Call** button for the driver.
+- **Needs attention** lists what to check now: routes that have not started, buses with no GPS, and students
+  without a home pin. Tap a line to open it.
+- Under that: one tap to Students, Parents, Buses, Drivers and School days, with their numbers.
 
 ---
 

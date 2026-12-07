@@ -1,7 +1,9 @@
 'use client';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { AnimateIcon, Expand } from '@/components/icons/animated';
 import { useTranslations } from 'next-intl';
 import type { Marker } from 'maplibre-gl';
 import type { LatLng } from '@/lib/map/cities';
@@ -20,8 +22,19 @@ export interface AdminBus extends LatLng {
  * The school admin's map: every bus of the school that is on the road now, with its route name.
  * The page reloads every 15 s; markers move in place. The view re-frames only when buses join or leave.
  */
-export function AdminLiveMap({ buses, fallbackCenter }: { buses: AdminBus[]; fallbackCenter: LatLng }) {
+export function AdminLiveMap({
+  buses,
+  fallbackCenter,
+  status,
+}: {
+  buses: AdminBus[];
+  fallbackCenter: LatLng;
+  /** Short line in the pill over the map ("Live map" / "No bus on the road"). */
+  status: string;
+}) {
   const t = useTranslations('map');
+  const tc = useTranslations('common');
+  const [full, setFull] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { map, lib, failed } = useMap(containerRef, { center: buses[0] ?? fallbackCenter, zoom: buses.length ? 13 : 12 });
   const markers = useRef(new Map<string, Marker>());
@@ -75,6 +88,16 @@ export function AdminLiveMap({ buses, fallbackCenter }: { buses: AdminBus[]; fal
     }
   }, [map, lib, buses, t]);
 
+  // Full screen: Escape closes it; the map redraws for its new size (useMap watches the box).
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
+
   useEffect(() => {
     const all = markers.current;
     return () => {
@@ -83,5 +106,30 @@ export function AdminLiveMap({ buses, fallbackCenter }: { buses: AdminBus[]; fal
     };
   }, []);
 
-  return <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('adminMapLabel')} />;
+  return (
+    <MapFrame
+      containerRef={containerRef}
+      ready={Boolean(map)}
+      failed={failed}
+      label={t('adminMapLabel')}
+      full={full}
+      className="map-tools min-w-0 h-full min-h-[20rem] lg:min-h-[27rem]"
+    >
+      <span className="pill pointer-events-none absolute start-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2] mt-2.5" data-tone={buses.length > 0 ? 'lime' : 'frost'}>
+        {buses.length > 0 ? <span aria-hidden className="size-2 rounded-full bg-current" /> : null}
+        {status}
+      </span>
+      <AnimateIcon animateOnHover animateOnTap asChild>
+        <button
+          type="button"
+          className="map-chip absolute end-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2]"
+          aria-pressed={full}
+          onClick={() => setFull((open) => !open)}
+        >
+          {full ? <X aria-hidden className="size-5" /> : <Expand aria-hidden size={20} />}
+          <span>{full ? tc('close') : t('fullScreen')}</span>
+        </button>
+      </AnimateIcon>
+    </MapFrame>
+  );
 }

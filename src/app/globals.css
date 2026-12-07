@@ -514,36 +514,154 @@
     color: var(--bg);
   }
 
-  /* ── bottom tab bar ───────────────────────────────────────────── */
+  /* ── bottom tab bar: navy, only the open tab shows its word (lime pill) ── */
+  .tab-bar {
+    background: var(--on-lime);
+    border: 1px solid color-mix(in srgb, var(--silver) 22%, transparent);
+  }
   .tab {
-    position: relative;
-    z-index: 1;
-    min-height: 3.5rem;
-    border-radius: 1.1rem;
+    min-height: 3rem;
+    min-width: 3rem;
+    border-radius: 999px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.125rem;
-    color: var(--dove);
-    font-size: 0.78rem;
+    padding-inline: 0.8125rem;
+    color: var(--silver);
+    font-size: 0.875rem;
     font-weight: 500;
-    transition: color var(--dur-fast) var(--ease-smooth);
+    transition:
+      background-color var(--dur-base) var(--ease-smooth),
+      color var(--dur-base) var(--ease-smooth);
   }
-  .tab span {
-    max-width: 100%;
+  .tab svg {
+    flex: none;
+  }
+  .tab[data-open='true'] {
+    background: var(--lime);
+    color: var(--on-lime);
+    padding-inline: 1rem 1.125rem;
+  }
+  .tab:focus-visible {
+    outline: 2px solid var(--lime);
+    outline-offset: 2px;
+  }
+  .tab-label {
+    display: block;
     overflow: hidden;
     white-space: nowrap;
-    text-overflow: ellipsis;
-    padding-inline: 0.125rem;
   }
-  .tab[aria-current='page'] {
+  .tab-word {
+    display: block;
+    /* Its own width while the pill slides open: clipped by .tab-label, no "…" mid-slide. */
+    width: max-content;
+    max-width: 8.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline-start: 0.5rem;
+  }
+
+  /* ── computer side menu ───────────────────────────────────────── */
+  .side-nav {
+    background: var(--s1);
+  }
+  .side-link {
+    min-height: 3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-inline: 0.875rem;
+    border-radius: 0.875rem;
+    color: var(--ink);
+    font-weight: 400;
+    transition: background-color var(--dur-fast) var(--ease-smooth);
+  }
+  .side-link svg {
+    flex: none;
+    color: var(--mute);
+  }
+  @media (hover: hover) {
+    .side-link:hover {
+      background: var(--s2);
+    }
+  }
+  .side-link[aria-current='page'] {
+    background: var(--lime);
+    color: var(--on-lime);
+    font-weight: 500;
+  }
+  .side-link[aria-current='page'] svg {
     color: var(--on-lime);
   }
-  /* The sliding highlight behind the current tab (Animate UI BottomNavigation). */
-  .tab-highlight {
-    background: var(--lime);
-    border-radius: 1.1rem;
+
+  /* A white pill button over a map (Full screen / Close). */
+  .map-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding-inline: 1rem 1.125rem;
+    border-radius: 999px;
+    background: var(--s1);
+    color: var(--ink);
+    border: 1px solid var(--line2);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    transition: transform var(--dur-fast) var(--ease-drawer);
+  }
+  .map-chip:active {
+    transform: scale(0.97);
+  }
+
+  /* ── small number cards (admin Today): icon tile + big number + word ── */
+  .kpi {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 4.5rem;
+    padding: 0.75rem 0.875rem;
+    background: var(--s1);
+    border: 1px solid var(--line);
+    border-radius: 1.125rem;
+  }
+  .kpi[data-tone='brand'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .kpi-label {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    color: var(--mute);
+  }
+  .kpi[data-tone='brand'] .kpi-label {
+    color: color-mix(in srgb, var(--on-accent) 85%, transparent);
+  }
+  /* "Needs attention" line: amber = check this. */
+  .attention-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 1rem;
+    background: var(--warn-soft);
+    color: var(--warn-text);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+  .progress-line {
+    height: 0.3125rem;
+    border-radius: 999px;
+    background: var(--s2);
+    overflow: hidden;
+  }
+  .progress-line > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
   }
 
   /* ── language list ────────────────────────────────────────────── */
@@ -1189,8 +1307,13 @@
   box-shadow: none;
 }
 .map-box .maplibregl-ctrl-group button {
-  inline-size: 44px;
-  block-size: 44px;
+  inline-size: 48px;
+  block-size: 48px;
+}
+/* Maps with their own buttons on top (admin live map): zoom buttons sit under them. */
+.map-tools .maplibregl-ctrl-top-right,
+.map-tools .maplibregl-ctrl-top-left {
+  top: calc(env(safe-area-inset-top, 0px) + 3.75rem);
 }
 .map-box .maplibregl-ctrl-group button + button {
   border-top-color: var(--line);

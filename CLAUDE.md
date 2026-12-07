@@ -11,7 +11,7 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 4: parent consent + live map (Realtime ON since 2026-11-30; browser-tested on the live site 2026-12-05)
 - [x] Phase 5: ETA (OpenRouteService, server only) + Web Push alerts (browser-tested on the live site 2026-12-05)
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
-  polish at 360 px in 4 languages, deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
+  polish at 360 px in 4 languages (admin home = Today since 2026-12-07; menus in `RoleNavLayout`), deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
@@ -98,7 +98,8 @@ reports/exports, hardware trackers.
   `admin_set_school_days`. `routeState(..., schoolDay)` gives `dayOff` instead of late.
 - All text in `src/messages/*.json` (all 4 files, same keys; `npm run lint` checks). No hard-coded words.
 - Only logical directions: `ms- me- ps- pe- start- end- text-start`; `npm run lint` fails on left/right.
-- Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone.
+- Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone (one exception, owner
+  2026-12-07: the phone bottom tab bar shows the word only on the open tab, the words stay for screen readers). No emojis as icons.
 - Look: design system v3 "Court" (`docs/design-system.md`, owner palette 2026-12-06): Elite Blue #0250B0 = primary
   (one `.bg-hero` + one `.btn-primary` per screen, white text), Volt Lime #D0FF41 = "touch" colour (bus marker, current
   tab, small sparks; only as a background with navy text, never lime text on white), Silver Cloud #C6D0DD = secondary

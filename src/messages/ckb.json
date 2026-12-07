@@ -163,7 +163,8 @@
     "buses": "پاسەکان",
     "busesUsed": "{count} / {limit}",
     "drivers": "شۆفێرەکان",
-    "homesMissing": "بێ نیشانەی ماڵ"
+    "homesMissing": "بێ نیشانەی ماڵ",
+    "missingHomesShort": "{count} قوتابی نیشانەی ماڵیان نییە"
   },
   "today": {
     "title": "ئەمڕۆ",
@@ -201,7 +202,14 @@
     "expected": "نزیکەی {time}",
     "noHome": "بێ نیشانەی ماڵ",
     "editRoute": "دەستکاریکردنی ئەم هێڵە",
-    "dayOffHint": "ڕۆژی قوتابخانە نییە"
+    "dayOffHint": "ڕۆژی قوتابخانە نییە",
+    "kpiOnRoad": "{count, plural, other {پاس لە ڕێگادا}}",
+    "kpiPicked": "سوار بوون",
+    "kpiAbsent": "ئامادە نین",
+    "kpiNotStarted": "دەستی پێ نەکردووە",
+    "attention": "پێویستی بە سەرنجە",
+    "noGpsItem": "{route}: شوێنی نوێی پاس نییە",
+    "lateItem": "{route} دەستی پێ نەکردووە ({time})"
   },
   "driver": {
     "title": "ئەمڕۆ",
@@ -480,7 +488,9 @@
     "bus": "پاسەکە",
     "busStale": "پاسەکە (زیاتر لە خولەکێکە شوێنی نوێی نییە)",
     "yourHome": "ماڵەکەت",
-    "adminMapLabel": "نەخشەی پاسەکانی قوتابخانە لە ڕێگادا"
+    "adminMapLabel": "نەخشەی پاسەکانی قوتابخانە لە ڕێگادا",
+    "live": "نەخشەی ڕاستەوخۆ",
+    "fullScreen": "پڕ بە شاشە"
   },
   "password": {
     "title": "وشەی نهێنی",

@@ -33,7 +33,7 @@ export default async function RouteTodayPage({ params }: { params: Params }) {
   const { routeId } = await params;
   if (!z.guid().safeParse(routeId).success) notFound();
   const t = await getTranslations();
-  const back = { href: '/admin/today', label: t('common.back') };
+  const back = { href: '/admin', label: t('common.back') };
 
   const supabase = await createServerSupabase();
   const [{ data: rows, error }, { data: stops, error: stopsError }, { data: school }] = await Promise.all([
