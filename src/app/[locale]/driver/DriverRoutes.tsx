@@ -209,7 +209,12 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
                     <Route className="size-5" />
                   </IconTile>
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-semibold">{route.name}</h3>
+                    {/* Under the "Other trips today" heading: h3; with no hero (all trips done) there is none: h2. */}
+                    {heroId ? (
+                      <h3 className="truncate font-semibold">{route.name}</h3>
+                    ) : (
+                      <h2 className="truncate font-semibold">{route.name}</h2>
+                    )}
                     <p className="truncate text-sm text-muted">{facts}</p>
                   </div>
                 </div>

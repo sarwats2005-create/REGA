@@ -1,3 +1,4 @@
+import type { TripEventType } from '@/types/database';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ChevronRight, Clock, Map as MapIcon, Navigation, UserRound, Users } from 'lucide-react';
@@ -41,7 +42,7 @@ interface Focus {
   day: ChildDay;
   /** Minutes until the bus reaches the home (only while it is still coming). */
   minutes: number | null;
-  lastEvent: string | null;
+  lastEvent: TripEventType | null;
 }
 
 /**
@@ -71,11 +72,14 @@ export default async function ParentHome({ params }: { params: Promise<{ locale:
   if (pick) {
     focus = { id: pick.id, name: pick.name, day: pick.day, minutes: null, lastEvent: pick.day.route?.lastEvent ?? null };
     if (pick.day.running) {
-      const { data: live } = await supabase.rpc('parent_child_live', { p_student_id: pick.id });
-      const state = liveFromRow(live?.[0]);
-      focus.lastEvent = state.lastEvent;
-      if (state.eta && busVisible(state) && state.lastEvent === null) {
-        focus.minutes = minutesUntil(state.eta.at);
+      const { data: live, error: liveError } = await supabase.rpc('parent_child_live', { p_student_id: pick.id });
+      // If the live call fails, keep the event from parent_children (the next refresh tries again).
+      if (!liveError) {
+        const state = liveFromRow(live?.[0]);
+        focus.lastEvent = state.lastEvent;
+        if (state.eta && busVisible(state) && state.lastEvent === null) {
+          focus.minutes = minutesUntil(state.eta.at);
+        }
       }
     }
   }
@@ -180,7 +184,7 @@ async function FocusHero({ focus }: { focus: Focus }) {
           </div>
         ) : (
           <h2 className="disp text-[2.4rem] rtl:text-[1.9rem] rtl:leading-[1.4]">
-            {focus.lastEvent === 'picked_up' ? t('live.onBoard') : focus.lastEvent ? t(`status.${day.status}`) : focus.minutes === 0 ? t('eta.arrivingNow') : t('live.onTheWay')}
+            {focus.lastEvent === 'picked_up' ? t('live.onBoard') : focus.lastEvent ? t(`status.${focus.lastEvent}`) : focus.minutes === 0 ? t('eta.arrivingNow') : t('live.onTheWay')}
           </h2>
         )
       ) : day.next ? (

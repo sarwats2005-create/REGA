@@ -24,7 +24,7 @@ export function SideNav({ items, bottom, label, appName }: { items: NavItem[]; b
     );
   };
   return (
-    <aside className="side-nav fixed inset-y-0 start-0 z-30 hidden w-64 flex-col gap-6 border-e border-line px-4 pb-6 pt-6 lg:flex">
+    <aside className="side-nav fixed inset-y-0 start-0 z-30 hidden w-64 flex-col gap-6 overflow-y-auto border-e border-line px-4 pb-6 pt-6 lg:flex">
       <div className="flex items-center gap-3 px-2">
         <span aria-hidden className="icon-tile" data-tone="brand">
           <Bus className="size-5" />

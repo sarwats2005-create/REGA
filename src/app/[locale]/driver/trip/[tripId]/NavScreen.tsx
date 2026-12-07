@@ -213,7 +213,7 @@ export function NavScreen({
           </div>
         </div>
         {p?.then && !arrived ? (
-          <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--ink)_22%,var(--accent))] px-4 py-2 text-xs text-[color-mix(in_srgb,var(--on-accent)_85%,transparent)]">
+          <div className="flex items-center gap-2 border-t border-[color-mix(in_srgb,var(--on-accent)_22%,transparent)] px-4 py-2 text-xs text-[color-mix(in_srgb,var(--on-accent)_85%,transparent)]">
             {t('then')} <TurnIcon type={p.then.type} className="size-4" /> {turnText(p.then.type, p.then.exit)}
           </div>
         ) : null}

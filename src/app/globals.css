@@ -555,7 +555,8 @@
     display: block;
     /* Its own width while the pill slides open: clipped by .tab-label, no "…" mid-slide. */
     width: max-content;
-    max-width: 8.5rem;
+    /* Room left on a 360 px phone once the closed tabs (--tabs on the bar) are placed: a long word ends in "…". */
+    max-width: min(8.5rem, calc(100vw - 6.375rem - (var(--tabs, 5) - 1) * 3.125rem));
     overflow: hidden;
     text-overflow: ellipsis;
     padding-inline-start: 0.5rem;
@@ -1111,6 +1112,9 @@
   }
   .bg-hero .trip-step[data-state='done'] > i {
     background: var(--on-accent);
+  }
+  .bg-hero .trip-step[data-state='now'] > i {
+    background: var(--lime);
   }
   .bg-hero .trip-step > span,
   .bg-hero .trip-step[data-state] > span {
