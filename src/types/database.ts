@@ -583,6 +583,30 @@ export type Database = {
       };
       location_link_save: { Args: { p_token: string; p_lat: number; p_lng: number }; Returns: boolean };
       server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
+      admin_create_student: {
+        Args: {
+          p_full_name: string;
+          p_grade: string;
+          p_address_note: string;
+          p_lat: number | null;
+          p_lng: number | null;
+          p_parent_ids: string[];
+        };
+        Returns: string;
+      };
+      server_upsert_student: {
+        Args: {
+          p_id: string;
+          p_school_id: string;
+          p_full_name: string;
+          p_grade: string;
+          p_address_note: string;
+          p_lat: number | null;
+          p_lng: number | null;
+          p_parent_ids: string[];
+        };
+        Returns: string;
+      };
     };
     Enums: {
       user_role: UserRole;

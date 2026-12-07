@@ -55,7 +55,6 @@ const WAYPOINTS: LngLat[] = [
 ];
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-const wkt = ([lng, lat]: LngLat) => `SRID=4326;POINT(${lng} ${lat})`;
 
 function meters(a: LngLat, b: LngLat): number {
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -125,22 +124,42 @@ async function clean(): Promise<void> {
 async function setup(line: LngLat[], cumulative: number[]): Promise<number[]> {
   const driverId = await profileId('driver', process.env.SEED_DRIVER_PHONE ?? '+9647500000010');
   const parentId = await profileId('parent', need('TEST_PARENT_A_PHONE'));
+  // Every child needs a parent (migration 0014): the other demo children belong to Test Parent B.
+  const otherParentId = await profileId('parent', need('TEST_PARENT_B_PHONE'));
   await clean();
 
   const total = cumulative[cumulative.length - 1] ?? 0;
   const stopDistances = NAMES.map((_, i) => (total * (i + 1)) / (NAMES.length + 1));
-  const students = NAMES.map((name, i) => ({
-    id: studentId(i),
-    school_id: IDS.schoolA,
-    full_name: name,
-    grade: String((i % 6) + 1),
-    home: wkt(pointAt(line, cumulative, stopDistances[i] ?? 0).point),
-    address_note: NOTES[i % NOTES.length] ?? '',
-  }));
+  const students = NAMES.map((name, i) => {
+    const [lng, lat] = pointAt(line, cumulative, stopDistances[i] ?? 0).point;
+    return {
+      id: studentId(i),
+      name,
+      grade: String((i % 6) + 1),
+      lat,
+      lng,
+      note: NOTES[i % NOTES.length] ?? '',
+      parent: PARENT_A_STOPS.includes(i + 1) ? parentId : otherParentId,
+    };
+  });
   const startTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
 
+  // Each child is saved together with its parent (one database transaction per child).
+  for (const s of students) {
+    const { error } = await service.rpc('server_upsert_student', {
+      p_id: s.id,
+      p_school_id: IDS.schoolA,
+      p_full_name: s.name,
+      p_grade: s.grade,
+      p_address_note: s.note,
+      p_lat: s.lat,
+      p_lng: s.lng,
+      p_parent_ids: [s.parent],
+    });
+    if (error) throw new Error(`Setup failed (${s.name}): ${error.message}`);
+  }
+
   const steps = [
-    await service.from('students').insert(students),
     await service.from('routes').insert({
       id: ROUTE_ID,
       school_id: IDS.schoolA,
@@ -153,9 +172,6 @@ async function setup(line: LngLat[], cumulative: number[]): Promise<number[]> {
     await service
       .from('route_stops')
       .insert(students.map((s, i) => ({ route_id: ROUTE_ID, student_id: s.id, school_id: IDS.schoolA, stop_order: i + 1 }))),
-    await service
-      .from('parent_links')
-      .insert(PARENT_A_STOPS.map((stop) => ({ parent_id: parentId, student_id: studentId(stop - 1), school_id: IDS.schoolA }))),
   ];
   const failed = steps.find((s) => s.error);
   if (failed?.error) throw new Error(`Setup failed: ${failed.error.message}`);

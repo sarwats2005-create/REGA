@@ -29,9 +29,13 @@ export const STUDENTS = [
   { id: IDS.studentB1, school: IDS.schoolB, name: 'Test Student B1', grade: '1', home: [45.437, 35.5613], note: 'School B test home' },
 ] as const;
 
-/** Parent A → students 1 and 2.  Parent B → students 3 and 4. */
+/** Parent A → students 1 and 2.  Parent B → students 3 and 4.  Parent B1 (School B) → student B1. */
 export const PARENT_A_CHILDREN = [IDS.student1, IDS.student2] as const;
 export const PARENT_B_CHILDREN = [IDS.student3, IDS.student4] as const;
+export const PARENT_B1_CHILDREN = [IDS.studentB1] as const;
+
+/** School B's fake parent (every student needs a parent, migration 0014). No SMS login is needed for it. */
+export const PARENT_B1_PHONE = '+9647500000021';
 
 export function toWkt([lng, lat]: readonly [number, number]): string {
   return `SRID=4326;POINT(${lng} ${lat})`;

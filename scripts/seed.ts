@@ -2,13 +2,14 @@
 //
 //   1 owner · 2 schools (A in Erbil, B in Sulaymaniyah) · 1 admin per school
 //   School A: 1 driver, 2 parents, 4 students with homes, 1 bus, 1 morning route
-//   School B: 1 student, 1 bus (only to prove School A and B cannot see each other)
+//   School B: 1 parent, 1 student, 1 bus (only to prove School A and B cannot see each other)
+//   Every student is saved together with its parent(s) (migration 0014: a student needs a parent).
 import { createClient, type User } from '@supabase/supabase-js';
 import { deriveDriverPassword, driverEmail } from '../src/lib/auth/driver-credentials';
 import type { Database, TablesInsert } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
 import { assertFakeDataOnly } from './lib/guard';
-import { EMAILS, IDS, PARENT_A_CHILDREN, PARENT_B_CHILDREN, STUDENTS, toWkt } from './lib/test-data';
+import { EMAILS, IDS, PARENT_A_CHILDREN, PARENT_B1_CHILDREN, PARENT_B1_PHONE, PARENT_B_CHILDREN, STUDENTS } from './lib/test-data';
 
 loadEnv();
 
@@ -85,6 +86,7 @@ async function main(): Promise<void> {
   });
   const parentAId = await ensureUser({ phone: PARENT_A_PHONE });
   const parentBId = await ensureUser({ phone: PARENT_B_PHONE });
+  const parentB1Id = await ensureUser({ phone: PARENT_B1_PHONE });
 
   {
     const { error } = await admin.from('profiles').upsert([
@@ -94,34 +96,31 @@ async function main(): Promise<void> {
       { id: driverId, school_id: IDS.schoolA, full_name: 'Test Driver 1', phone: DRIVER_PHONE, role: 'driver', locale: 'ckb' },
       { id: parentAId, school_id: IDS.schoolA, full_name: 'Test Parent A', phone: PARENT_A_PHONE, role: 'parent', locale: 'ckb' },
       { id: parentBId, school_id: IDS.schoolA, full_name: 'Test Parent B', phone: PARENT_B_PHONE, role: 'parent', locale: 'ckb' },
+      { id: parentB1Id, school_id: IDS.schoolB, full_name: 'Test Parent B1', phone: PARENT_B1_PHONE, role: 'parent', locale: 'ckb' },
     ]);
     if (error) fail('profiles', error);
   }
 
-  // ── students with homes ──
+  // ── students with homes, each saved together with its parent (one database transaction) ──
   {
-    const { error } = await admin.from('students').upsert(
-      STUDENTS.map((s) => ({
-        id: s.id,
-        school_id: s.school,
-        full_name: s.name,
-        grade: s.grade,
-        home: toWkt(s.home),
-        address_note: s.note,
-        active: true,
-      })),
-    );
-    if (error) fail('students', error);
-  }
-
-  // ── parents ↔ children ──
-  {
-    const rows = [
-      ...PARENT_A_CHILDREN.map((student_id) => ({ parent_id: parentAId, student_id, school_id: IDS.schoolA })),
-      ...PARENT_B_CHILDREN.map((student_id) => ({ parent_id: parentBId, student_id, school_id: IDS.schoolA })),
+    const parentsOf = (studentId: string): string[] => [
+      ...((PARENT_A_CHILDREN as readonly string[]).includes(studentId) ? [parentAId] : []),
+      ...((PARENT_B_CHILDREN as readonly string[]).includes(studentId) ? [parentBId] : []),
+      ...((PARENT_B1_CHILDREN as readonly string[]).includes(studentId) ? [parentB1Id] : []),
     ];
-    const { error } = await admin.from('parent_links').upsert(rows);
-    if (error) fail('parent_links', error);
+    for (const s of STUDENTS) {
+      const { error } = await admin.rpc('server_upsert_student', {
+        p_id: s.id,
+        p_school_id: s.school,
+        p_full_name: s.name,
+        p_grade: s.grade,
+        p_address_note: s.note,
+        p_lat: s.home[1],
+        p_lng: s.home[0],
+        p_parent_ids: parentsOf(s.id),
+      });
+      if (error) fail(`student ${s.name}`, error);
+    }
   }
 
   // ── buses (insert only if missing: the bus-limit check runs on every insert) ──

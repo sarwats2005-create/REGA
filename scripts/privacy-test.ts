@@ -8,7 +8,7 @@ import { deriveDriverPassword, driverEmail } from '../src/lib/auth/driver-creden
 import type { Database } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
 import { assertFakeDataOnly } from './lib/guard';
-import { EMAILS, IDS, PARENT_A_CHILDREN, todayBaghdad } from './lib/test-data';
+import { EMAILS, IDS, PARENT_A_CHILDREN, PARENT_B1_PHONE, todayBaghdad } from './lib/test-data';
 
 loadEnv();
 
@@ -406,14 +406,22 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     check('Admin A can save their own route’s stop order', !okError && data === 4, okError?.message);
   }
 
+  await parentFirstChecks({ adminA, adminB, parentA, driver, anon });
+
   section('One-time location link (Phase 2)');
-  // A throw-away test student (fake) so real test homes are not touched.
-  const { data: temp, error: tempError } = await service
-    .from('students')
-    .insert({ school_id: IDS.schoolA, full_name: 'Test Student Link', grade: '1' })
-    .select('id')
-    .single();
-  if (tempError || !temp) throw new Error(`Could not make the link test student: ${tempError?.message}`);
+  // A throw-away test student (fake) so real test homes are not touched. It belongs to Test Parent B
+  // (every student needs a parent), so Parent A's own children stay the same.
+  const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
+  const { data: tempId, error: tempError } = await adminA.rpc('admin_create_student', {
+    p_full_name: 'Test Student Link',
+    p_grade: '1',
+    p_address_note: '',
+    p_lat: null,
+    p_lng: null,
+    p_parent_ids: [parentBId],
+  });
+  if (tempError || !tempId) throw new Error(`Could not make the link test student: ${tempError?.message}`);
+  const temp = { id: tempId };
   try {
     {
       const { error } = await adminB.from('location_tokens').insert({
@@ -483,6 +491,114 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     }
   } finally {
     await service.from('students').delete().eq('id', temp.id);
+  }
+}
+
+async function parentIdByPhone(phone: string): Promise<string> {
+  const { data, error } = await service.from('profiles').select('id').eq('role', 'parent').eq('phone', phone).single();
+  if (error || !data) throw new Error(`No parent with phone ${phone}. Did you run npm run seed?`);
+  return data.id;
+}
+
+// ════════════════ Migration 0014: a student needs a parent ════════════════
+
+async function parentFirstChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  const { adminA, adminB, parentA, driver, anon } = who;
+  section('A student needs a parent (migration 0014)');
+  const parentAId = await parentIdByPhone(need('TEST_PARENT_A_PHONE'));
+  const schoolBParentId = await parentIdByPhone(PARENT_B1_PHONE);
+  const countByName = async (name: string) =>
+    (await service.from('students').select('*', { count: 'exact', head: true }).eq('full_name', name)).count ?? -1;
+  const args = (name: string, parents: string[]) => ({
+    p_full_name: name,
+    p_grade: '1',
+    p_address_note: 'Test home',
+    p_lat: 36.2,
+    p_lng: 44.0,
+    p_parent_ids: parents,
+  });
+
+  {
+    const name = 'Test Student No Parent';
+    const { error } = await adminA.from('students').insert({ school_id: IDS.schoolA, full_name: name });
+    check(
+      'Admin A cannot add a student without a parent (plain insert)',
+      Boolean(error?.message.includes('student_needs_parent')) && (await countByName(name)) === 0,
+      error?.message ?? 'the insert worked',
+    );
+  }
+  {
+    const name = 'Test Student Wrong School Parent';
+    const { error } = await adminA.rpc('admin_create_student', args(name, [schoolBParentId]));
+    check('Admin A cannot link a School B parent to a new student', Boolean(error) && (await countByName(name)) === 0, error?.message);
+  }
+  {
+    const name = 'Test Student Other School';
+    const { error } = await adminB.rpc('admin_create_student', args(name, [parentAId]));
+    check('Admin B cannot add a student with a School A parent', Boolean(error) && (await countByName(name)) === 0, error?.message);
+  }
+  {
+    const { error } = await adminA.rpc('admin_create_student', args('Test Student Empty Parents', []));
+    check('Admin A cannot add a student with an empty parent list', Boolean(error?.message.includes('student_needs_parent')), error?.message);
+    const { error: home } = await adminA.rpc('admin_create_student', { ...args('Test Student Bad Home', [parentAId]), p_lat: 91 });
+    check('A home outside the world is refused', Boolean(home?.message.includes('home_invalid')), home?.message);
+  }
+  for (const [name, client] of [
+    ['Parent A', parentA],
+    ['Driver', driver],
+    ['Logged-out visitor', anon],
+  ] as const) {
+    const child = `Test Student By ${name}`;
+    const { error } = await client.rpc('admin_create_student', args(child, [parentAId]));
+    check(`${name} cannot add students (admin_create_student)`, Boolean(error) && (await countByName(child)) === 0, error?.message);
+  }
+  {
+    const { error } = await adminA.rpc('server_upsert_student', {
+      p_id: '00000000-0000-4000-d000-0000000000ff',
+      p_school_id: IDS.schoolA,
+      p_full_name: 'Test Student Server Only',
+      p_grade: '1',
+      p_address_note: '',
+      p_lat: null,
+      p_lng: null,
+      p_parent_ids: [parentAId],
+    });
+    check('School admins cannot call the server-only student function', Boolean(error) && (await countByName('Test Student Server Only')) === 0);
+  }
+
+  const { data: newId, error: createError } = await adminA.rpc('admin_create_student', args('Test Student Parent First', [parentAId]));
+  check('Admin A can add a student together with their parent', !createError && Boolean(newId), createError?.message);
+  if (!newId) return;
+  try {
+    {
+      const { data: links } = await service.from('parent_links').select('parent_id, school_id').eq('student_id', newId);
+      const { data: row } = await service.from('students').select('school_id, home_set_by').eq('id', newId).single();
+      check(
+        '…in School A, with exactly one parent link to Parent A and the home marked “set by admin”',
+        (links ?? []).length === 1 &&
+          links?.[0]?.parent_id === parentAId &&
+          links?.[0]?.school_id === IDS.schoolA &&
+          row?.school_id === IDS.schoolA &&
+          row?.home_set_by === 'admin',
+        JSON.stringify({ links, row }),
+      );
+    }
+    {
+      const { error } = await adminA.from('parent_links').delete().eq('student_id', newId);
+      const { count } = await service.from('parent_links').select('*', { count: 'exact', head: true }).eq('student_id', newId);
+      check(
+        'Removing the only parent of a student is refused',
+        Boolean(error?.message.includes('student_needs_parent')) && count === 1,
+        error?.message ?? `links now ${count}`,
+      );
+    }
+    {
+      const { error } = await adminA.from('students').delete().eq('id', newId);
+      const { count } = await service.from('students').select('*', { count: 'exact', head: true }).eq('id', newId);
+      check('Deleting the student itself is allowed (its parent link goes with it)', !error && count === 0, error?.message ?? `still ${count}`);
+    }
+  } finally {
+    await service.from('students').delete().eq('id', newId);
   }
 }
 
