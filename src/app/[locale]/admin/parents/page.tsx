@@ -38,15 +38,27 @@ export default async function ParentsPage({ params }: { params: Promise<{ locale
   }
 
   return (
-    <RoleShell role="admin" title={t('parents.title')}>
-      <ButtonLink href="/admin/parents/new" size="lg" block icon={<Plus aria-hidden className="size-5" />}>
-        {t('parents.add')}
-      </ButtonLink>
+    <RoleShell
+      role="admin"
+      title={t('parents.title')}
+      wide
+      end={error ? null : <span className="count-badge num">{(parents ?? []).filter((p) => p.active).length}</span>}
+    >
       {error ? (
         <LoadError retryHref="/admin/parents" />
       ) : (parents ?? []).length === 0 ? (
         <Card>
-          <EmptyState icon={<Users className="size-7" />} tone="purple" title={t('parents.emptyTitle')} body={t('parents.emptyBody')} />
+          <EmptyState
+            icon={<Users className="size-7" />}
+            tone="purple"
+            title={t('parents.emptyTitle')}
+            body={t('parents.emptyBody')}
+            action={
+              <ButtonLink href="/admin/parents/new" size="lg" icon={<Plus aria-hidden className="size-5" />}>
+                {t('parents.add')}
+              </ButtonLink>
+            }
+          />
         </Card>
       ) : (
         <ParentList

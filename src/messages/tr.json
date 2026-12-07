@@ -32,7 +32,8 @@
     "off": "Kapalı",
     "turnOn": "Aç",
     "turnOff": "Kapat",
-    "done": "Tamam"
+    "done": "Tamam",
+    "add": "Ekle"
   },
   "roles": {
     "owner": "Platform sahibi",
@@ -512,9 +513,6 @@
     "add": "Öğrenci ekle",
     "emptyTitle": "Henüz öğrenci yok",
     "emptyBody": "İlk öğrencinizi ekleyin, sonra evini haritada işaretleyin.",
-    "filterAll": "Tümü ({count})",
-    "filterNoHome": "Ev işareti yok ({count})",
-    "filterOff": "Kapalı ({count})",
     "filterLabel": "Göster",
     "gradeShort": "Sınıf {grade}",
     "parentsCount": "{count} veli",
@@ -557,7 +555,17 @@
     "linkHint": "Bir bağlantı gönderin. Veli onu evde açıp “Konumumu kullan” düğmesine dokunur. Bağlantı bir kez ve 7 gün boyunca çalışır.",
     "linkMessage": "Merhaba, çocuğunuzun okulundan yazıyoruz. Okul servisinin evinizi bulabilmesi için lütfen bu bağlantıyı evde açıp “Konumumu kullan” düğmesine dokunun:\n{url}",
     "linkExpires": "Bağlantı {date} tarihine kadar çalışır.",
-    "linkMake": "Konum bağlantısı oluştur"
+    "linkMake": "Konum bağlantısı oluştur",
+    "searchPlaceholder": "Ad veya sınıf",
+    "chipAll": "Tümü",
+    "chipNoParent": "Velisi yok",
+    "homeSet": "Ev işareti var",
+    "colName": "Ad",
+    "colClass": "Sınıf",
+    "colParents": "Veliler",
+    "colHome": "Ev işareti",
+    "colRoute": "Güzergâh",
+    "noRoute": "Güzergâh yok"
   },
   "parents": {
     "title": "Veliler",
@@ -581,7 +589,9 @@
     "turnOffTitle": "Bu veli kapatılsın mı?",
     "turnOffBody": "Siz tekrar açana kadar giriş yapamaz.",
     "turnOnTitle": "Bu veli açılsın mı?",
-    "turnOnBody": "Tekrar giriş yapıp çocuklarını görebilir."
+    "turnOnBody": "Tekrar giriş yapıp çocuklarını görebilir.",
+    "colPhone": "Telefon",
+    "colChildren": "Çocuklar"
   },
   "buses": {
     "title": "Servisler",
@@ -598,7 +608,10 @@
     "seats": "Koltuk",
     "deleteConfirm": "{plate} plakalı servis silinsin mi? Onu kullanan güzergâhlar servissiz kalır.",
     "deleteYes": "Evet, sil",
-    "delete": "Servisi sil"
+    "delete": "Servisi sil",
+    "planLabel": "Planınızdaki servisler",
+    "planOf": "/ {limit}",
+    "noDriver": "Şoför yok"
   },
   "drivers": {
     "title": "Şoförler",
@@ -630,7 +643,8 @@
     "turnOffTitle": "Bu şoför kapatılsın mı?",
     "turnOffBody": "Siz tekrar açana kadar giriş yapamaz. Güzergâhları için başka bir şoför seçin.",
     "turnOnTitle": "Bu şoför açılsın mı?",
-    "turnOnBody": "PIN numarasıyla tekrar giriş yapabilir."
+    "turnOnBody": "PIN numarasıyla tekrar giriş yapabilir.",
+    "call": "{name} kişisini ara"
   },
   "routes": {
     "title": "Güzergâhlar",

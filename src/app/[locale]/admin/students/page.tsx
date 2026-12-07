@@ -24,23 +24,38 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
   const t = await getTranslations();
 
   const supabase = await createServerSupabase();
-  const [{ data: students, error }, { data: links }] = await Promise.all([
+  const [{ data: students, error }, { data: links }, { data: stops }, { data: routes }] = await Promise.all([
     supabase.from('students_admin').select('id, full_name, grade, active, home_lat').order('full_name'),
     supabase.from('parent_links').select('student_id'),
+    supabase.from('route_stops').select('student_id, route_id'),
+    supabase.from('routes').select('id, name').eq('active', true),
   ]);
   const parentCount = new Map<string, number>();
   for (const link of links ?? []) parentCount.set(link.student_id, (parentCount.get(link.student_id) ?? 0) + 1);
+  const routeName = new Map((routes ?? []).map((r) => [r.id, r.name]));
+  const studentRoutes = new Map<string, string[]>();
+  for (const stop of stops ?? []) {
+    const name = routeName.get(stop.route_id);
+    if (name) studentRoutes.set(stop.student_id, [...(studentRoutes.get(stop.student_id) ?? []), name]);
+  }
+  const total = (students ?? []).filter((s) => s.active).length;
 
   return (
-    <RoleShell role="admin" title={t('students.title')}>
-      <ButtonLink href="/admin/students/new" size="lg" block icon={<Plus aria-hidden className="size-5" />}>
-        {t('students.add')}
-      </ButtonLink>
+    <RoleShell role="admin" title={t('students.title')} wide end={error ? null : <span className="count-badge num">{total}</span>}>
       {error ? (
         <LoadError retryHref="/admin/students" />
       ) : (students ?? []).length === 0 ? (
         <Card>
-          <EmptyState icon={<GraduationCap className="size-7" />} title={t('students.emptyTitle')} body={t('students.emptyBody')} />
+          <EmptyState
+            icon={<GraduationCap className="size-7" />}
+            title={t('students.emptyTitle')}
+            body={t('students.emptyBody')}
+            action={
+              <ButtonLink href="/admin/students/new" size="lg" icon={<Plus aria-hidden className="size-5" />}>
+                {t('students.add')}
+              </ButtonLink>
+            }
+          />
         </Card>
       ) : (
         <StudentList
@@ -51,6 +66,7 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
             active: s.active,
             hasHome: s.home_lat !== null,
             parents: parentCount.get(s.id) ?? 0,
+            routes: studentRoutes.get(s.id) ?? [],
           }))}
         />
       )}

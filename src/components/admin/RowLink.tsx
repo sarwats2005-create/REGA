@@ -12,6 +12,7 @@ export function RowLink({
   subtitle,
   end,
   muted = false,
+  arrow = true,
 }: {
   href: string;
   lead: ReactNode;
@@ -19,6 +20,8 @@ export function RowLink({
   subtitle?: ReactNode;
   end?: ReactNode;
   muted?: boolean;
+  /** Off when a button (like Call) sits right after the row. */
+  arrow?: boolean;
 }) {
   return (
     <AnimateIcon animateOnHover animateOnTap asChild>
@@ -29,7 +32,7 @@ export function RowLink({
           {subtitle ? <span className="block truncate text-sm text-muted">{subtitle}</span> : null}
         </span>
         {end ? <span className="flex flex-none items-center gap-1">{end}</span> : null}
-        <ArrowRight01 aria-hidden size={20} className="flex-none text-dove rtl:rotate-180" />
+        {arrow ? <ArrowRight01 aria-hidden size={20} className="flex-none text-dove rtl:rotate-180" /> : null}
       </Link>
     </AnimateIcon>
   );

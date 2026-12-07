@@ -32,7 +32,8 @@
     "off": "Off",
     "turnOn": "Turn on",
     "turnOff": "Turn off",
-    "done": "Done"
+    "done": "Done",
+    "add": "Add"
   },
   "roles": {
     "owner": "Platform owner",
@@ -512,9 +513,6 @@
     "add": "Add a student",
     "emptyTitle": "No students yet",
     "emptyBody": "Add your first student, then pin their home on the map.",
-    "filterAll": "All ({count})",
-    "filterNoHome": "No home pin ({count})",
-    "filterOff": "Turned off ({count})",
     "filterLabel": "Show",
     "gradeShort": "Grade {grade}",
     "parentsCount": "{count, plural, =0 {No parent} one {# parent} other {# parents}}",
@@ -557,7 +555,17 @@
     "linkHint": "Send a link. The parent opens it at home and taps “Use my location”. The link works once, for 7 days.",
     "linkMessage": "Hello, this is your child’s school. Please open this link at home and tap “Use my location”, so the school bus can find your home:\n{url}",
     "linkExpires": "The link works until {date}.",
-    "linkMake": "Make a location link"
+    "linkMake": "Make a location link",
+    "searchPlaceholder": "Name or class",
+    "chipAll": "All",
+    "chipNoParent": "No parent",
+    "homeSet": "Home pin",
+    "colName": "Name",
+    "colClass": "Class",
+    "colParents": "Parents",
+    "colHome": "Home pin",
+    "colRoute": "Route",
+    "noRoute": "No route"
   },
   "parents": {
     "title": "Parents",
@@ -581,7 +589,9 @@
     "turnOffTitle": "Turn off this parent?",
     "turnOffBody": "They cannot log in until you turn them on again.",
     "turnOnTitle": "Turn on this parent?",
-    "turnOnBody": "They can log in again and see their children."
+    "turnOnBody": "They can log in again and see their children.",
+    "colPhone": "Mobile",
+    "colChildren": "Children"
   },
   "buses": {
     "title": "Buses",
@@ -598,7 +608,10 @@
     "seats": "Seats",
     "deleteConfirm": "Delete bus {plate}? Routes that use it will have no bus.",
     "deleteYes": "Yes, delete",
-    "delete": "Delete bus"
+    "delete": "Delete bus",
+    "planLabel": "Buses on your plan",
+    "planOf": "of {limit}",
+    "noDriver": "No driver"
   },
   "drivers": {
     "title": "Drivers",
@@ -630,7 +643,8 @@
     "turnOffTitle": "Turn off this driver?",
     "turnOffBody": "They cannot log in until you turn them on again. Choose another driver for their routes.",
     "turnOnTitle": "Turn on this driver?",
-    "turnOnBody": "They can log in again with their PIN."
+    "turnOnBody": "They can log in again with their PIN.",
+    "call": "Call {name}"
   },
   "routes": {
     "title": "Routes",

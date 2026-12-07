@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Bus, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { Bus, Trash2 } from 'lucide-react';
+import { AnimateIcon, ArrowRight01, PlusSign } from '@/components/icons/animated';
 import { Button } from '@/components/ui/Button';
-import { Card, IconTile } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { Sheet } from '@/components/ui/Sheet';
@@ -19,6 +20,7 @@ export interface BusRow {
   plate: string;
   seats: number;
   routes: number;
+  drivers: string[];
 }
 
 /** Buses: list, add, change, delete. The school's plan sets how many buses it may have. */
@@ -57,7 +59,11 @@ export function BusManager({ buses, limit }: { buses: BusRow[]; limit: number })
     setBusy(true);
     setProblem(null);
     try {
-      const result = await saveBus({ id: editing?.id ?? null, plate, seats: seatCount });
+      const result = await saveBus({
+        id: editing?.id ?? null,
+        plate,
+        seats: seatCount,
+      });
       if (!result.ok) {
         setProblem(result);
         return;
@@ -89,36 +95,61 @@ export function BusManager({ buses, limit }: { buses: BusRow[]; limit: number })
 
   return (
     <>
-      <Notice tone={full ? 'warn' : 'info'}>
-        {t('planUsage', { count: buses.length, limit })}
-        {full ? ` ${t('planFull')}` : ''}
-      </Notice>
-      <Button size="lg" block disabled={full} onClick={() => start(null)} icon={<Plus aria-hidden className="size-5" />}>
-        {t('add')}
-      </Button>
+      <section className="surface flex flex-col gap-3 p-4" aria-label={t('planLabel')}>
+        <div className="flex items-center gap-3">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm text-muted">{t('planLabel')}</span>
+            <span className="flex items-baseline gap-1.5">
+              <span className="disp num text-3xl">{buses.length}</span>
+              <span className="text-muted">{t('planOf', { limit })}</span>
+            </span>
+          </span>
+          <Button disabled={full} onClick={() => start(null)} icon={<PlusSign aria-hidden size={20} />} className="flex-none px-4">
+            <span className="lg:hidden">{tc('add')}</span>
+            <span className="hidden lg:inline">{t('add')}</span>
+          </Button>
+        </div>
+        <span className="progress-line" aria-hidden>
+          <span
+            style={{
+              inlineSize: `${limit > 0 ? Math.min(100, (buses.length / limit) * 100) : 0}%`,
+            }}
+          />
+        </span>
+        {full ? <p className="text-sm text-warn">{t('planFull')}</p> : null}
+      </section>
 
       {buses.length === 0 ? (
         <Card>
           <EmptyState icon={<Bus className="size-7" />} tone="orange" title={t('emptyTitle')} body={t('emptyBody')} />
         </Card>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="list-card">
           {buses.map((bus) => (
             <li key={bus.id}>
-              <button type="button" onClick={() => start(bus)} className="surface surface-tap flex min-h-16 w-full items-center gap-3 p-3 text-start">
-                <IconTile tone="orange">
-                  <Bus className="size-5" />
-                </IconTile>
-                <span className="min-w-0 flex-1">
-                  <span className="num block truncate font-semibold" dir="ltr">
+              <AnimateIcon animateOnHover animateOnTap asChild>
+                <button type="button" onClick={() => start(bus)} className="list-row w-full text-start" aria-label={`${t('edit')} ${bus.plate}`}>
+                  <span className="plate num flex-none" dir="ltr">
                     {bus.plate}
                   </span>
-                  <span className="block truncate text-sm text-muted">
-                    {t('seatsShort', { count: bus.seats })} · {t('routesShort', { count: bus.routes })}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">
+                      {bus.drivers.length ? (
+                        <>
+                          <bdi>{bus.drivers[0]}</bdi>
+                          {bus.drivers.length > 1 ? <bdi className="num"> +{bus.drivers.length - 1}</bdi> : null}
+                        </>
+                      ) : (
+                        t('noDriver')
+                      )}
+                    </span>
+                    <span className="block truncate text-sm text-muted">
+                      {t('seatsShort', { count: bus.seats })} · {t('routesShort', { count: bus.routes })}
+                    </span>
                   </span>
-                </span>
-                <ChevronRight aria-hidden className="size-5 flex-none text-muted rtl:rotate-180" />
-              </button>
+                  <ArrowRight01 aria-hidden size={20} className="flex-none text-dove rtl:rotate-180" />
+                </button>
+              </AnimateIcon>
             </li>
           ))}
         </ul>
