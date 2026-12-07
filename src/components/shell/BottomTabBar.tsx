@@ -28,7 +28,7 @@ export function BottomTabBar({ items, label }: { items: NavItem[]; label: string
   const slide = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 36 };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
       <nav aria-label={label} className="mx-auto max-w-md">
         <ul
           className="tab-bar flex items-center justify-between gap-0.5 rounded-full p-1.5"
