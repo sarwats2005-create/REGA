@@ -312,6 +312,10 @@
   },
   "parent": {
     "title": "My children",
+    "hello": "Hello",
+    "yourChildren": "Your children",
+    "nextTripToday": "Next trip · today",
+    "nextTripLater": "Next trip",
     "noChildrenTitle": "No children yet",
     "noChildrenBody": "Your school has not linked a child to your phone number yet. Please ask the school.",
     "noRoute": "Not on a bus route yet.",
@@ -346,7 +350,8 @@
       "fullMap": "Full-screen map",
       "closeMap": "Close the map",
       "followBus": "Follow the bus",
-      "byRoad": "{km} km by road"
+      "byRoad": "{km} km by road",
+      "live": "Live"
     },
     "eta": {
       "arrives": "Arrives in about {minutes} min · <t>{time}</t>",

@@ -72,3 +72,15 @@ Licences: React Bits and Animate UI are MIT + Commons Clause (use inside the app
   "Log in" title, one sentence what to type, only that role's form, privacy note at the bottom.
   Changing language keeps `?as=`. Kurdish/Arabic titles are smaller (`rtl:text-*`), Turkish hero smaller too.
 - References used: Dribbble "PadelMix" (bold blue + lime), "Ridy" (role cards), "Rally" (calm light + lime).
+
+## Parent screens (approved by the owner 2026-12-06: mockup option 1 "with the same 3D live map")
+- Home `/parent`: "Hello" + name, then ONE blue hero for the child whose trip matters now (running trip first, else the
+  soonest next trip): name + route pill (`pill[data-tone=frost]`), lime "Live" pill, big minutes until the bus reaches
+  the home (from `parent_child_live`), the 3-step bars (`TripSteps`: bus on the way → picked up → dropped off), and a
+  lime button (`btn-light`) to the live map. No trip: "Next trip · today" + the time big. With 2+ children, a list
+  under it (initials badge, status pill, next time, chevron). The bars never show other stops (privacy).
+- Live `/parent/child/[id]`: map on top, tilted 3D (`TILT` 50° in `ParentMap`, raised buildings from zoom 14), sheet
+  under it: lime "Updated … ago" pill, big blue minutes, arrival time, the same 3 bars. No trip: clock tile +
+  "Next trip" + the time big in blue.
+- "Bus on the way" status is lime (`STATUS_TONE.on_the_way`); amber stays for late / old position only.
+- References used: Dribbble "Parent-Child Bus tracking app" (big minutes + progress), "Smart Ride Booking" (map + sheet).

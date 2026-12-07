@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Button as PressSpring } from '@animate-ui/react/primitives/buttons/button';
 import { AnimateIcon, Loading03 } from '@/components/icons/animated';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ok' | 'danger' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'light' | 'silver' | 'ok' | 'danger' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'driver';
 
 export function buttonClass(variant: ButtonVariant, size: ButtonSize, block?: boolean, extra = ''): string {

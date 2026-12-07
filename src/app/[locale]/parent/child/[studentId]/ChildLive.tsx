@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, CircleCheck, Clock, Expand, Locate, UserRoundX, X } from 'lucide-react';
+import { CircleCheck, Clock, Expand, Locate, UserRoundX, X } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { ParentMap } from '@/components/map/ParentMap';
+import { TripSteps, stepIndex } from '@/components/parent/TripSteps';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
@@ -202,9 +203,8 @@ export function ChildLive({
   const eta = tripId && showBus && live.lastEvent === null ? live.eta : null;
   const etaMinutes = eta && now !== null ? Math.round((eta.at - now) / 60_000) : null;
 
-  // The child's day in three steps (GoTaxi pickup → drop-off line). Only this child, never other stops.
-  const STEPS = ['on_the_way', 'picked_up', 'dropped_off'] as const;
-  const reached = !tripId ? -1 : live.lastEvent === 'dropped_off' ? 2 : live.lastEvent === 'picked_up' ? 1 : 0;
+  // The child's day in three steps. Only this child, never other stops.
+  const stepNames = { on_the_way: t('status.on_the_way'), picked_up: t('status.picked_up'), dropped_off: t('status.dropped_off') };
   const done = live.lastEvent === 'dropped_off';
   const absent = live.lastEvent === 'absent';
 
@@ -287,7 +287,7 @@ export function ChildLive({
         <section className="sheet-card" aria-live="polite">
           <div className="flex items-center justify-between gap-2">
             {tripId && showBus ? (
-              <span className="pill" data-tone={stale ? 'orange' : 'blue'}>
+              <span className="pill" data-tone={stale ? 'orange' : 'lime'}>
                 <span aria-hidden className="size-1.5 rounded-full bg-current" />
                 {detail ?? headline}
               </span>
@@ -298,14 +298,14 @@ export function ChildLive({
           </div>
 
           {eta && etaMinutes !== null && etaMinutes > 0 ? (
-            <div className="flex items-end gap-3">
-              <span className="disp text-[5.25rem]">
-                <AnimatedNumber value={etaMinutes} />
-              </span>
-              <span className="flex flex-col gap-1 pb-2">
-                <span className="disp text-2xl">{t('live.minUnit')}</span>
-                <span className="text-sm text-muted">{t('live.untilHome')}</span>
-              </span>
+            <div>
+              <p className="flex items-end gap-2 text-brand">
+                <span className="disp text-[5.25rem]">
+                  <AnimatedNumber value={etaMinutes} />
+                </span>
+                <span className="disp pb-2 text-3xl">{t('live.minUnit')}</span>
+              </p>
+              <p>{t('live.untilHome')}</p>
             </div>
           ) : done || absent ? (
             <div className="flex items-center gap-4">
@@ -321,7 +321,7 @@ export function ChildLive({
               </div>
             </div>
           ) : (
-            <h2 className="disp text-[2.25rem]">{headline}</h2>
+            <h2 className={tripId ? 'disp text-[2.25rem]' : 'text-xl font-semibold'}>{headline}</h2>
           )}
 
           {eta && etaMinutes !== null ? (
@@ -337,49 +337,20 @@ export function ChildLive({
           ) : null}
           {eta?.approximate ? <p className="text-xs text-muted">{t('eta.approximate')}</p> : null}
 
-          {tripId && !absent ? (
-            <ol className="surface flex px-2 pt-3 pb-2.5" aria-label={t('live.progress')}>
-              {STEPS.map((step, index) => {
-                const state = index < reached || (index === reached && done) ? 'done' : index === reached ? 'now' : 'later';
-                return (
-                  <li key={step} className="relative flex flex-1 flex-col items-center gap-1.5 text-center">
-                    {index < STEPS.length - 1 ? (
-                      <span
-                        aria-hidden
-                        className={`absolute top-3 start-[calc(50%+16px)] end-[calc(-50%+16px)] h-0.5 ${index < reached ? 'bg-ink' : 'bg-line-2'}`}
-                      />
-                    ) : null}
-                    <span
-                      aria-hidden
-                      className={`grid size-6 place-items-center rounded-full ${
-                        state === 'done'
-                          ? 'bg-ink text-app'
-                          : state === 'now'
-                            ? 'bg-accent text-on-accent shadow-[0_0_0_5px_color-mix(in_srgb,var(--accent)_22%,transparent)]'
-                            : 'border-[1.5px] border-line-2 bg-card'
-                      }`}
-                    >
-                      {state === 'done' ? <Check className="size-3.5" strokeWidth={2.6} /> : state === 'now' ? <span className="size-1.5 rounded-full bg-current" /> : null}
-                    </span>
-                    <span className={`text-xs ${state === 'later' ? 'text-muted' : 'font-medium'}`}>{t(`status.${step}`)}</span>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : null}
+          {tripId && !absent ? <TripSteps reached={stepIndex(live.lastEvent)} label={t('live.progress')} names={stepNames} /> : null}
 
           {!tripId ? (
             <>
               {next ? (
-                <p className="flex items-center gap-2">
-                  <Clock aria-hidden className="size-5 flex-none text-muted" />
-                  <span>
-                    {t.rich(next.today ? 'nextToday' : 'nextLater', {
-                      time: next.time,
-                      t: (chunks) => <bdi className="num font-medium">{chunks}</bdi>,
-                    })}
+                <div className="flex items-center gap-4">
+                  <span aria-hidden className="icon-tile xl" data-tone="blue">
+                    <Clock className="size-7" />
                   </span>
-                </p>
+                  <div className="min-w-0">
+                    <p className="lab">{next.today ? t('nextTripToday') : t('nextTripLater')}</p>
+                    <p className="disp num mt-1 text-[3.5rem] text-brand">{next.time}</p>
+                  </div>
+                </div>
               ) : (
                 <p>{t('noRoute')}</p>
               )}

@@ -312,6 +312,10 @@
   },
   "parent": {
     "title": "Çocuklarım",
+    "hello": "Merhaba",
+    "yourChildren": "Çocuklarınız",
+    "nextTripToday": "Sonraki sefer · bugün",
+    "nextTripLater": "Sonraki sefer",
     "noChildrenTitle": "Henüz çocuk yok",
     "noChildrenBody": "Okulunuz henüz telefon numaranıza bir çocuk bağlamadı. Lütfen okula sorun.",
     "noRoute": "Henüz bir servis güzergâhında değil.",
@@ -346,7 +350,8 @@
       "fullMap": "Tam ekran harita",
       "closeMap": "Haritayı kapat",
       "followBus": "Otobüsü takip et",
-      "byRoad": "Yoldan {km} km"
+      "byRoad": "Yoldan {km} km",
+      "live": "Canlı"
     },
     "eta": {
       "arrives": "Yaklaşık {minutes} dk sonra gelir · <t>{time}</t>",
