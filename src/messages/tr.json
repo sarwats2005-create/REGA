@@ -308,7 +308,17 @@
         "12": "Soldan devam edin",
         "13": "Sağdan devam edin"
       }
-    }
+    },
+    "startAt": "Başlangıç",
+    "stopsLabel": "Durak",
+    "laterToday": "Bugünkü diğer seferler",
+    "backupApp": "Yedek harita uygulaması (Rêga Bus dışında açılır)",
+    "gpsOn": "GPS açık",
+    "gpsNo": "GPS yok",
+    "gpsWeakShort": "GPS zayıf",
+    "doneCount": "{count} tamam",
+    "upNext": "Sıradaki",
+    "allStops": "Tüm duraklar · Seferi bitir"
   },
   "parent": {
     "title": "Çocuklarım",

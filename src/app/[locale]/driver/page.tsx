@@ -37,12 +37,9 @@ export default async function DriverHome({ params }: { params: Promise<{ locale:
       }
     >
       <div>
-        <p className="lab">{school ? `${t('roles.driver')} · ${school.name}` : t('roles.driver')}</p>
-        <p className="mt-1 text-lg font-medium">
-          {profile.full_name ? t('home.welcome', { name: profile.full_name }) : t('home.welcomeNoName')}
-        </p>
+        <p className="text-sm text-muted">{school ? `${t('roles.driver')} · ${school.name}` : t('roles.driver')}</p>
+        <p className="text-xl font-semibold">{profile.full_name ?? t('home.welcomeNoName')}</p>
       </div>
-      <p className="note">{t('driver.keepOpen')}</p>
       {error ? (
         <LoadError retryHref="/driver" />
       ) : (routes ?? []).length === 0 ? (
@@ -64,6 +61,7 @@ export default async function DriverHome({ params }: { params: Promise<{ locale:
         />
       )}
       <NavAppChoice />
+      <p className="px-4 text-center text-sm text-muted">{t('driver.keepOpen')}</p>
     </AppShell>
   );
 }

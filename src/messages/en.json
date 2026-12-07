@@ -308,7 +308,17 @@
         "12": "Keep left",
         "13": "Keep right"
       }
-    }
+    },
+    "startAt": "Start",
+    "stopsLabel": "Stops",
+    "laterToday": "Other trips today",
+    "backupApp": "Backup map app (opens outside Rêga Bus)",
+    "gpsOn": "GPS on",
+    "gpsNo": "No GPS",
+    "gpsWeakShort": "Weak GPS",
+    "doneCount": "{count} done",
+    "upNext": "Up next",
+    "allStops": "All stops · End trip"
   },
   "parent": {
     "title": "My children",

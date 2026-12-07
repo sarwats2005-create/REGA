@@ -84,3 +84,14 @@ Licences: React Bits and Animate UI are MIT + Commons Clause (use inside the app
   "Next trip" + the time big in blue.
 - "Bus on the way" status is lime (`STATUS_TONE.on_the_way`); amber stays for late / old position only.
 - References used: Dribbble "Parent-Child Bus tracking app" (big minutes + progress), "Smart Ride Booking" (map + sheet).
+
+## Driver screens (approved by the owner 2026-12-07: mockup "Yes, build it")
+- Home `/driver`: driver + school (small), name; ONE blue hero for the running / next trip: type + bus pill, route name,
+  big start time + stop count (+ "starts in" minutes when under 2 h), lime button (Start / Continue trip). Other trips
+  under "Other trips today". Backup map app choice is a small card; "keep the app open" note at the bottom.
+- Trip `/driver/trip/[id]`: map with a navy "GPS on / Weak GPS / No GPS" pill (top-start). Sheet: "Stop X of N" +
+  "N done", one bar per stop (`.stop-bars`: done blue, next lime), the next stop (lime number, name, note, distance;
+  still swipeable), blue "Start navigation", Absent / Picked up (never wrap). Then "Up next" (2 stops) and a folded
+  "All stops · End trip" (full list, End trip, backup app).
+- Navigation: blue turn banner (`bg-accent`), lime stop number in the bottom sheet, same 2 big buttons.
+- References used: Dribbble "Fleetly" (driver, 14 stops) and "Haul" (next stop + up next).

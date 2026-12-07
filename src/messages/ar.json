@@ -308,7 +308,17 @@
         "12": "الزم اليسار",
         "13": "الزم اليمين"
       }
-    }
+    },
+    "startAt": "البدء",
+    "stopsLabel": "محطات",
+    "laterToday": "رحلات أخرى اليوم",
+    "backupApp": "تطبيق خرائط احتياطي (يُفتح خارج Rêga Bus)",
+    "gpsOn": "GPS يعمل",
+    "gpsNo": "لا يوجد GPS",
+    "gpsWeakShort": "GPS ضعيف",
+    "doneCount": "{count} تمّت",
+    "upNext": "التالي",
+    "allStops": "كل المحطات · إنهاء الرحلة"
   },
   "parent": {
     "title": "أطفالي",
