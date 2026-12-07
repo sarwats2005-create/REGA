@@ -74,6 +74,10 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
   const absent = today.reduce((sum, r) => sum + r.absent, 0);
   const notStarted = today.filter((r) => r.state === 'late' || r.state === 'later').length;
 
+  // With no bus on the road the map opens on the school's area, rounded to about 1 km (0.01°), so a school with
+  // one home pin never starts the map (and its tile requests) on that home.
+  const roughCenter = { lat: Math.round(center.lat * 100) / 100, lng: Math.round(center.lng * 100) / 100 };
+
   const dateLine = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, {
     weekday: 'long',
     day: 'numeric',
@@ -136,10 +140,8 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
       </header>
       {tempPassword ? <TempPasswordNotice /> : null}
 
-      {error || todayError || !o || !rows ? (
-        <LoadError retryHref="/admin" />
-      ) : (
-        <>
+      {/* Each part loads on its own: if one query fails, the other part still shows (with a retry for the failed one). */}
+      <>
           {doneCount < steps.length ? (
             <Card>
               <CardHeader
@@ -171,7 +173,9 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
             </Card>
           ) : null}
 
-          {today.length > 0 ? (
+          {todayError || !rows ? (
+            <LoadError retryHref="/admin" />
+          ) : today.length > 0 ? (
             <>
               <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t('today.summary')}>
                 <KpiCard tone="brand" icon={<Route size={22} />} value={running.length} label={t('today.kpiOnRoad', { count: running.length })} />
@@ -183,7 +187,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
               <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
                 <AdminLiveMap
                   buses={buses}
-                  fallbackCenter={center}
+                  fallbackCenter={roughCenter}
                   status={running.length > 0 ? t('map.live') : t('today.noneOnRoad')}
                 />
 
@@ -245,7 +249,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
                 </section>
               </div>
             </>
-          ) : o.route_count === 0 ? null : (
+          ) : o?.route_count === 0 ? null : (
             <Card>
               <EmptyState
                 icon={<Bus className="size-7" />}
@@ -282,6 +286,9 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
             </section>
           ) : null}
 
+          {error || !o ? (
+            <LoadError retryHref="/admin" />
+          ) : (
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label={t('admin.sections')}>
             <CountTile href="/admin/students" icon={<GraduationCap className="size-5" strokeWidth={1.7} />} label={t('nav.students')} value={String(o.student_count)} />
             <CountTile href="/admin/parents" icon={<Users size={20} />} label={t('nav.parents')} value={String(o.parent_count)} />
@@ -302,8 +309,8 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
               />
             ) : null}
           </section>
-        </>
-      )}
+          )}
+      </>
     </RoleShell>
   );
 }

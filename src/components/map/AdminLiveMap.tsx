@@ -135,10 +135,15 @@ export function AdminLiveMap({
       full={full}
       className="map-tools min-w-0 h-full min-h-[20rem] lg:min-h-[27rem]"
     >
-      <span className="pill pointer-events-none absolute start-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2] mt-2.5" data-tone={buses.length > 0 ? 'lime' : 'frost'}>
-        {buses.length > 0 ? <span aria-hidden className="size-2 rounded-full bg-current" /> : null}
-        {status}
-      </span>
+      {buses.length > 0 ? (
+        <span className="pill pointer-events-none absolute start-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2] mt-2.5" data-tone="lime">
+          <span aria-hidden className="size-2 rounded-full bg-current" />
+          {status}
+        </span>
+      ) : (
+        // No bus: a calm grey note at the bottom, clear of the Full screen button.
+        <span className="pill pointer-events-none absolute inset-x-0 bottom-3 z-[2] mx-auto w-fit max-w-[calc(100%-5rem)]">{status}</span>
+      )}
       <AnimateIcon animateOnHover animateOnTap asChild>
         <button
           type="button"
