@@ -15,16 +15,24 @@ const text = (max: number) => z.string().trim().max(max);
 const name = (max: number) => z.string().trim().min(1).max(max);
 const point = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 
-export const StudentInput = z.object({
+export const StudentInput = z
+  .object({
   id: id.nullable(),
   fullName: name(120),
   grade: text(20),
   addressNote: text(300),
   home: point.nullable(),
-  /** Only on "add student": optional parent to create or link at the same time. */
+  /** Only on "add student": an existing parent of this school... */
+  parentId: id.nullable().optional(),
+  /** ...or a new parent (phone + name) to create. A new student needs one of the two. */
   parentPhone: text(40).optional(),
   parentName: text(120).optional(),
-});
+  })
+  .superRefine((value, ctx) => {
+    if (value.id === null && !value.parentId && !value.parentPhone) {
+      ctx.addIssue({ code: 'custom', path: ['parentPhone'], message: 'parentRequired' });
+    }
+  });
 export type StudentInput = z.infer<typeof StudentInput>;
 
 export const ParentInput = z.object({
@@ -116,6 +124,7 @@ const FIELD_ERRORS: Record<string, ActionError> = {
 
 export function firstIssue(error: z.ZodError): { error: ActionError; field?: string } {
   const issue = error.issues[0];
+  if (issue?.code === 'custom' && issue.message === 'parentRequired') return { error: 'parentRequired', field: 'parentPhone' };
   const field = typeof issue?.path[0] === 'string' ? issue.path[0] : undefined;
   return { error: (field && FIELD_ERRORS[field]) || 'generic', field };
 }

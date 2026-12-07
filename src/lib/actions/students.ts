@@ -65,37 +65,31 @@ export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id:
     return ok({ id: input.id });
   }
 
-  // New student, maybe with a parent: check/create the parent first, so a wrong number stops everything.
+  // New student: a parent is required. Check/create the parent first, so a wrong number stops everything.
   let parentId: string | null = null;
-  if (input.parentPhone) {
-    const phone = toE164(input.parentPhone);
+  if (input.parentId) {
+    const { data: parent } = await ctx.supabase.from('profiles').select('id, role').eq('id', input.parentId).maybeSingle();
+    if (!parent || parent.role !== 'parent') return fail('notAllowed', 'parentPhone');
+    parentId = parent.id;
+  } else {
+    const phone = toE164(input.parentPhone ?? '');
     if (!phone) return fail('phoneInvalid', 'parentPhone');
     const parent = await ensureParentAccount({ schoolId: ctx.schoolId, fullName: input.parentName ?? '', phone });
     if (!parent.ok) return fail(parent.error, 'parentPhone');
     parentId = parent.value.id;
   }
 
-  const { data, error } = await ctx.supabase
-    .from('students')
-    .insert({
-      ...base,
-      school_id: ctx.schoolId,
-      home: input.home ? toWkt(input.home) : null,
-      home_set_at: input.home ? now : null,
-      home_set_by: input.home ? 'admin' : null,
-    })
-    .select('id')
-    .single();
+  const { data, error } = await ctx.supabase.rpc('admin_create_student', {
+    p_full_name: input.fullName,
+    p_grade: input.grade,
+    p_address_note: input.addressNote,
+    p_lat: input.home?.lat ?? null,
+    p_lng: input.home?.lng ?? null,
+    p_parent_ids: [parentId],
+  });
   if (error || !data) return dbError(error);
-
-  if (parentId) {
-    const { error: linkError } = await ctx.supabase
-      .from('parent_links')
-      .insert({ parent_id: parentId, student_id: data.id, school_id: ctx.schoolId });
-    if (linkError) console.error('saveStudent: could not link parent', linkError.message);
-  }
   refresh();
-  return ok({ id: data.id });
+  return ok({ id: data });
 }
 
 export async function setStudentActive(studentId: string, active: boolean): Promise<ActionResult> {
