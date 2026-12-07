@@ -22,6 +22,7 @@ export const ACTION_ERRORS = [
   'tooManyStops',
   'childRequired',
   'locationInvalid',
+  'hoursInvalid',
   'linkInvalid',
   'childNeedsParent',
   'parentRequired',
@@ -56,6 +57,7 @@ export function dbError(error: { code?: string; message?: string } | null | unde
   if (message.includes('student_needs_parent')) return fail('childNeedsParent');
   if (message.includes('too_many_parents')) return fail('tooManyParents');
   if (message.includes('home_invalid')) return fail('locationInvalid', 'home');
+  if (message.includes('hours_invalid')) return fail('hoursInvalid');
   if (error?.code === '42501' || message.includes('not_allowed') || message.includes('row-level security')) {
     return fail('notAllowed');
   }

@@ -7,7 +7,10 @@ import { Avatar } from '@/components/admin/Avatar';
 import { SectionCard } from '@/components/admin/SectionCard';
 import { ArrowRight01, PencilEdit02 } from '@/components/icons/animated';
 import { Field } from '@/components/ui/Field';
+import { Notice } from '@/components/ui/Notice';
 import { Sheet } from '@/components/ui/Sheet';
+import { TimePicker } from '@/components/ui/TimePicker';
+import { hoursText, routeFit, type SchoolHours } from '@/lib/school-hours';
 import type { RouteType } from '@/types/database';
 
 export interface RouteDetailsValues {
@@ -39,12 +42,15 @@ export function RouteDetailsFields({
   errors,
   buses,
   drivers,
+  hours,
 }: {
   values: RouteDetailsValues;
   onChange: (next: RouteDetailsValues) => void;
   errors: { name?: string | null; startTime?: string | null };
   buses: BusOption[];
   drivers: DriverOption[];
+  /** The school hours, for the hint under the start time. */
+  hours?: SchoolHours;
 }) {
   const t = useTranslations('routes');
   const tc = useTranslations('common');
@@ -61,7 +67,7 @@ export function RouteDetailsFields({
   return (
     <>
       <SectionCard icon={<PencilEdit02 size={18} />} title={t('details')}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
           <Field
             label={t('name')}
             hint={t('nameHint')}
@@ -70,14 +76,12 @@ export function RouteDetailsFields({
             onChange={(e) => set({ name: e.target.value })}
             autoComplete="off"
           />
-          <Field
+          <TimePicker
             label={t('startTime')}
-            hint={t('startTimeHint')}
-            type="time"
-            ltr
+            hint={hours ? `${t('startTimeHint')} ${t('schoolHoursLine', { hours: hoursText(hours) })}` : t('startTimeHint')}
             value={values.startTime}
             error={errors.startTime}
-            onChange={(e) => set({ startTime: e.target.value })}
+            onChange={(startTime) => set({ startTime })}
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -176,5 +180,17 @@ function PickOption({ selected, onPick, children }: { selected: boolean; onPick:
         {selected ? <Check className="size-4" /> : null}
       </span>
     </button>
+  );
+}
+
+/** Orange warning when the route does not fit the school hours (a hint only; saving still works). */
+export function RouteFitNotice({ type, startTime, hours }: { type: RouteDetailsValues['type']; startTime: string; hours: SchoolHours }) {
+  const t = useTranslations('routes');
+  const fit = routeFit(type, startTime, hours);
+  if (!fit) return null;
+  return (
+    <Notice tone="warn">
+      {fit === 'late' ? t('lateWarning', { time: startTime, start: hours.start }) : t('earlyWarning', { time: startTime, end: hours.end })}
+    </Notice>
   );
 }

@@ -28,6 +28,9 @@ export type Database = {
           default_locale: AppLocale;
           /** Normal school days, 0 = Sunday … 6 = Saturday. */
           school_days: number[];
+          /** School hours (Iraq time, 'HH:MM:SS'); hints only. Migration 0016. */
+          school_start: string;
+          school_end: string;
           created_at: string;
         };
         Insert: {
@@ -39,6 +42,8 @@ export type Database = {
           active?: boolean;
           default_locale?: AppLocale;
           school_days?: number[];
+          school_start?: string;
+          school_end?: string;
           created_at?: string;
         };
         Update: {
@@ -50,6 +55,8 @@ export type Database = {
           active?: boolean;
           default_locale?: AppLocale;
           school_days?: number[];
+          school_start?: string;
+          school_end?: string;
           created_at?: string;
         };
         Relationships: [];
@@ -544,6 +551,7 @@ export type Database = {
       trip_claim_eta: { Args: { p_trip_id: string; p_every_seconds: number }; Returns: boolean };
       cleanup_old_data: { Args: NoArgs; Returns: undefined };
       admin_set_school_days: { Args: { p_days: number[] }; Returns: number[] };
+      admin_set_school_hours: { Args: { p_start: string; p_end: string }; Returns: undefined };
       driver_login_try: {
         Args: { p_phone: string };
         Returns: { allowed: boolean; tries: number; locked_minutes: number }[];

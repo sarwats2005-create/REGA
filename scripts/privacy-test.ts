@@ -385,6 +385,35 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     }
   }
 
+  section('School hours (migration 0016)');
+  {
+    const hours = async (id: string) => {
+      const { data } = await service.from('schools').select('school_start, school_end').eq('id', id).single();
+      return `${data?.school_start}-${data?.school_end}`;
+    };
+    const beforeA = await (service.from('schools').select('school_start, school_end').eq('id', IDS.schoolA).single()).then((r) => r.data);
+    const beforeB = await hours(IDS.schoolB);
+    try {
+      const { error } = await adminA.rpc('admin_set_school_hours', { p_start: '07:45', p_end: '13:15' });
+      check('Admin A can set their school hours', !error && (await hours(IDS.schoolA)) === '07:45:00-13:15:00', error?.message);
+      check('…and it changes only School A', (await hours(IDS.schoolB)) === beforeB);
+      const { error: bad } = await adminA.rpc('admin_set_school_hours', { p_start: '14:00', p_end: '13:00' });
+      check('School ending before it starts is refused', Boolean(bad));
+      for (const [name, client] of [
+        ['Parent A', parentA],
+        ['Driver', driver],
+        ['Logged-out visitor', anon],
+      ] as const) {
+        const { error: e } = await client.rpc('admin_set_school_hours', { p_start: '06:00', p_end: '12:00' });
+        check(`${name} cannot change school hours`, Boolean(e));
+      }
+      const { error: direct } = await adminA.from('schools').update({ school_start: '05:00' }).eq('id', IDS.schoolA).select('id');
+      check('Admin A cannot change school hours without the function', Boolean(direct) || (await hours(IDS.schoolA)) === '07:45:00-13:15:00');
+    } finally {
+      if (beforeA) await service.from('schools').update(beforeA).eq('id', IDS.schoolA);
+    }
+  }
+
   section('Stop order (Phase 2)');
   const order = [IDS.student1, IDS.student2, IDS.student3, IDS.student4];
   {

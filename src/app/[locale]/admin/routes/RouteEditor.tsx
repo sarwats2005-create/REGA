@@ -31,7 +31,8 @@ import type { ActionFail } from '@/lib/actions/result';
 import { saveRoute, saveRouteStops } from '@/lib/actions/routes';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
 import type { LatLng } from '@/lib/map/cities';
-import { RouteDetailsFields, type BusOption, type DriverOption, type RouteDetailsValues } from './RouteDetails';
+import type { SchoolHours } from '@/lib/school-hours';
+import { RouteDetailsFields, RouteFitNotice, type BusOption, type DriverOption, type RouteDetailsValues } from './RouteDetails';
 
 export interface StopStudent {
   id: string;
@@ -59,6 +60,7 @@ export function RouteEditor({
   buses,
   drivers,
   fallbackCenter,
+  hours,
   footer,
 }: {
   routeId: string;
@@ -68,6 +70,7 @@ export function RouteEditor({
   buses: BusOption[];
   drivers: DriverOption[];
   fallbackCenter: LatLng;
+  hours: SchoolHours;
   /** Turn off / on, under the details. */
   footer: ReactNode;
 }) {
@@ -208,20 +211,23 @@ export function RouteEditor({
       <form id={FORM_ID} onSubmit={submit} noValidate className="route-layout">
         <div className="route-col">
           {/* Top card: the start time big, then the name, bus plate and stops; the driver's avatar at the end. */}
-          <section className="surface route-top flex items-center gap-4 p-4 md:p-5">
-            <div className="route-time">
-              <span className="disp num">{details.startTime || '--:--'}</span>
-              <span>{t(`types.${details.type}`)}</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="line-clamp-2 text-xl leading-tight font-semibold break-words">{details.name || t('title')}</h2>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                {bus ? <span className="plate num">{bus.plate}</span> : <Pill tone="orange">{t('noBus')}</Pill>}
-                <Pill tone={ids.length === 0 ? 'orange' : undefined}>{t('stopsCount', { count: ids.length })}</Pill>
+          <div className="route-top flex flex-col gap-3">
+            <section className="surface flex items-center gap-4 p-4 md:p-5">
+              <div className="route-time">
+                <span className="disp num">{details.startTime || '--:--'}</span>
+                <span>{t(`types.${details.type}`)}</span>
               </div>
-            </div>
-            {driver ? <Avatar kind="driver" id={driver.id} avatar={driver.avatar} size="lg" /> : <Pill tone="orange">{t('noDriver')}</Pill>}
-          </section>
+              <div className="min-w-0 flex-1">
+                <h2 className="line-clamp-2 text-xl leading-tight font-semibold break-words">{details.name || t('title')}</h2>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {bus ? <span className="plate num">{bus.plate}</span> : <Pill tone="orange">{t('noBus')}</Pill>}
+                  <Pill tone={ids.length === 0 ? 'orange' : undefined}>{t('stopsCount', { count: ids.length })}</Pill>
+                </div>
+              </div>
+              {driver ? <Avatar kind="driver" id={driver.id} avatar={driver.avatar} size="lg" /> : <Pill tone="orange">{t('noDriver')}</Pill>}
+            </section>
+            <RouteFitNotice type={details.type} startTime={details.startTime} hours={hours} />
+          </div>
 
           <div className="route-stops">
             <SectionCard
@@ -286,6 +292,7 @@ export function RouteEditor({
               errors={{ name: fieldError(problem, 'name', errorText), startTime: fieldError(problem, 'startTime', errorText) }}
               buses={buses}
               drivers={drivers}
+              hours={hours}
             />
             {general ? <Notice tone="error">{general}</Notice> : null}
             {footer}

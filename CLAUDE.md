@@ -96,6 +96,10 @@ reports/exports, hardware trackers.
   until they change it.
 - School days: `schools.school_days` (0 = Sunday … 6 = Saturday, default Sun–Thu); admins change them only via
   `admin_set_school_days`. `routeState(..., schoolDay)` gives `dayOff` instead of late.
+- School hours (owner 2026-12-07, migration 0016): `schools.school_start` / `school_end` (Iraq time), changed only via
+  `admin_set_school_hours`. Hints only: new routes get a start time (`defaultRouteStart`: morning = 45 min before start,
+  afternoon = end) and a route that does not fit shows a warning (`routeFit`, `src/lib/school-hours.ts`). Read with
+  `loadSchoolHours` (falls back to 08:00–13:30 until 0016 is applied). Times are picked with `TimePicker`, never typed.
 - All text in `src/messages/*.json` (all 4 files, same keys; `npm run lint` checks). No hard-coded words.
 - Only logical directions: `ms- me- ps- pe- start- end- text-start`; `npm run lint` fails on left/right.
 - Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone (one exception, owner
@@ -111,8 +115,8 @@ reports/exports, hardware trackers.
 - Avatars (owner 2026-12-07): drawn only, NEVER photos (no uploads; never a photo of a child). Style Notionists (DiceBear, CC0),
   files `public/avatars/<key>.svg` made by `npm run avatars`; keys p01–p12 parent, d01–d12 driver, s01–s12 staff, k01–k12 student
   (`src/lib/avatars.ts`, default from the id = SQL `avatar_default`). People pick their own on Account; admins pick a student's.
-  Parents see only their bus driver's avatar key, only while the bus is shown (`parent_bus_driver_avatar`). Migration 0015
-  (with 0014) is applied by the owner at the end of the redesign; until then avatars read with `loadAvatars` fall back to defaults.
+  Parents see only their bus driver's avatar key, only while the bus is shown (`parent_bus_driver_avatar`). Migrations 0014,
+  0015 and 0016 are applied by the owner at the end of the redesign; until then avatars read with `loadAvatars` fall back to defaults.
 - Every screen: loading (skeleton), empty and error states.
 - Times stored UTC, shown Asia/Baghdad. Phones stored E.164 (`toE164`), shown LTR inside RTL (`.num`, `<bdi>`).
 - Only fake test data ("Test Student 1"). Never real children's names.

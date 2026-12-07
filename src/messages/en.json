@@ -469,7 +469,8 @@
     "parentRequired": "Choose a parent or type the parent's mobile number.",
     "tooManyParents": "A student can have at most 4 parents.",
     "locationInvalid": "This place could not be saved. Try again.",
-    "linkInvalid": "This link no longer works. Ask the school for a new one."
+    "linkInvalid": "This link no longer works. Ask the school for a new one.",
+    "hoursInvalid": "School must end after it starts."
   },
   "share": {
     "copy": "Copy",
@@ -705,7 +706,10 @@
     "leaves": "Leaves at {time}",
     "chipAll": "All",
     "chipNeedsWork": "Needs work",
-    "filterLabel": "Show routes"
+    "filterLabel": "Show routes",
+    "lateWarning": "The bus leaves at {time}, but school starts at {start}. Children may be late.",
+    "earlyWarning": "The bus leaves at {time}, but school ends at {end}. Children are still in class.",
+    "schoolHoursLine": "School: {hours}"
   },
   "link": {
     "title": "Home location",
@@ -769,10 +773,28 @@
     "d4": "Thursday",
     "d5": "Friday",
     "d6": "Saturday",
-    "save": "Save school days",
-    "saving": "Saving…",
-    "saved": "School days saved.",
     "none": "No day chosen: every day will show as \"No school today\".",
+    "s0": "Sun",
+    "s1": "Mon",
+    "s2": "Tue",
+    "s3": "Wed",
+    "s4": "Thu",
+    "s5": "Fri",
+    "s6": "Sat",
+    "range": "{from} – {to}",
+    "listSeparator": ", ",
+    "noneShort": "No school days",
+    "perWeek": "{count, plural, =0 {school days a week} one {school day a week} other {school days a week}}",
+    "quick": "Quick choices",
+    "today": "Today",
+    "school": "School",
+    "dayOff": "Day off",
+    "hoursTitle": "School hours",
+    "hoursHint": "New routes get their time from these. A route that does not fit gets a warning.",
+    "starts": "School starts",
+    "ends": "School ends",
+    "endsBeforeStart": "School must end after it starts.",
+    "hoursSoon": "School hours: {hours}. You can change them after the next app update.",
     "count": "{count, plural, =0 {No days} one {# day a week} other {# days a week}}"
   },
   "avatar": {
@@ -783,5 +805,14 @@
     "saved": "Picture saved",
     "change": "Change picture",
     "yourDriver": "Your driver"
+  },
+  "timePicker": {
+    "tapToChange": "Tap to change",
+    "half": "Morning or afternoon",
+    "am": "Morning",
+    "pm": "Afternoon",
+    "hour": "Hour",
+    "minutes": "Minutes",
+    "done": "Done"
   }
 }

@@ -469,7 +469,8 @@
     "parentRequired": "Bir veli seçin veya velinin cep telefonunu yazın.",
     "tooManyParents": "Bir öğrencinin en fazla 4 velisi olabilir.",
     "locationInvalid": "Bu konum kaydedilemedi. Tekrar deneyin.",
-    "linkInvalid": "Bu bağlantı artık çalışmıyor. Okuldan yeni bir bağlantı isteyin."
+    "linkInvalid": "Bu bağlantı artık çalışmıyor. Okuldan yeni bir bağlantı isteyin.",
+    "hoursInvalid": "Okul, başladıktan sonra bitmeli."
   },
   "share": {
     "copy": "Kopyala",
@@ -705,7 +706,10 @@
     "leaves": "{time} saatinde çıkar",
     "chipAll": "Tümü",
     "chipNeedsWork": "Eksik var",
-    "filterLabel": "Güzergâhları göster"
+    "filterLabel": "Güzergâhları göster",
+    "lateWarning": "Otobüs {time} saatinde çıkıyor ama okul {start} saatinde başlıyor. Çocuklar geç kalabilir.",
+    "earlyWarning": "Otobüs {time} saatinde çıkıyor ama okul {end} saatinde bitiyor. Çocuklar hâlâ derste.",
+    "schoolHoursLine": "Okul: {hours}"
   },
   "link": {
     "title": "Ev konumu",
@@ -769,10 +773,28 @@
     "d4": "Perşembe",
     "d5": "Cuma",
     "d6": "Cumartesi",
-    "save": "Okul günlerini kaydet",
-    "saving": "Kaydediliyor…",
-    "saved": "Okul günleri kaydedildi.",
     "none": "Hiç gün seçilmedi: her gün \"Bugün okul yok\" olarak görünür.",
+    "s0": "Paz",
+    "s1": "Pzt",
+    "s2": "Sal",
+    "s3": "Çar",
+    "s4": "Per",
+    "s5": "Cum",
+    "s6": "Cmt",
+    "range": "{from} – {to}",
+    "listSeparator": ", ",
+    "noneShort": "Okul günü yok",
+    "perWeek": "{count, plural, other {haftada okul günü}}",
+    "quick": "Hızlı seçimler",
+    "today": "Bugün",
+    "school": "Okul",
+    "dayOff": "Tatil",
+    "hoursTitle": "Okul saatleri",
+    "hoursHint": "Yeni güzergâhlar saatini buradan alır. Uymayan bir güzergâh uyarı alır.",
+    "starts": "Okul başlar",
+    "ends": "Okul biter",
+    "endsBeforeStart": "Okul, başladıktan sonra bitmeli.",
+    "hoursSoon": "Okul saatleri: {hours}. Bir sonraki uygulama güncellemesinden sonra değiştirebilirsiniz.",
     "count": "{count, plural, =0 {Gün yok} other {Haftada # gün}}"
   },
   "avatar": {
@@ -783,5 +805,14 @@
     "saved": "Resim kaydedildi",
     "change": "Resmi değiştir",
     "yourDriver": "Şoförünüz"
+  },
+  "timePicker": {
+    "tapToChange": "Değiştirmek için dokunun",
+    "half": "Sabah veya öğleden sonra",
+    "am": "Sabah",
+    "pm": "Öğleden sonra",
+    "hour": "Saat",
+    "minutes": "Dakika",
+    "done": "Tamam"
   }
 }

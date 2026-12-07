@@ -11,6 +11,7 @@ import { localeFromParams } from '@/i18n/params';
 import { setRouteActive } from '@/lib/actions/routes';
 import { schoolMapCenter } from '@/lib/admin/map-center';
 import { requireRole } from '@/lib/auth/roles';
+import { loadSchoolHours } from '@/lib/admin/school-hours.server';
 import { loadAvatars } from '@/lib/avatars.server';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { RouteEditor } from '../RouteEditor';
@@ -33,16 +34,18 @@ export default async function RoutePage({ params }: { params: Params }) {
   const back = { href: '/admin/routes', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: route, error }, { data: stops }, { data: students }, { data: buses }, { data: drivers }, center, people, kids] = await Promise.all([
-    supabase.from('routes').select('*').eq('id', id).maybeSingle(),
-    supabase.from('route_stops').select('student_id, stop_order').eq('route_id', id).order('stop_order'),
-    supabase.from('students_admin').select('id, full_name, grade, address_note, home_lat, home_lng, active').order('full_name'),
-    supabase.from('buses').select('id, plate').order('plate'),
-    supabase.from('profiles').select('id, full_name, active').eq('role', 'driver').order('full_name'),
-    schoolMapCenter(supabase, profile.school_id ?? ''),
-    loadAvatars(supabase, 'profiles'),
-    loadAvatars(supabase, 'students'),
-  ]);
+  const [{ data: route, error }, { data: stops }, { data: students }, { data: buses }, { data: drivers }, center, people, kids, school] =
+    await Promise.all([
+      supabase.from('routes').select('*').eq('id', id).maybeSingle(),
+      supabase.from('route_stops').select('student_id, stop_order').eq('route_id', id).order('stop_order'),
+      supabase.from('students_admin').select('id, full_name, grade, address_note, home_lat, home_lng, active').order('full_name'),
+      supabase.from('buses').select('id, plate').order('plate'),
+      supabase.from('profiles').select('id, full_name, active').eq('role', 'driver').order('full_name'),
+      schoolMapCenter(supabase, profile.school_id ?? ''),
+      loadAvatars(supabase, 'profiles'),
+      loadAvatars(supabase, 'students'),
+      loadSchoolHours(supabase, profile.school_id ?? ''),
+    ]);
   if (error) {
     return (
       <RoleShell role="admin" title={t('routes.title')} back={back}>
@@ -86,6 +89,7 @@ export default async function RoutePage({ params }: { params: Params }) {
         buses={buses ?? []}
         drivers={driverOptions}
         fallbackCenter={center}
+        hours={school.hours}
         footer={
           <ConfirmButton
             block

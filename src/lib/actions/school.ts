@@ -19,3 +19,18 @@ export async function saveSchoolDays(raw: number[]): Promise<ActionResult<{ days
   refresh();
   return ok({ days: data ?? [] });
 }
+
+// School admin: the school's start and end time (hints for routes). 'HH:MM', start before end.
+const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const SchoolHours = z.object({ start: Time, end: Time }).refine((h) => h.start < h.end);
+
+export async function saveSchoolHours(raw: { start: string; end: string }): Promise<ActionResult<{ start: string; end: string }>> {
+  const ctx = await getAdminContext();
+  if (!ctx) return fail('notAllowed');
+  const parsed = SchoolHours.safeParse(raw);
+  if (!parsed.success) return fail('hoursInvalid');
+  const { error } = await ctx.supabase.rpc('admin_set_school_hours', { p_start: parsed.data.start, p_end: parsed.data.end });
+  if (error) return dbError(error);
+  refresh();
+  return ok(parsed.data);
+}
