@@ -5,8 +5,11 @@ import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Feature, LineString } from 'geojson';
 import type { GeoJSONSource, Marker } from 'maplibre-gl';
+import { X } from 'lucide-react';
+import { AnimateIcon, Expand } from '@/components/icons/animated';
 import type { LatLng } from '@/lib/map/cities';
 import { MapFrame } from './MapFrame';
+import { useFullScreen } from './useFullScreen';
 import { useMap } from './useMap';
 
 export interface MapStop extends LatLng {
@@ -17,10 +20,12 @@ export interface MapStop extends LatLng {
 
 const LINE = 'route-line';
 
-/** The route's stops as numbered pins, joined in order (straight lines, not road directions). */
-export function RouteMap({ stops, fallbackCenter }: { stops: MapStop[]; fallbackCenter: LatLng }) {
+/** The route's stops as numbered pins, joined in order (straight lines, not road directions), with a Full screen button. */
+export function RouteMap({ stops, fallbackCenter, className = '' }: { stops: MapStop[]; fallbackCenter: LatLng; className?: string }) {
   const t = useTranslations('map');
+  const tc = useTranslations('common');
   const containerRef = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useFullScreen(containerRef);
   const first = stops[0];
   const { map, lib, failed } = useMap(containerRef, {
     center: first ? { lat: first.lat, lng: first.lng } : fallbackCenter,
@@ -75,5 +80,27 @@ export function RouteMap({ stops, fallbackCenter }: { stops: MapStop[]; fallback
     [],
   );
 
-  return <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('routeMapLabel')} tall />;
+  return (
+    <MapFrame
+      containerRef={containerRef}
+      ready={Boolean(map)}
+      failed={failed}
+      label={t('routeMapLabel')}
+      tall
+      full={full}
+      className={`map-tools ${className}`}
+    >
+      <AnimateIcon animateOnHover animateOnTap asChild>
+        <button
+          type="button"
+          className="map-chip absolute end-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2]"
+          aria-pressed={full}
+          onClick={() => setFull((open) => !open)}
+        >
+          {full ? <X aria-hidden className="size-5" /> : <Expand aria-hidden size={20} />}
+          <span>{full ? tc('close') : t('fullScreen')}</span>
+        </button>
+      </AnimateIcon>
+    </MapFrame>
+  );
 }
