@@ -8,6 +8,7 @@ import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
+import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { ParentList } from './ParentList';
@@ -30,6 +31,7 @@ export default async function ParentsPage({ params }: { params: Promise<{ locale
     supabase.from('parent_links').select('parent_id, student_id'),
     supabase.from('students_admin').select('id, full_name'),
   ]);
+  const avatars = await loadAvatars(supabase, 'profiles');
   const studentName = new Map((students ?? []).map((s) => [s.id, s.full_name]));
   const children = new Map<string, string[]>();
   for (const link of links ?? []) {
@@ -68,6 +70,7 @@ export default async function ParentsPage({ params }: { params: Promise<{ locale
             phone: p.phone ? formatPhone(p.phone) : '',
             active: p.active,
             children: children.get(p.id) ?? [],
+            avatar: avatars.get(p.id) ?? null,
           }))}
         />
       )}

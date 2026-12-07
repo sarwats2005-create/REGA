@@ -65,6 +65,7 @@ export type Database = {
           consent_at: string | null;
           active: boolean;
           created_at: string;
+          avatar: string | null;
         };
         Insert: {
           id: string;
@@ -76,6 +77,7 @@ export type Database = {
           consent_at?: string | null;
           active?: boolean;
           created_at?: string;
+          avatar?: string | null;
         };
         Update: {
           id?: string;
@@ -87,6 +89,7 @@ export type Database = {
           consent_at?: string | null;
           active?: boolean;
           created_at?: string;
+          avatar?: string | null;
         };
         Relationships: [];
       };
@@ -102,6 +105,7 @@ export type Database = {
           created_at: string;
           home_set_at: string | null;
           home_set_by: HomeSetBy | null;
+          avatar: string | null;
         };
         Insert: {
           id?: string;
@@ -114,6 +118,7 @@ export type Database = {
           created_at?: string;
           home_set_at?: string | null;
           home_set_by?: HomeSetBy | null;
+          avatar?: string | null;
         };
         Update: {
           id?: string;
@@ -126,6 +131,7 @@ export type Database = {
           created_at?: string;
           home_set_at?: string | null;
           home_set_by?: HomeSetBy | null;
+          avatar?: string | null;
         };
         Relationships: [];
       };
@@ -501,6 +507,14 @@ export type Database = {
           last_event: TripEventType | null;
           last_event_at: string | null;
         }[];
+      };
+      parent_bus_driver_avatar: {
+        Args: { p_student_id: string };
+        Returns: string | null;
+      };
+      avatar_default: {
+        Args: { p_set: string; p_id: string };
+        Returns: string;
       };
       parent_child_live: {
         Args: { p_student_id: string };

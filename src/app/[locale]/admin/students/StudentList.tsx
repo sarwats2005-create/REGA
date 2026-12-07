@@ -18,6 +18,7 @@ export interface StudentRow {
   hasHome: boolean;
   parents: number;
   routes: string[];
+  avatar: string | null;
 }
 
 type Filter = 'all' | 'noHome' | 'noParent' | 'off';
@@ -87,7 +88,7 @@ export function StudentList({ students }: { students: StudentRow[] }) {
               <li key={s.id}>
                 <RowLink
                   href={`/admin/students/${s.id}`}
-                  lead={<Avatar name={s.fullName} seed={s.id} />}
+                  lead={<Avatar kind="student" id={s.id} avatar={s.avatar} />}
                   title={s.fullName}
                   subtitle={sub(s)}
                   end={status(s)}
@@ -115,7 +116,7 @@ export function StudentList({ students }: { students: StudentRow[] }) {
                   <tr key={s.id} className={s.active ? '' : 'opacity-60'}>
                     <td>
                       <span className="flex items-center gap-3">
-                        <Avatar name={s.fullName} seed={s.id} small />
+                        <Avatar kind="student" id={s.id} avatar={s.avatar} size="sm" />
                         <Link href={`/admin/students/${s.id}`} className="row-link font-medium">
                           {s.fullName}
                         </Link>

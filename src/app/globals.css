@@ -736,36 +736,255 @@
     }
   }
   /* Coloured initials: the tone only tells rows apart, it means nothing. */
+  /* Drawn avatar (Notionists, CC0). Black line art, so the tile stays light in dark mode too.
+     Colour = account type: lime parent, blue driver, grey staff, warm student. */
   .avatar {
-    --av: var(--blue-text);
+    --av-bg: #e6ebf1;
+    display: block;
     inline-size: 2.75rem;
     block-size: 2.75rem;
     flex: none;
     border-radius: 0.875rem;
-    display: grid;
-    place-items: center;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--av);
-    background: color-mix(in srgb, var(--av) 13%, var(--s1));
+    overflow: hidden;
+    background: var(--av-bg);
+    border: 1px solid color-mix(in srgb, var(--av-bg) 70%, #0b1a33 8%);
+  }
+  .avatar > img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
   }
   .avatar.sm {
     inline-size: 2.25rem;
     block-size: 2.25rem;
     border-radius: 0.75rem;
-    font-size: 0.8125rem;
   }
-  .avatar[data-tone='1'] {
-    --av: var(--ok-text);
+  .avatar.lg {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    border-radius: 1.125rem;
   }
-  .avatar[data-tone='2'] {
-    --av: var(--warn-text);
+  .avatar.xl {
+    inline-size: 5rem;
+    block-size: 5rem;
+    border-radius: 1.5rem;
   }
-  .avatar[data-tone='3'] {
-    --av: #6b4bc4;
+  .avatar[data-set='p'] {
+    --av-bg: #eef9c8;
   }
-  .avatar[data-tone='4'] {
-    --av: #0f7c86;
+  .avatar[data-set='d'] {
+    --av-bg: #dce8f7;
+  }
+  .avatar[data-set='k'] {
+    --av-bg: #fdf0dc;
+  }
+  /* Small soft icon tile in section headers (owner style 2026-12-07). */
+  .soft-tile {
+    background: var(--s2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  /* Two or three choices in one soft pill (the pressed one is white, not blue: one blue button per screen). */
+  .segmented {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--s2);
+  }
+  .segmented > button {
+    flex: 1;
+    min-block-size: 3rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-weight: 500;
+    color: var(--mute);
+  }
+  .segmented > button[aria-pressed='true'] {
+    background: var(--s1);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  /* Rows inside a section card: hairlines between, no side padding (the card already has it). */
+  .rows-in-card > li + li {
+    border-top: 1px solid var(--line);
+  }
+  .rows-in-card .list-row {
+    padding-inline: 0;
+    border-radius: 0.75rem;
+  }
+  /* "+ Add a parent" under a list of rows: a quiet blue link, full width, 48 px tall. */
+  .add-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 3rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.25rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  /* A row you tick (avatar, name, tick box at the end). The whole row is the tap target. */
+  .pick-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 3.5rem;
+    padding-block: 0.5rem;
+    cursor: pointer;
+  }
+  .tick {
+    appearance: none;
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 0.5rem;
+    border: 1.5px solid var(--silver);
+    background: var(--s1);
+    display: grid;
+    place-items: center;
+  }
+  .tick:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .tick:checked::after {
+    content: '';
+    inline-size: 0.5rem;
+    block-size: 0.875rem;
+    border: solid #fff;
+    border-width: 0 2.5px 2.5px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  .tick:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Driver PIN: one invisible input over four big boxes. */
+  .pin-boxes {
+    position: relative;
+    display: flex;
+    gap: 0.625rem;
+  }
+  .pin-input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    opacity: 0;
+    font-size: 16px;
+    caret-color: transparent;
+  }
+  .pin-cell {
+    display: grid;
+    place-items: center;
+    inline-size: 3.5rem;
+    block-size: 3.75rem;
+    border-radius: 1rem;
+    border: 1px solid var(--line-2, var(--line));
+    background: var(--s1);
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .pin-boxes:focus-within .pin-cell[data-next] {
+    border: 2px solid var(--accent);
+  }
+  .pin-boxes:has(.pin-input[aria-invalid='true']) .pin-cell {
+    border-color: var(--bad, #c0392b);
+  }
+  /* Save bar of edit screens: navy, above the phone tab bar; on computers along the bottom of the content. */
+  .savebar {
+    position: fixed;
+    z-index: 40;
+    inset-inline: 0.75rem;
+    inset-block-end: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 1.25rem);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 4rem;
+    padding-block: 0.5rem;
+    padding-inline: 1.125rem 0.5rem;
+    border-radius: 1.375rem;
+    background: #0b1a33;
+    color: #fff;
+    font-size: 0.9375rem;
+  }
+  @media (min-width: 64rem) {
+    .savebar {
+      inset-inline: calc(16rem + 1.5rem) 1.5rem;
+      inset-block-end: 1.5rem;
+      max-inline-size: 72rem;
+    }
+  }
+  .savebar-undo {
+    min-block-size: 3rem;
+    padding-inline: 0.875rem;
+    border-radius: 999px;
+    color: rgb(255 255 255 / 0.85);
+  }
+  .savebar-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 3rem;
+    padding-inline: 1.375rem;
+    border-radius: 999px;
+    background: var(--lime);
+    color: #0b1a33;
+    font-weight: 600;
+  }
+  .savebar-save:disabled,
+  .savebar-undo:disabled {
+    opacity: 0.7;
+  }
+  /* Tap your avatar to change it: avatar + pencil badge + the word "Change picture". */
+  .avatar-edit {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 3rem;
+    border-radius: 1.5rem;
+    flex: none;
+  }
+  .avatar-edit-badge {
+    position: absolute;
+    inset-block-end: -0.25rem;
+    inset-inline-end: -0.25rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 999px;
+    background: var(--lime);
+    color: #0b1a33;
+    border: 2px solid var(--s1);
+  }
+  .avatar-choice {
+    aspect-ratio: 1;
+    min-block-size: 3rem;
+    border-radius: 1.25rem;
+    overflow: hidden;
+    background: #e6ebf1;
+    border: 2px solid transparent;
+  }
+  .avatar-choice[data-set='p'] {
+    background: #eef9c8;
+  }
+  .avatar-choice[data-set='d'] {
+    background: #dce8f7;
+  }
+  .avatar-choice[data-set='k'] {
+    background: #fdf0dc;
+  }
+  .avatar-choice > img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .avatar-choice[aria-checked='true'] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
   }
   /* The name link covers its whole table row, so the row opens with one tap. */
   .row-link::after {

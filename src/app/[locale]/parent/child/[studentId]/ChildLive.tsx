@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { CircleCheck, Clock, Expand, Locate, UserRoundX, X } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { Avatar } from '@/components/admin/Avatar';
 import { ParentMap } from '@/components/map/ParentMap';
 import { TripSteps, stepIndex } from '@/components/parent/TripSteps';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -38,8 +39,7 @@ const STALE_MS = 60_000;
  */
 const positionPing = z.object({ at: z.string() });
 
-const sameSpot = (a: LatLng | null, b: LatLng | null) =>
-  a === b || (a !== null && b !== null && a.lat === b.lat && a.lng === b.lng);
+const sameSpot = (a: LatLng | null, b: LatLng | null) => a === b || (a !== null && b !== null && a.lat === b.lat && a.lng === b.lng);
 
 /** The clock, once the screen is on the phone (null while the server draws it). */
 function useNow(ms: number): number | null {
@@ -76,6 +76,7 @@ export function ChildLive({
   fallbackCenter: LatLng;
 }) {
   const t = useTranslations('parent');
+  const tAvatar = useTranslations('avatar');
   const router = useRouter();
   const supabase = useMemo(() => getBrowserSupabase(), []);
   const online = useOnline();
@@ -110,6 +111,21 @@ export function ChildLive({
       busy.current = false;
     }
   }, [supabase, studentId, router, initial.tripId]);
+
+  // The driver's drawn avatar (owner decision 2026-12-07): only the avatar, only while the bus may be shown.
+  // Asked once per trip; if it fails (for example before migration 0015) the row is simply not shown.
+  const [driver, setDriver] = useState<{ tripId: string; avatar: string | null } | null>(null);
+  useEffect(() => {
+    if (!tripId || !showBus) return;
+    let stop = false;
+    void supabase.rpc('parent_bus_driver_avatar', { p_student_id: studentId }).then(({ data, error }) => {
+      if (!stop) setDriver({ tripId, avatar: error || typeof data !== 'string' ? null : data });
+    });
+    return () => {
+      stop = true;
+    };
+  }, [supabase, studentId, tripId, showBus]);
+  const driverAvatar = tripId && showBus && driver?.tripId === tripId ? driver.avatar : null;
 
   // Fallback: every 10 s, and when the parent comes back to the app or the internet is back.
   useEffect(() => {
@@ -254,7 +270,9 @@ export function ChildLive({
                 <span aria-hidden className={`size-2 flex-none rounded-full ${stale ? 'bg-dove' : 'bg-accent'}`} />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{headline}</span>
                 {eta && etaMinutes !== null && etaMinutes > 0 ? (
-                  <span className="disp num flex-none text-lg">{etaMinutes} {t('live.minUnit')}</span>
+                  <span className="disp num flex-none text-lg">
+                    {etaMinutes} {t('live.minUnit')}
+                  </span>
                 ) : null}
               </div>
             </div>
@@ -267,7 +285,11 @@ export function ChildLive({
               ) : null}
               <div className="surface w-full p-4 shadow-[var(--shadow-card)]">
                 <p className="text-sm">{detail ?? headline}</p>
-                {road && coming ? <p className="mt-1 text-xs text-muted">{t('live.byRoad', { km: road.km < 10 ? road.km.toFixed(1) : String(Math.round(road.km)) })}</p> : null}
+                {road && coming ? (
+                  <p className="mt-1 text-xs text-muted">
+                    {t('live.byRoad', { km: road.km < 10 ? road.km.toFixed(1) : String(Math.round(road.km)) })}
+                  </p>
+                ) : null}
                 {eta && etaMinutes !== null ? (
                   <p className="mt-1 text-sm font-medium">
                     {etaMinutes <= 0
@@ -338,6 +360,13 @@ export function ChildLive({
           {eta?.approximate ? <p className="text-xs text-muted">{t('eta.approximate')}</p> : null}
 
           {tripId && !absent ? <TripSteps reached={stepIndex(live.lastEvent)} label={t('live.progress')} names={stepNames} /> : null}
+
+          {driverAvatar ? (
+            <div className="flex items-center gap-3">
+              <Avatar kind="driver" id={driverAvatar} avatar={driverAvatar} size="sm" />
+              <span className="text-sm text-muted">{tAvatar('yourDriver')}</span>
+            </div>
+          ) : null}
 
           {!tripId ? (
             <>

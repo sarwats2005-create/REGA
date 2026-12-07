@@ -16,6 +16,7 @@ export interface ParentRow {
   phone: string;
   active: boolean;
   children: string[];
+  avatar: string | null;
 }
 
 /** Parents: search + Add on one line, then one card of rows (phone) or a table (computer). */
@@ -47,7 +48,7 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
               <li key={p.id}>
                 <RowLink
                   href={`/admin/parents/${p.id}`}
-                  lead={<Avatar name={p.fullName} seed={p.id} />}
+                  lead={<Avatar kind="parent" id={p.id} avatar={p.avatar} />}
                   title={p.fullName || t('noName')}
                   subtitle={
                     <>
@@ -77,7 +78,7 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
                   <tr key={p.id} className={p.active ? '' : 'opacity-60'}>
                     <td>
                       <span className="flex items-center gap-3">
-                        <Avatar name={p.fullName} seed={p.id} small />
+                        <Avatar kind="parent" id={p.id} avatar={p.avatar} size="sm" />
                         <Link href={`/admin/parents/${p.id}`} className="row-link font-medium">
                           {p.fullName || t('noName')}
                         </Link>

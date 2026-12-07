@@ -33,7 +33,9 @@
     "turnOn": "Turn on",
     "turnOff": "Turn off",
     "done": "Done",
-    "add": "Add"
+    "add": "Add",
+    "unsaved": "Unsaved changes",
+    "undo": "Undo"
   },
   "roles": {
     "owner": "Platform owner",
@@ -768,5 +770,14 @@
     "saved": "School days saved.",
     "none": "No day chosen: every day will show as \"No school today\".",
     "count": "{count, plural, =0 {No days} one {# day a week} other {# days a week}}"
+  },
+  "avatar": {
+    "title": "Picture",
+    "hintSelf": "Choose a picture. People who can see your account see it.",
+    "hintStudent": "Choose a picture for this child. Real photos are never used.",
+    "choose": "Choose picture {n}",
+    "saved": "Picture saved",
+    "change": "Change picture",
+    "yourDriver": "Your driver"
   }
 }

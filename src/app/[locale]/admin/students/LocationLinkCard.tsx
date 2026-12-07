@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link2, MapPinHouse } from 'lucide-react';
+import { SectionCard } from '@/components/admin/SectionCard';
 import { Button } from '@/components/ui/Button';
-import { Card, CardHeader } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { ShareBox } from '@/components/ui/ShareBox';
 import type { ActionFail } from '@/lib/actions/result';
@@ -47,17 +47,14 @@ export function LocationLinkCard({
   }
 
   return (
-    <Card>
-      <CardHeader icon={<MapPinHouse className="size-5" />} tone="blue" title={t('linkTitle')} hint={t('linkHint')} />
-      <div className="mt-4 flex flex-col gap-3">
+    <SectionCard icon={<MapPinHouse className="size-4" />} title={t('linkTitle')} hint={t('linkHint')}>
+      <div className="flex flex-col gap-3">
         {homeInfo ? <Notice tone={hasHome ? 'success' : 'info'}>{homeInfo}</Notice> : null}
         {problem ? <Notice tone="error">{errorText(problem)}</Notice> : null}
         {link ? (
           <>
             <ShareBox shown={link.url} message={t('linkMessage', { url: link.url })} whatsappPhone={parentPhone} />
-            <p className="text-sm text-muted">
-              {t('linkExpires', { date: link.expiresText })}
-            </p>
+            <p className="text-sm text-muted">{t('linkExpires', { date: link.expiresText })}</p>
           </>
         ) : (
           <Button variant="secondary" block loading={busy} onClick={() => void make()} icon={<Link2 aria-hidden className="size-5" />}>
@@ -65,6 +62,6 @@ export function LocationLinkCard({
           </Button>
         )}
       </div>
-    </Card>
+    </SectionCard>
   );
 }

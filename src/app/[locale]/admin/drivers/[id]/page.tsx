@@ -3,15 +3,20 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Power, Route } from 'lucide-react';
 import { z } from 'zod';
+import { Avatar } from '@/components/admin/Avatar';
+import { CallButton } from '@/components/admin/CallButton';
+import { ProfileCard } from '@/components/admin/ProfileCard';
+import { RowLink } from '@/components/admin/RowLink';
+import { SectionCard } from '@/components/admin/SectionCard';
 import { RoleShell } from '@/components/shell/RoleShell';
-import { Card, CardHeader } from '@/components/ui/Card';
 import { ConfirmButton } from '@/components/ui/ConfirmButton';
-import { ListRow } from '@/components/ui/ListRow';
 import { LoadError } from '@/components/ui/LoadError';
 import { Notice } from '@/components/ui/Notice';
+import { Pill } from '@/components/ui/Pill';
 import { localeFromParams } from '@/i18n/params';
 import { setDriverActive } from '@/lib/actions/drivers';
 import { requireRole } from '@/lib/auth/roles';
+import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { DriverForm } from '../DriverForm';
@@ -47,27 +52,44 @@ export default async function DriverPage({ params }: { params: Params }) {
   }
   if (!driver || driver.role !== 'driver') notFound();
 
+  const avatars = await loadAvatars(supabase, 'profiles');
+  const activeRoutes = (routes ?? []).filter((r) => r.active).length;
+
   return (
-    <RoleShell role="admin" title={driver.full_name} back={back}>
+    <RoleShell role="admin" title={t('drivers.details')} back={back}>
       {!driver.active ? <Notice tone="warn">{t('drivers.offNotice')}</Notice> : null}
+      <ProfileCard
+        lead={<Avatar kind="driver" id={driver.id} avatar={avatars.get(driver.id)} size="lg" />}
+        title={driver.full_name}
+        subtitle={driver.phone ? <bdi className="num">{formatPhone(driver.phone)}</bdi> : undefined}
+        pills={<Pill tone={activeRoutes ? 'gray' : 'orange'}>{t('drivers.routesCount', { count: activeRoutes })}</Pill>}
+        end={driver.active && driver.phone ? <CallButton phone={driver.phone} label={t('drivers.call', { name: driver.full_name })} /> : null}
+      />
       <DriverForm driver={{ id: driver.id, fullName: driver.full_name, phone: driver.phone ? formatPhone(driver.phone) : '' }} />
-      <Card>
-        <CardHeader icon={<Route className="size-5" />} tone="blue" title={t('drivers.routes')} hint={t('drivers.routesHint')} />
-        <div className="mt-4 flex flex-col gap-3">
-          {(routes ?? []).length === 0 ? <p className="text-muted">{t('drivers.noRoutes')}</p> : null}
+      <SectionCard icon={<Route className="size-4" />} title={t('drivers.routes')} hint={t('drivers.routesHint')}>
+        {(routes ?? []).length === 0 ? <p className="text-muted">{t('drivers.noRoutes')}</p> : null}
+        <ul className="rows-in-card">
           {(routes ?? []).map((route) => (
-            <ListRow
-              key={route.id}
-              href={`/admin/routes/${route.id}`}
-              icon={<Route className="size-5" />}
-              tone="blue"
-              muted={!route.active}
-              title={route.name}
-              subtitle={`${t(`routes.types.${route.type}`)} · ${route.start_time.slice(0, 5)}`}
-            />
+            <li key={route.id}>
+              <RowLink
+                href={`/admin/routes/${route.id}`}
+                lead={
+                  <span className="icon-tile sm soft-tile" aria-hidden>
+                    <Route className="size-4" />
+                  </span>
+                }
+                title={route.name}
+                subtitle={
+                  <>
+                    {t(`routes.types.${route.type}`)} · <bdi className="num">{route.start_time.slice(0, 5)}</bdi>
+                  </>
+                }
+                muted={!route.active}
+              />
+            </li>
           ))}
-        </div>
-      </Card>
+        </ul>
+      </SectionCard>
       <ConfirmButton
         block
         variant="ghost"

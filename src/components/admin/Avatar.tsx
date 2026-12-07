@@ -1,3 +1,5 @@
+import { avatarKey, avatarSet, avatarSrc, type AvatarKind } from '@/lib/avatars';
+
 /** First letter of the first and last word ("Test Student 1" → "T1"). Works for every script. */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -9,17 +11,17 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-/** A steady colour per person (from their id), so rows are easy to tell apart. */
-function toneFor(seed: string): number {
-  let hash = 0;
-  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return Math.abs(hash) % 5;
-}
+export type AvatarSize = 'sm' | 'md' | 'lg' | 'xl';
 
-export function Avatar({ name, seed, small = false }: { name: string; seed: string; small?: boolean }) {
+/**
+ * A drawn avatar (never a photo). The background colour says the account type:
+ * lime = parent, blue = driver, grey = school staff, warm = student.
+ */
+export function Avatar({ kind, id, avatar, size = 'md' }: { kind: AvatarKind; id: string; avatar?: string | null; size?: AvatarSize }) {
   return (
-    <span aria-hidden className={`avatar ${small ? 'sm' : ''}`} data-tone={toneFor(seed)}>
-      {initials(name)}
+    <span aria-hidden className={`avatar ${size === 'md' ? '' : size}`} data-set={avatarSet(kind)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny local SVG, no optimisation needed */}
+      <img src={avatarSrc(avatarKey(kind, id, avatar))} alt="" width={64} height={64} loading="lazy" decoding="async" />
     </span>
   );
 }

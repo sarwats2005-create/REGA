@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { RoleShell } from '@/components/shell/RoleShell';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
+import { loadAvatars } from '@/lib/avatars.server';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { ParentForm } from '../ParentForm';
 
@@ -28,18 +29,15 @@ export default async function NewParentPage({
   const preselect = typeof student === 'string' && z.guid().safeParse(student).success ? student : undefined;
 
   const supabase = await createServerSupabase();
-  const { data: students } = await supabase
-    .from('students_admin')
-    .select('id, full_name, grade')
-    .eq('active', true)
-    .order('full_name');
+  const { data: students } = await supabase.from('students_admin').select('id, full_name, grade').eq('active', true).order('full_name');
+  const avatars = await loadAvatars(supabase, 'students');
   // Coming from a student's page: "Back" returns there.
   const back = preselect ? `/admin/students/${preselect}` : '/admin/parents';
 
   return (
     <RoleShell role="admin" title={t('parents.add')} back={{ href: back, label: t('common.back') }}>
       <ParentForm
-        students={(students ?? []).map((s) => ({ id: s.id, fullName: s.full_name, grade: s.grade }))}
+        students={(students ?? []).map((s) => ({ id: s.id, fullName: s.full_name, grade: s.grade, avatar: avatars.get(s.id) ?? null }))}
         preselect={preselect}
       />
     </RoleShell>

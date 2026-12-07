@@ -108,6 +108,11 @@ reports/exports, hardware trackers.
   Error screens use `StatusScreen` (`src/components/shell/StatusScreen.tsx`).
 - Motion: Motion + Animate UI (`@animate-ui/react`) for presses, tab bar, sliding numbers, animated icons
   (`src/components/icons/animated`). Everything must respect "reduce motion". No heavy backgrounds on driver/parent screens.
+- Avatars (owner 2026-12-07): drawn only, NEVER photos (no uploads; never a photo of a child). Style Notionists (DiceBear, CC0),
+  files `public/avatars/<key>.svg` made by `npm run avatars`; keys p01–p12 parent, d01–d12 driver, s01–s12 staff, k01–k12 student
+  (`src/lib/avatars.ts`, default from the id = SQL `avatar_default`). People pick their own on Account; admins pick a student's.
+  Parents see only their bus driver's avatar key, only while the bus is shown (`parent_bus_driver_avatar`). Migration 0015
+  (with 0014) is applied by the owner at the end of the redesign; until then avatars read with `loadAvatars` fall back to defaults.
 - Every screen: loading (skeleton), empty and error states.
 - Times stored UTC, shown Asia/Baghdad. Phones stored E.164 (`toE164`), shown LTR inside RTL (`.num`, `<bdi>`).
 - Only fake test data ("Test Student 1"). Never real children's names.

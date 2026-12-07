@@ -8,6 +8,7 @@ import { LoadError } from '@/components/ui/LoadError';
 import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
+import { loadAvatars } from '@/lib/avatars.server';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { StudentList } from './StudentList';
 
@@ -38,6 +39,7 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
     const name = routeName.get(stop.route_id);
     if (name) studentRoutes.set(stop.student_id, [...(studentRoutes.get(stop.student_id) ?? []), name]);
   }
+  const avatars = await loadAvatars(supabase, 'students');
   const total = (students ?? []).filter((s) => s.active).length;
 
   return (
@@ -67,6 +69,7 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
             hasHome: s.home_lat !== null,
             parents: parentCount.get(s.id) ?? 0,
             routes: studentRoutes.get(s.id) ?? [],
+            avatar: avatars.get(s.id) ?? null,
           }))}
         />
       )}

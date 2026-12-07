@@ -1,8 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { SteeringWheel } from 'lucide-react';
+import { KeyRound, PenLine, SteeringWheel } from 'lucide-react';
+import { PinBoxes } from '@/components/admin/PinBoxes';
+import { SaveBar } from '@/components/admin/SaveBar';
+import { SectionCard } from '@/components/admin/SectionCard';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -13,7 +16,6 @@ import { useRouter } from '@/i18n/navigation';
 import { saveDriver } from '@/lib/actions/drivers';
 import type { ActionFail } from '@/lib/actions/result';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
-import { normalizeDigits } from '@/lib/phone';
 
 export interface DriverValues {
   id: string;
@@ -37,6 +39,15 @@ export function DriverForm({ driver }: { driver?: DriverValues }) {
   const [problem, setProblem] = useState<ActionFail | null>(null);
   const [saved, setSaved] = useState(false);
   const [login, setLogin] = useState<{ id: string; phone: string; pin: string } | null>(null);
+  const formId = useId();
+  const [base, setBase] = useState({ fullName, phone });
+  const dirty = !isNew && (fullName !== base.fullName || phone !== base.phone || pin !== '');
+  function undo() {
+    setFullName(base.fullName);
+    setPhone(base.phone);
+    setPin('');
+    setProblem(null);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -49,6 +60,7 @@ export function DriverForm({ driver }: { driver?: DriverValues }) {
         setProblem(result);
         return;
       }
+      setBase({ fullName, phone });
       if (pin) setLogin({ id: result.data.id, phone, pin });
       else setSaved(true);
       setPin('');
@@ -86,42 +98,55 @@ export function DriverForm({ driver }: { driver?: DriverValues }) {
   const general = problem && !problem.field ? errorText(problem) : null;
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <Card>
-        <CardHeader icon={<SteeringWheel className="size-5" />} tone="blue" title={t('details')} />
-        <div className="mt-4 flex flex-col gap-4">
-          <Field label={t('name')} value={fullName} error={err('fullName')} onChange={(e) => setFullName(e.target.value)} autoComplete="off" />
-          <Field
-            label={t('phone')}
-            hint={isNew ? t('phoneHint') : t('phoneHintEdit')}
-            type="tel"
-            inputMode="tel"
-            ltr
-            autoComplete="off"
-            placeholder="0750 123 4567"
-            value={phone}
-            error={err('phone')}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <Field
-            label={isNew ? t('pin') : t('newPin')}
-            hint={isNew ? t('pinHint') : t('pinHintEdit')}
-            inputMode="numeric"
-            autoComplete="off"
-            ltr
-            inputClassName="input-code"
-            maxLength={4}
-            value={pin}
-            error={err('pin')}
-            onChange={(e) => setPin(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 4))}
-          />
-        </div>
-      </Card>
+    <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <SectionCard icon={<PenLine className="size-4" />} title={t('details')}>
+        <Field
+          label={t('name')}
+          value={fullName}
+          error={err('fullName')}
+          onChange={(e) => {
+            setSaved(false);
+            setFullName(e.target.value);
+          }}
+          autoComplete="off"
+        />
+        <Field
+          label={t('phone')}
+          hint={isNew ? t('phoneHint') : t('phoneHintEdit')}
+          type="tel"
+          inputMode="tel"
+          ltr
+          autoComplete="off"
+          placeholder="0750 123 4567"
+          value={phone}
+          error={err('phone')}
+          onChange={(e) => {
+            setSaved(false);
+            setPhone(e.target.value);
+          }}
+        />
+      </SectionCard>
+      <SectionCard icon={<KeyRound className="size-4" />} title={isNew ? t('pin') : t('newPin')}>
+        <PinBoxes
+          hideLabel
+          label={isNew ? t('pin') : t('newPin')}
+          hint={isNew ? t('pinHint') : t('pinHintEdit')}
+          error={err('pin')}
+          value={pin}
+          onChange={(next) => {
+            setSaved(false);
+            setPin(next);
+          }}
+        />
+      </SectionCard>
       {general ? <Notice tone="error">{general}</Notice> : null}
-      {saved ? <Notice tone="success">{tc('saved')}</Notice> : null}
-      <Button type="submit" size="lg" block loading={busy}>
-        {busy ? tc('saving') : isNew ? t('addButton') : tc('save')}
-      </Button>
+      {isNew ? (
+        <Button type="submit" size="lg" block loading={busy}>
+          {busy ? tc('saving') : t('addButton')}
+        </Button>
+      ) : (
+        <SaveBar formId={formId} dirty={dirty} busy={busy} saved={saved} onUndo={undo} />
+      )}
     </form>
   );
 }

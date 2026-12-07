@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ChevronRight, Globe, ShieldCheck, UserRound } from 'lucide-react';
+import { ChevronRight, Globe, ShieldCheck } from 'lucide-react';
+import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { AppShell } from '@/components/shell/AppShell';
 import { InstallPrompt } from '@/components/shell/InstallPrompt';
 import { LanguageSwitcher } from '@/components/shell/LanguageSwitcher';
@@ -46,9 +47,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
     >
       <Card>
         <div className="flex items-center gap-4">
-          <IconTile tone="purple" size="lg">
-            <UserRound className="size-6" />
-          </IconTile>
+          <AvatarPicker kind={profile.role} id={profile.id} avatar={profile.avatar ?? null} />
           <div className="min-w-0">
             <p className="truncate text-lg font-bold">{profile.full_name || roleLabel}</p>
             <p className="text-muted">{roleLabel}</p>
@@ -57,9 +56,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
         {school || profile.phone ? (
           <dl className="mt-4 divide-y divide-line border-t border-line">
             {school ? <Row label={t('account.school')} value={school.name} /> : null}
-            {profile.phone ? (
-              <Row label={t('account.phone')} value={<bdi className="num">{formatPhone(profile.phone)}</bdi>} />
-            ) : null}
+            {profile.phone ? <Row label={t('account.phone')} value={<bdi className="num">{formatPhone(profile.phone)}</bdi>} /> : null}
           </dl>
         ) : null}
       </Card>

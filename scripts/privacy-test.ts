@@ -244,6 +244,7 @@ async function main(): Promise<void> {
       check('School B admin may NOT join School A’s live bus channel', b !== true);
     }
     await liveChecks({ tripId, parentA: parentA.client, parentAId: parentA.userId, adminB, driver, anon });
+    await avatarChecks({ tripId, parentA: parentA.client, parentAId: parentA.userId, adminA, adminB, driver });
     await alertChecks({ tripId, parentA: parentA.client, parentAId: parentA.userId, adminB, driver, anon });
     {
       const { error } = await adminB.rpc('driver_post_position', { p_trip_id: tripId, p_lat: 1, p_lng: 1 });
@@ -761,6 +762,73 @@ async function liveChecks(who: {
     const { data: may } = await parentA.rpc('can_listen_trip', { p_topic: topic });
     check('Without consent, Parent A may not join the live channel', may !== true);
     await service.from('profiles').update({ consent_at: new Date().toISOString() }).eq('id', parentAId);
+  }
+}
+
+// ════════════════ Drawn avatars (migration 0015) ════════════════
+
+async function avatarChecks(who: {
+  tripId: string;
+  parentA: Client;
+  parentAId: string;
+  adminA: Client;
+  adminB: Client;
+  driver: Client;
+}): Promise<void> {
+  const { tripId, parentA, parentAId, adminA, adminB, driver } = who;
+  section('Drawn avatars (migration 0015)');
+  const { data: driverRow } = await service.from('profiles').select('id').eq('role', 'driver').eq('school_id', IDS.schoolA).limit(1).single();
+  try {
+    {
+      const { error } = await parentA.from('profiles').update({ avatar: 'p03' }).eq('id', parentAId);
+      const { data } = await service.from('profiles').select('avatar').eq('id', parentAId).single();
+      check('Parent A can pick their own avatar (parent set)', !error && data?.avatar === 'p03', error?.message);
+    }
+    {
+      const { error } = await parentA.from('profiles').update({ avatar: 'd01' }).eq('id', parentAId);
+      check('Parent A cannot pick an avatar from another set', Boolean(error), 'a driver avatar was saved on a parent');
+    }
+    if (driverRow) {
+      await parentA.from('profiles').update({ avatar: 'd05' }).eq('id', driverRow.id);
+      const { data } = await service.from('profiles').select('avatar').eq('id', driverRow.id).single();
+      check('Parent A cannot change the driver’s avatar', data?.avatar !== 'd05');
+    }
+    {
+      await adminB.from('students').update({ avatar: 'k07' }).eq('id', IDS.student1);
+      const { data } = await service.from('students').select('avatar').eq('id', IDS.student1).single();
+      check('Admin B cannot change a School A student’s avatar', data?.avatar !== 'k07');
+      const { error } = await adminA.from('students').update({ avatar: 'k07' }).eq('id', IDS.student1);
+      const { data: after } = await service.from('students').select('avatar').eq('id', IDS.student1).single();
+      check('Admin A can pick a School A student’s avatar (kids set)', !error && after?.avatar === 'k07', error?.message);
+    }
+    {
+      const { data } = await driver.from('students').select('avatar');
+      check('The driver cannot read students (avatars included)', (data ?? []).length === 0);
+    }
+    {
+      const { data, error } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student1 });
+      check(
+        'Trip running: Parent A sees ONLY an avatar key for their bus driver',
+        !error && typeof data === 'string' && /^d(0[1-9]|1[0-2])$/.test(data),
+        error?.message ?? String(data),
+      );
+    }
+    {
+      const { error } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student3 });
+      check('Parent A cannot ask about Parent B’s child’s driver', Boolean(error));
+      const { error: other } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.studentB1 });
+      check('Parent A cannot ask about a School B child’s driver', Boolean(other));
+    }
+    {
+      await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'absent' });
+      const { data } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student1 });
+      check('Child marked absent: Parent A no longer sees the driver’s avatar', data === null, String(data));
+    }
+  } finally {
+    await service.from('trip_events').delete().eq('trip_id', tripId);
+    await service.from('profiles').update({ avatar: null }).eq('id', parentAId);
+    if (driverRow) await service.from('profiles').update({ avatar: null }).eq('id', driverRow.id);
+    await service.from('students').update({ avatar: null }).eq('id', IDS.student1);
   }
 }
 

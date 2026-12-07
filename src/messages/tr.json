@@ -33,7 +33,9 @@
     "turnOn": "Aç",
     "turnOff": "Kapat",
     "done": "Tamam",
-    "add": "Ekle"
+    "add": "Ekle",
+    "unsaved": "Kaydedilmemiş değişiklikler",
+    "undo": "Geri al"
   },
   "roles": {
     "owner": "Platform sahibi",
@@ -768,5 +770,14 @@
     "saved": "Okul günleri kaydedildi.",
     "none": "Hiç gün seçilmedi: her gün \"Bugün okul yok\" olarak görünür.",
     "count": "{count, plural, =0 {Gün yok} other {Haftada # gün}}"
+  },
+  "avatar": {
+    "title": "Resim",
+    "hintSelf": "Bir resim seç. Hesabını görebilenler bu resmi görür.",
+    "hintStudent": "Bu çocuk için bir resim seç. Gerçek fotoğraf asla kullanılmaz.",
+    "choose": "{n}. resmi seç",
+    "saved": "Resim kaydedildi",
+    "change": "Resmi değiştir",
+    "yourDriver": "Şoförünüz"
   }
 }

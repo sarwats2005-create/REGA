@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { GraduationCap, House, Users } from 'lucide-react';
+import { House, PenLine, Users } from 'lucide-react';
+import { SaveBar } from '@/components/admin/SaveBar';
+import { SectionCard } from '@/components/admin/SectionCard';
 import { PinPicker } from '@/components/map/PinPicker';
 import { Button } from '@/components/ui/Button';
-import { Card, CardHeader } from '@/components/ui/Card';
 import { Field, SelectField, TextAreaField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { useRouter } from '@/i18n/navigation';
@@ -59,6 +60,30 @@ export function StudentForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ActionFail | null>(null);
   const [saved, setSaved] = useState(false);
+  const formId = useId();
+
+  // What is saved now, to know if anything changed (edit only) and to undo.
+  const [base, setBase] = useState({ fullName, grade, addressNote, home });
+  const dirty =
+    !isNew &&
+    (fullName !== base.fullName ||
+      grade !== base.grade ||
+      addressNote !== base.addressNote ||
+      home?.lat !== base.home?.lat ||
+      home?.lng !== base.home?.lng);
+  function undo() {
+    setFullName(base.fullName);
+    setGrade(base.grade);
+    setAddressNote(base.addressNote);
+    setHome(base.home);
+    setProblem(null);
+  }
+  function edit<T>(set: (value: T) => void) {
+    return (value: T) => {
+      set(value);
+      setSaved(false);
+    };
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -81,6 +106,7 @@ export function StudentForm({
       }
       if (isNew) router.push(`/admin/students/${result.data.id}`);
       else {
+        setBase({ fullName, grade, addressNote, home });
         setSaved(true);
         router.refresh();
       }
@@ -95,47 +121,42 @@ export function StudentForm({
   const general = problem && !problem.field ? errorText(problem) : null;
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <Card>
-        <CardHeader icon={<GraduationCap className="size-5" />} title={t('details')} />
-        <div className="mt-4 flex flex-col gap-4">
+    <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <SectionCard icon={<PenLine className="size-4" />} title={t('details')}>
+        <div className="grid grid-cols-[1fr_6.5rem] items-start gap-3">
           <Field
             label={t('name')}
             hint={t('nameHint')}
             value={fullName}
             error={err('fullName')}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => edit(setFullName)(e.target.value)}
             autoComplete="off"
           />
-          <Field label={t('grade')} value={grade} onChange={(e) => setGrade(e.target.value)} autoComplete="off" maxLength={20} />
+          <Field label={t('colClass')} value={grade} onChange={(e) => edit(setGrade)(e.target.value)} autoComplete="off" maxLength={20} />
         </div>
-      </Card>
+      </SectionCard>
 
-      <Card>
-        <CardHeader icon={<House className="size-5" />} tone="green" title={t('home')} hint={t('homeHint')} />
-        <div className="mt-4 flex flex-col gap-4">
-          <PinPicker value={home} onChange={setHome} fallbackCenter={home ?? fallbackCenter} />
-          {err('home') ? <p className="text-sm font-semibold text-bad">{err('home')}</p> : null}
-          <TextAreaField
-            label={t('addressNote')}
-            hint={t('addressNoteHint')}
-            value={addressNote}
-            maxLength={300}
-            onChange={(e) => setAddressNote(e.target.value)}
-          />
-        </div>
-      </Card>
+      <SectionCard icon={<House className="size-4" />} title={t('home')} hint={t('homeHint')}>
+        <PinPicker value={home} onChange={edit(setHome)} fallbackCenter={home ?? fallbackCenter} />
+        {err('home') ? <p className="text-sm font-semibold text-bad">{err('home')}</p> : null}
+        <TextAreaField
+          label={t('addressNote')}
+          hint={t('addressNoteHint')}
+          value={addressNote}
+          maxLength={300}
+          onChange={(e) => edit(setAddressNote)(e.target.value)}
+        />
+      </SectionCard>
 
       {isNew ? (
-        <Card>
-          <CardHeader icon={<Users className="size-5" />} tone="purple" title={t('parentSection')} hint={t('parentSectionHint')} />
-          <div className="mt-4 flex flex-col gap-4">
+        <SectionCard icon={<Users className="size-4" />} title={t('parentSection')} hint={t('parentSectionHint')}>
+          <div className="flex flex-col gap-4">
             {hasParents ? (
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t('parentSection')}>
-                <button type="button" className="chip" aria-pressed={parentMode === 'existing'} onClick={() => setParentMode('existing')}>
+              <div className="segmented" role="group" aria-label={t('parentSection')}>
+                <button type="button" aria-pressed={parentMode === 'existing'} onClick={() => setParentMode('existing')}>
                   {t('parentExisting')}
                 </button>
-                <button type="button" className="chip" aria-pressed={parentMode === 'new'} onClick={() => setParentMode('new')}>
+                <button type="button" aria-pressed={parentMode === 'new'} onClick={() => setParentMode('new')}>
                   {t('parentNew')}
                 </button>
               </div>
@@ -169,14 +190,17 @@ export function StudentForm({
               </>
             )}
           </div>
-        </Card>
+        </SectionCard>
       ) : null}
 
       {general ? <Notice tone="error">{general}</Notice> : null}
-      {saved ? <Notice tone="success">{tc('saved')}</Notice> : null}
-      <Button type="submit" size="lg" block loading={busy}>
-        {busy ? tc('saving') : isNew ? t('addButton') : tc('save')}
-      </Button>
+      {isNew ? (
+        <Button type="submit" size="lg" block loading={busy}>
+          {busy ? tc('saving') : t('addButton')}
+        </Button>
+      ) : (
+        <SaveBar formId={formId} dirty={dirty} busy={busy} saved={saved} onUndo={undo} />
+      )}
     </form>
   );
 }

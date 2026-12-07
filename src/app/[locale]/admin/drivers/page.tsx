@@ -13,6 +13,7 @@ import { Pill } from '@/components/ui/Pill';
 import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
+import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 
@@ -39,6 +40,7 @@ export default async function DriversPage({ params }: { params: Promise<{ locale
   }
 
   const list = drivers ?? [];
+  const avatars = await loadAvatars(supabase, 'profiles');
 
   return (
     <RoleShell
@@ -74,7 +76,7 @@ export default async function DriversPage({ params }: { params: Promise<{ locale
                 <div className="min-w-0 flex-1">
                   <RowLink
                     href={`/admin/drivers/${driver.id}`}
-                    lead={<Avatar name={driver.full_name} seed={driver.id} />}
+                    lead={<Avatar kind="driver" id={driver.id} avatar={avatars.get(driver.id)} />}
                     title={driver.full_name}
                     subtitle={<bdi className="num">{driver.phone ? formatPhone(driver.phone) : ''}</bdi>}
                     end={!driver.active ? <Pill>{t('common.off')}</Pill> : null}
