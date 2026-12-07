@@ -23,7 +23,7 @@ export function ProgressRing({
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.min(1, Math.max(0, value));
-  const color = tone === 'ink' ? 'var(--ink)' : 'var(--on-accent)';
+  const color = tone === 'ink' ? 'var(--ink)' : 'var(--lime)';
   const track = tone === 'ink' ? 'var(--s3)' : 'color-mix(in srgb, var(--on-accent) 16%, transparent)';
   return (
     <span

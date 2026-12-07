@@ -5,7 +5,7 @@
  * - Push alerts and tapping an alert (filled in Phase 5).
  * Bump VERSION whenever this file changes.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `rega-static-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/icons/badge-72.png'];

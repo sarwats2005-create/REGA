@@ -2,12 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CircleCheck, Navigation, Square, UserCheck, UserX } from 'lucide-react';
+import { ChevronDown, CircleCheck, ListOrdered, Navigation, Square, UserCheck, UserX } from 'lucide-react';
 import { DriverMap, type DriverMapStop } from '@/components/map/DriverMap';
-import { ProgressRing } from '@/components/ui/ProgressRing';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
-import { Card, CardHeader } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
 import { Sheet } from '@/components/ui/Sheet';
@@ -232,6 +231,7 @@ export function DriverTrip({
   }
 
   const doneCount = stops.length - remaining.length;
+  const upNext = remaining.filter((s) => s.studentId !== current?.studentId).slice(0, 2);
   /** Morning: the child gets ON at home. Afternoon: OFF at home. */
   const DONE_TYPE: TripEventType = routeType === 'morning' ? 'picked_up' : 'dropped_off';
   const nameOf = (id: string) => stops.find((s) => s.studentId === id)?.name ?? '';
@@ -304,21 +304,32 @@ export function DriverTrip({
       {gpsWeak ? <Notice tone="warn">{t('gpsWeak')}</Notice> : null}
       {!fix && !problem ? <Notice tone="warn">{t('gpsWaiting')}</Notice> : null}
       {!online ? <Notice tone="error">{t('offline', { count: waiting })}</Notice> : null}
-      <Notice tone="info">{t('keepOpenTrip')}</Notice>
 
       <div className="flex flex-col">
-        <DriverMap bus={here} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} />
+        <div className="relative">
+          <DriverMap bus={here} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} />
+          <span
+            className="pointer-events-none absolute start-3 top-3 z-[1] flex h-10 items-center gap-2 rounded-full bg-[var(--on-lime)] px-3.5 text-sm font-medium text-white"
+            role="status"
+          >
+            <span
+              aria-hidden
+              className={`size-2 rounded-full ${gpsLost || problem ? 'bg-[var(--danger)]' : gpsWeak || !fix ? 'bg-[var(--warn)]' : 'bg-lime'}`}
+            />
+            {gpsLost || problem ? t('gpsNo') : gpsWeak || !fix ? t('gpsWeakShort') : t('gpsOn')}
+          </span>
+        </div>
 
         <section className="sheet-card" aria-live="polite">
-          <div className="flex items-center gap-3">
-            <ProgressRing value={stops.length ? doneCount / stops.length : 0} size={44} label={t('stopsDone', { done: doneCount, total: stops.length })}>
-              <span className="disp num text-[0.8rem]">
-                {doneCount}/{stops.length}
-              </span>
-            </ProgressRing>
-            <div className="min-w-0 flex-1">
-              <p className="lab">{t('stops')}</p>
-              <p className="text-sm">{t('stopsDone', { done: doneCount, total: stops.length })}</p>
+          <div className="flex flex-col gap-2.5" role="group" aria-label={t('stopsDone', { done: doneCount, total: stops.length })}>
+            <div className="flex items-center justify-between gap-3">
+              <p className="lab">{current ? t('nextStop', { number: current.order, total: stops.length }) : t('stops')}</p>
+              <p className="text-sm text-muted">{t('doneCount', { count: doneCount })}</p>
+            </div>
+            <div className="stop-bars" aria-hidden>
+              {stops.map((s) => (
+                <i key={s.studentId} data-state={marks[s.studentId] ? 'done' : s.studentId === current?.studentId ? 'now' : 'later'} />
+              ))}
             </div>
           </div>
 
@@ -330,19 +341,18 @@ export function DriverTrip({
               rightLabel={t(`events.${DONE_TYPE}`)}
               leftLabel={t('events.absent')}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="lab text-warn">{t('nextStop', { number: current.order, total: stops.length })}</p>
-                  <h2 className="disp mt-1.5 text-[1.9rem] break-words">{current.name}</h2>
-                  {current.note ? <p className="mt-1 text-sm text-muted">{current.note}</p> : null}
-                </div>
-                <span className="stop-number size-11 text-[1.4rem]" aria-hidden>
+              <div className="flex items-start gap-3">
+                <span className="stop-number size-12 text-[1.4rem]" data-tone="lime" aria-hidden>
                   {current.order}
                 </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[1.375rem] leading-snug font-semibold break-words">{current.name}</h2>
+                  {current.note ? <p className="mt-0.5 text-sm text-muted">{current.note}</p> : null}
+                  <p className="mt-1 text-sm">
+                    {target ? (km !== null ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) }) : t('distanceUnknown')) : t('noHomePin')}
+                  </p>
+                </div>
               </div>
-              <p className="mt-2 text-sm">
-                {target ? (km !== null ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) }) : t('distanceUnknown')) : t('noHomePin')}
-              </p>
             </SwipeStop>
           ) : (
             <EmptyState icon={<CircleCheck className="size-7" />} tone="green" title={t('allDone')} body={t('allDoneBody')} />
@@ -365,7 +375,7 @@ export function DriverTrip({
           ) : null}
 
           {current ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 [&_.btn]:px-3 [&_.btn>span]:whitespace-nowrap">
               <Button variant="secondary" size="driver" onClick={() => void mark(current, 'absent')} icon={<UserX aria-hidden className="size-5" />}>
                 {t('events.absent')}
               </Button>
@@ -397,45 +407,69 @@ export function DriverTrip({
         </Button>
       ) : null}
 
-      <Card>
-        <CardHeader icon={<CircleCheck className="size-5" />} tone="green" title={t('stops')} hint={t('stopsDone', { done: doneCount, total: stops.length })} />
-        <ol className="mt-4 flex flex-col gap-2">
-          {stops.map((stop) => {
-            const m = marks[stop.studentId];
-            const isNext = current?.studentId === stop.studentId;
-            return (
-              <li key={stop.studentId}>
-                <button
-                  type="button"
-                  disabled={Boolean(m)}
-                  onClick={() => setSelected(stop.studentId)}
-                  className={`list-option ${isNext ? 'outline-2 outline-brand/40' : ''} ${m ? 'opacity-70' : ''}`}
-                  aria-current={isNext ? 'true' : undefined}
-                >
-                  <span className="stop-number" aria-hidden>
-                    {stop.order}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-start font-semibold">{stop.name}</span>
-                  {m ? (
-                    <Pill tone={m.type === 'absent' ? 'orange' : 'green'}>{t(`events.${m.type}`)}</Pill>
-                  ) : isNext ? (
-                    <Pill tone="brand">{t('next')}</Pill>
-                  ) : null}
-                </button>
+      {upNext.length > 0 ? (
+        <section className="surface px-4 py-1" aria-labelledby="up-next">
+          <h2 id="up-next" className="lab pt-3 pb-1">
+            {t('upNext')}
+          </h2>
+          <ul>
+            {upNext.map((stop) => (
+              <li key={stop.studentId} className="flex min-h-14 items-center gap-3 border-t border-line first:border-t-0">
+                <span className="stop-number" data-tone="soft" aria-hidden>
+                  {stop.order}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium">{stop.name}</span>
               </li>
-            );
-          })}
-        </ol>
-        <p className="mt-3 text-sm text-muted">{t('tapToChoose')}</p>
-      </Card>
-
-      {current ? (
-        <Button variant="ghost" size="driver" block onClick={() => setEndOpen(true)} icon={<Square aria-hidden className="size-5" />}>
-          {t('endTrip')}
-        </Button>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
-      <NavAppChoice />
+      <details className="surface group">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 font-medium text-brand [&::-webkit-details-marker]:hidden">
+          <ListOrdered aria-hidden className="size-5 flex-none" />
+          <span className="min-w-0 flex-1">{current ? t('allStops') : t('stops')}</span>
+          <ChevronDown aria-hidden className="size-5 flex-none transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="flex flex-col gap-3 px-4 pb-4">
+          <p className="text-sm text-muted">{t('tapToChoose')}</p>
+          <ol className="flex flex-col gap-2">
+            {stops.map((stop) => {
+              const m = marks[stop.studentId];
+              const isNext = current?.studentId === stop.studentId;
+              return (
+                <li key={stop.studentId}>
+                  <button
+                    type="button"
+                    disabled={Boolean(m)}
+                    onClick={() => setSelected(stop.studentId)}
+                    className={`list-option ${isNext ? 'outline-2 outline-brand/40' : ''} ${m ? 'opacity-70' : ''}`}
+                    aria-current={isNext ? 'true' : undefined}
+                  >
+                    <span className="stop-number" data-tone={isNext ? 'lime' : m ? undefined : 'soft'} aria-hidden>
+                      {stop.order}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-start font-semibold">{stop.name}</span>
+                    {m ? (
+                      <Pill tone={m.type === 'absent' ? 'orange' : 'green'}>{t(`events.${m.type}`)}</Pill>
+                    ) : isNext ? (
+                      <Pill tone="lime">{t('next')}</Pill>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {current ? (
+            <Button variant="secondary" size="driver" block onClick={() => setEndOpen(true)} icon={<Square aria-hidden className="size-5" />}>
+              {t('endTrip')}
+            </Button>
+          ) : null}
+          <NavAppChoice />
+        </div>
+      </details>
+
+      <p className="px-4 text-center text-sm text-muted">{t('keepOpenTrip')}</p>
 
       {navOpen && current && target ? (
         <NavScreen

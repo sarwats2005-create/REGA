@@ -1,39 +1,52 @@
 @import 'tailwindcss';
 
 /* ════════════════════════════════════════════════════════════════════
-   Rêga Bus design system v2: "Aurora × Whitewash"
-   Aurora's shapes and type (condensed uppercase numbers, pill controls,
-   hairline cards, no card shadows) in the Rêga palette:
-     Tangarine #F85014 = the ONE action / "the bus" colour
-     Daylight  #4891D1 = map, place, movement
-     White-wash #F9F9F9 = the ground
+   Rêga Bus design system v3: "Court" (owner palette, 2026-12-06)
+   Same shapes and type as v2 (pills, hairline cards, condensed numbers),
+   painted with the owner's three colours:
+     Elite Blue   #0250B0 = primary: the ONE action, the hero card, the map line, home pin
+     Volt Lime    #D0FF41 = "vibe and touch": the bus on the map, the current tab, small sparks.
+                            Always a BACKGROUND with navy text on it, never text on white.
+     Silver Cloud #C6D0DD = secondary: soft grounds, lines, secondary buttons
+   Text on Elite Blue is white; text on lime / silver is navy (--ink).
+   Green only means "done", red only "problem", amber only "late / check this".
    Light is the default; dark follows the phone (prefers-color-scheme).
-   Text on orange or blue is always near-black. Green only means "done".
    ════════════════════════════════════════════════════════════════════ */
 
 :root {
   color-scheme: light dark;
 
-  --bg: #f9f9f9;
+  --bg: #f4f6f9;
   --s1: #ffffff;
-  --s2: #f2f2f0;
-  --s3: #e9e9e6;
-  --s4: #dededa;
-  --line: #e7e7e4;
-  --line2: #d5d5d1;
-  --dove: #8c8c87;
-  --mute: #5f5f5a;
-  --ink: #141414;
+  --s2: #eef1f5;
+  --s3: #e2e7ee;
+  --s4: #c6d0dd;
+  --line: #e1e6ed;
+  --line2: #c6d0dd;
+  --dove: #7a8699;
+  --mute: #4e5a6b;
+  --ink: #0b1a33;
 
-  --accent: #f85014;
-  --on-accent: #141414;
-  --accent-text: #b93d0d;
-  --accent-soft: #fdebe3;
+  --accent: #0250b0;
+  --on-accent: #ffffff;
+  --accent-text: #0250b0;
+  --accent-soft: #e3ecf8;
 
-  --blue: #4891d1;
-  --on-blue: #141414;
-  --blue-text: #2d6da8;
-  --blue-soft: #e9f2fb;
+  --lime: #d0ff41;
+  --on-lime: #0b1a33;
+  --lime-soft: #f2fdd0;
+
+  --silver: #c6d0dd;
+  --on-silver: #0b1a33;
+
+  --blue: #0250b0;
+  --on-blue: #ffffff;
+  --blue-text: #0250b0;
+  --blue-soft: #e3ecf8;
+
+  --warn: #e08a00;
+  --warn-text: #8a5300;
+  --warn-soft: #fff2d9;
 
   --ok: #2f9e5e;
   --ok-text: #1f7a45;
@@ -44,11 +57,11 @@
   --danger-text: #b3321f;
   --danger-soft: #fbe9e6;
 
-  --map-bg: #eef1f3;
-  --scrim: rgb(20 20 20 / 0.45);
+  --map-bg: #e9eef4;
+  --scrim: rgb(11 26 51 / 0.45);
   /* Only floating things (tab bar, toasts, a dragged row) get a shadow; cards never do. */
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -14px rgb(0 0 0 / 0.22);
-  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.06), 0 18px 40px -14px rgb(0 0 0 / 0.3);
+  --shadow-card: 0 1px 2px rgb(11 26 51 / 0.05), 0 12px 32px -14px rgb(11 26 51 / 0.25);
+  --shadow-card-hover: 0 2px 4px rgb(11 26 51 / 0.06), 0 18px 40px -14px rgb(11 26 51 / 0.32);
 
   --dur-instant: 100ms;
   --dur-fast: 200ms;
@@ -63,26 +76,37 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0b0b;
-    --s1: #141414;
-    --s2: #1b1b1b;
-    --s3: #242424;
-    --s4: #2e2e2e;
-    --line: #232323;
-    --line2: #343434;
-    --dove: #6f6f6b;
-    --mute: #9b9b96;
-    --ink: #f5f5f3;
+    --bg: #07101f;
+    --s1: #0e1a2e;
+    --s2: #14223a;
+    --s3: #1c2c47;
+    --s4: #283a58;
+    --line: #1a2942;
+    --line2: #2a3c5c;
+    --dove: #6f7e96;
+    --mute: #a3b0c4;
+    --ink: #f2f5fa;
 
-    --accent: #ff5a1f;
-    --on-accent: #0a0a0a;
-    --accent-text: #ff8a5c;
-    --accent-soft: #3a1a0e;
+    --accent: #1b5fcc;
+    --on-accent: #ffffff;
+    --accent-text: #8db6ff;
+    --accent-soft: #13284a;
 
-    --blue: #5fa2de;
-    --on-blue: #0a0a0a;
-    --blue-text: #7db5e6;
-    --blue-soft: #142536;
+    --lime: #d0ff41;
+    --on-lime: #0b1a33;
+    --lime-soft: #26330a;
+
+    --silver: #c6d0dd;
+    --on-silver: #0b1a33;
+
+    --blue: #3b7fe6;
+    --on-blue: #ffffff;
+    --blue-text: #8db6ff;
+    --blue-soft: #13284a;
+
+    --warn: #f2c14e;
+    --warn-text: #f2c14e;
+    --warn-soft: #3a2a0a;
 
     --ok: #3dbe74;
     --ok-text: #6fd69b;
@@ -93,10 +117,10 @@
     --danger-text: #f0a496;
     --danger-soft: #3a1914;
 
-    --map-bg: #161718;
+    --map-bg: #111b2b;
     --scrim: rgb(0 0 0 / 0.6);
-    --shadow-card: 0 0 0 1px #2a2a2a, 0 12px 32px -14px rgb(0 0 0 / 0.8);
-    --shadow-card-hover: 0 0 0 1px #343434, 0 18px 40px -14px rgb(0 0 0 / 0.9);
+    --shadow-card: 0 0 0 1px #22324f, 0 12px 32px -14px rgb(0 0 0 / 0.8);
+    --shadow-card-hover: 0 0 0 1px #2a3c5c, 0 18px 40px -14px rgb(0 0 0 / 0.9);
   }
 }
 
@@ -117,7 +141,10 @@
   --color-line-2: var(--line2);
   --color-ok: var(--ok-text);
   --color-bad: var(--danger-text);
-  --color-warn: var(--accent-text);
+  --color-warn: var(--warn-text);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-silver: var(--silver);
   --color-info: var(--blue-text);
   --color-map: var(--blue);
   --color-gold: var(--mute);
@@ -254,7 +281,7 @@
     border-radius: 1.125rem;
     padding: 1rem;
   }
-  /* The ONE loud card per screen: solid Tangarine, near-black text, faint rings. */
+  /* The ONE loud card per screen: solid Elite Blue, white text, a Volt Lime ring in the corner. */
   .bg-hero {
     position: relative;
     isolation: isolate;
@@ -272,8 +299,8 @@
     inline-size: 9rem;
     block-size: 9rem;
     border-radius: 999px;
-    border: 2px solid color-mix(in srgb, var(--on-accent) 12%, transparent);
-    outline: 2px solid color-mix(in srgb, var(--on-accent) 8%, transparent);
+    border: 2px solid color-mix(in srgb, var(--lime) 70%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--on-accent) 10%, transparent);
     outline-offset: 2.5rem;
     pointer-events: none;
   }
@@ -282,10 +309,34 @@
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
-  .login-bg {
-    background:
-      linear-gradient(var(--accent), var(--accent)) top / 100% 17rem no-repeat,
-      var(--bg);
+  /* Login step 1: the whole top is Elite Blue, the role cards sit on a light sheet. */
+  .login-hero {
+    color: var(--on-accent);
+    background: var(--accent);
+  }
+  .login-sheet {
+    color: var(--ink);
+    background: var(--bg);
+    border-radius: 1.875rem 1.875rem 0 0;
+  }
+  /* The highlighted word in the big title ("live"): Volt Lime block, navy text. */
+  .login-mark {
+    color: var(--on-lime);
+    background: var(--lime);
+    border-radius: 0.6rem;
+    padding-inline: 0.18em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .login-ring {
+    position: absolute;
+    inset-inline-end: -4.5rem;
+    inset-block-start: -1.5rem;
+    inline-size: 12rem;
+    block-size: 12rem;
+    border-radius: 999px;
+    border: 2px solid var(--lime);
+    pointer-events: none;
   }
 
   /* ── buttons: pills ───────────────────────────────────────────── */
@@ -367,16 +418,21 @@
       background: var(--s2);
     }
   }
-  /* Outline pill on the orange hero. */
+  /* Outline pill on the blue hero. */
   .btn-on-dark {
     color: var(--on-accent);
     background: transparent;
     border: 1.5px solid var(--on-accent);
   }
-  /* Solid ink button on the orange hero (driver "Navigate"). */
+  /* Volt Lime button on the blue hero (driver "Navigate"): the "touch" colour, navy text. */
   .btn-light {
-    color: #f9f9f9;
-    background: var(--on-accent);
+    color: var(--on-lime);
+    background: var(--lime);
+  }
+  /* Quiet Silver Cloud pill (secondary choices that are not an outline). */
+  .btn-silver {
+    color: var(--on-silver);
+    background: var(--silver);
   }
 
   /* ── inputs ───────────────────────────────────────────────────── */
@@ -458,36 +514,544 @@
     color: var(--bg);
   }
 
-  /* ── bottom tab bar ───────────────────────────────────────────── */
+  /* ── bottom tab bar: navy, only the open tab shows its word (lime pill) ── */
+  .tab-bar {
+    background: var(--on-lime);
+    border: 1px solid color-mix(in srgb, var(--silver) 22%, transparent);
+  }
   .tab {
-    position: relative;
-    z-index: 1;
-    min-height: 3.5rem;
-    border-radius: 1.1rem;
+    min-height: 3rem;
+    min-width: 3rem;
+    border-radius: 999px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.125rem;
-    color: var(--dove);
-    font-size: 0.78rem;
+    padding-inline: 0.8125rem;
+    color: var(--silver);
+    font-size: 0.875rem;
     font-weight: 500;
-    transition: color var(--dur-fast) var(--ease-smooth);
+    transition:
+      background-color var(--dur-base) var(--ease-smooth),
+      color var(--dur-base) var(--ease-smooth);
   }
-  .tab span {
-    max-width: 100%;
+  .tab svg {
+    flex: none;
+  }
+  .tab[data-open='true'] {
+    background: var(--lime);
+    color: var(--on-lime);
+    padding-inline: 0.75rem;
+    font-size: 0.8125rem;
+  }
+  .tab:focus-visible {
+    outline: 2px solid var(--lime);
+    outline-offset: 2px;
+  }
+  .tab-label {
+    display: block;
     overflow: hidden;
     white-space: nowrap;
-    text-overflow: ellipsis;
-    padding-inline: 0.125rem;
   }
-  .tab[aria-current='page'] {
+  .tab-word {
+    display: block;
+    /* Its own width while the pill slides open: clipped by .tab-label, no "…" mid-slide. */
+    width: max-content;
+    /* Room left on a 360 px phone once the closed tabs (--tabs on the bar) are placed: a long word ends in "…". */
+    max-width: min(8.5rem, calc(100vw - 5.125rem - (var(--tabs, 5) - 1) * 3.125rem));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline-start: 0.375rem;
+  }
+
+  /* ── computer side menu ───────────────────────────────────────── */
+  .side-nav {
+    background: var(--s1);
+  }
+  .side-link {
+    min-height: 3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-inline: 0.875rem;
+    border-radius: 0.875rem;
+    color: var(--ink);
+    font-weight: 400;
+    transition: background-color var(--dur-fast) var(--ease-smooth);
+  }
+  .side-link svg {
+    flex: none;
+    color: var(--mute);
+  }
+  @media (hover: hover) {
+    .side-link:hover {
+      background: var(--s2);
+    }
+  }
+  .side-link[aria-current='page'] {
+    background: var(--lime);
+    color: var(--on-lime);
+    font-weight: 500;
+  }
+  .side-link[aria-current='page'] svg {
+    color: var(--on-lime);
+  }
+
+  /* A white pill button over a map (Full screen / Close). */
+  .map-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding-inline: 1rem 1.125rem;
+    border-radius: 999px;
+    background: var(--s1);
+    color: var(--ink);
+    border: 1px solid var(--line2);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    transition: transform var(--dur-fast) var(--ease-drawer);
+  }
+  .map-chip:active {
+    transform: scale(0.97);
+  }
+
+  /* ── small number cards (admin Today): icon tile + big number + word ── */
+  .kpi {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 4.5rem;
+    padding: 0.75rem 0.875rem;
+    background: var(--s1);
+    border: 1px solid var(--line);
+    border-radius: 1.125rem;
+  }
+  .kpi[data-tone='brand'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .kpi-label {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    color: var(--mute);
+  }
+  .kpi[data-tone='brand'] .kpi-label {
+    color: color-mix(in srgb, var(--on-accent) 85%, transparent);
+  }
+  /* "Needs attention" line: amber = check this. */
+  .attention-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 1rem;
+    background: var(--warn-soft);
+    color: var(--warn-text);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+  .progress-line {
+    height: 0.3125rem;
+    border-radius: 999px;
+    background: var(--s2);
+    overflow: hidden;
+  }
+  .progress-line > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+  }
+
+  /* ── admin lists (approved mockup 2026-12-07): count badge, round search, one card with rows ── */
+  .count-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.625rem;
+    padding-inline: 0.625rem;
+    border-radius: 999px;
+    background: var(--s2);
+    border: 1px solid var(--line);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ink);
+    flex: none;
+  }
+  .search-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: var(--target-main);
+    padding-inline: 1rem;
+    border-radius: 999px;
+    background: var(--s1);
+    border: 1px solid var(--line);
+    color: var(--dove);
+    transition: border-color var(--dur-fast) var(--ease-smooth);
+  }
+  .search-pill:focus-within {
+    border-color: var(--accent);
+  }
+  .search-pill input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    background: transparent;
+    color: var(--ink);
+    outline: none;
+  }
+  .search-pill input::placeholder {
+    color: var(--dove);
+  }
+  .search-pill input::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
+  .list-card {
+    background: var(--s1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .list-card > li + li,
+  .list-card tbody tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 4.25rem;
+    padding: 0.75rem 0.875rem;
+    transition: background-color var(--dur-fast) var(--ease-smooth);
+  }
+  .list-row:active {
+    background: var(--s2);
+  }
+  @media (hover: hover) {
+    .list-row:hover {
+      background: var(--s2);
+    }
+  }
+  /* Coloured initials: the tone only tells rows apart, it means nothing. */
+  /* Drawn avatar (Notionists, CC0). Black line art, so the tile stays light in dark mode too.
+     Colour = account type: lime parent, blue driver, grey staff, warm student. */
+  .avatar {
+    --av-bg: #e6ebf1;
+    display: block;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    flex: none;
+    border-radius: 0.875rem;
+    overflow: hidden;
+    background: var(--av-bg);
+    border: 1px solid color-mix(in srgb, var(--av-bg) 70%, #0b1a33 8%);
+  }
+  .avatar > img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .avatar.sm {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: 0.75rem;
+  }
+  .avatar.lg {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    border-radius: 1.125rem;
+  }
+  .avatar.xl {
+    inline-size: 5rem;
+    block-size: 5rem;
+    border-radius: 1.5rem;
+  }
+  .avatar[data-set='p'] {
+    --av-bg: #eef9c8;
+  }
+  .avatar[data-set='d'] {
+    --av-bg: #dce8f7;
+  }
+  .avatar[data-set='k'] {
+    --av-bg: #fdf0dc;
+  }
+  /* Small soft icon tile in section headers (owner style 2026-12-07). */
+  .soft-tile {
+    background: var(--s2);
+    border: 1px solid var(--line);
     color: var(--ink);
   }
-  /* The sliding highlight behind the current tab (Animate UI BottomNavigation). */
-  .tab-highlight {
-    background: var(--s3);
-    border-radius: 1.1rem;
+  /* Two or three choices in one soft pill (the pressed one is white, not blue: one blue button per screen). */
+  .segmented {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--s2);
+  }
+  .segmented > button {
+    flex: 1;
+    min-block-size: 3rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-weight: 500;
+    color: var(--mute);
+  }
+  .segmented > button[aria-pressed='true'] {
+    background: var(--s1);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  /* Rows inside a section card: hairlines between, no side padding (the card already has it). */
+  .rows-in-card > li + li {
+    border-top: 1px solid var(--line);
+  }
+  .rows-in-card .list-row {
+    padding-inline: 0;
+    border-radius: 0.75rem;
+  }
+  /* "+ Add a parent" under a list of rows: a quiet blue link, full width, 48 px tall. */
+  .add-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 3rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.25rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  /* A row you tick (avatar, name, tick box at the end). The whole row is the tap target. */
+  .pick-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 3.5rem;
+    padding-block: 0.5rem;
+    cursor: pointer;
+  }
+  .tick {
+    appearance: none;
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 0.5rem;
+    border: 1.5px solid var(--silver);
+    background: var(--s1);
+    display: grid;
+    place-items: center;
+  }
+  .tick:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .tick:checked::after {
+    content: '';
+    inline-size: 0.5rem;
+    block-size: 0.875rem;
+    border: solid #fff;
+    border-width: 0 2.5px 2.5px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  .tick:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Driver PIN: one invisible input over four big boxes. */
+  .pin-boxes {
+    position: relative;
+    display: flex;
+    gap: 0.625rem;
+  }
+  .pin-input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    opacity: 0;
+    font-size: 16px;
+    caret-color: transparent;
+  }
+  .pin-cell {
+    display: grid;
+    place-items: center;
+    inline-size: 3.5rem;
+    block-size: 3.75rem;
+    border-radius: 1rem;
+    border: 1px solid var(--line-2, var(--line));
+    background: var(--s1);
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .pin-boxes:focus-within .pin-cell[data-next] {
+    border: 2px solid var(--accent);
+  }
+  .pin-boxes:has(.pin-input[aria-invalid='true']) .pin-cell {
+    border-color: var(--bad, #c0392b);
+  }
+  /* Save bar of edit screens: navy, above the phone tab bar; on computers along the bottom of the content. */
+  .savebar {
+    position: fixed;
+    z-index: 40;
+    inset-inline: 0.75rem;
+    inset-block-end: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 1.25rem);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 4rem;
+    padding-block: 0.5rem;
+    padding-inline: 1.125rem 0.5rem;
+    border-radius: 1.375rem;
+    background: #0b1a33;
+    color: #fff;
+    font-size: 0.9375rem;
+  }
+  @media (min-width: 64rem) {
+    .savebar {
+      inset-inline: calc(16rem + 1.5rem) 1.5rem;
+      inset-block-end: 1.5rem;
+      max-inline-size: 72rem;
+    }
+  }
+  .savebar-undo {
+    min-block-size: 3rem;
+    padding-inline: 0.875rem;
+    border-radius: 999px;
+    color: rgb(255 255 255 / 0.85);
+  }
+  .savebar-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 3rem;
+    padding-inline: 1.375rem;
+    border-radius: 999px;
+    background: var(--lime);
+    color: #0b1a33;
+    font-weight: 600;
+  }
+  .savebar-save:disabled,
+  .savebar-undo:disabled {
+    opacity: 0.7;
+  }
+  /* Tap your avatar to change it: avatar + pencil badge + the word "Change picture". */
+  .avatar-edit {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 3rem;
+    border-radius: 1.5rem;
+    flex: none;
+  }
+  .avatar-edit-badge {
+    position: absolute;
+    inset-block-end: -0.25rem;
+    inset-inline-end: -0.25rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 999px;
+    background: var(--lime);
+    color: #0b1a33;
+    border: 2px solid var(--s1);
+  }
+  .avatar-choice {
+    aspect-ratio: 1;
+    min-block-size: 3rem;
+    border-radius: 1.25rem;
+    overflow: hidden;
+    background: #e6ebf1;
+    border: 2px solid transparent;
+  }
+  .avatar-choice[data-set='p'] {
+    background: #eef9c8;
+  }
+  .avatar-choice[data-set='d'] {
+    background: #dce8f7;
+  }
+  .avatar-choice[data-set='k'] {
+    background: #fdf0dc;
+  }
+  .avatar-choice > img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .avatar-choice[aria-checked='true'] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  /* The name link covers its whole table row, so the row opens with one tap. */
+  .row-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .row-link:focus-visible {
+    outline: none;
+  }
+  .data-table tbody tr:has(.row-link:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  /* Bus number plate. */
+  .plate {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.875rem;
+    padding-inline: 0.5rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 0.5rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    background: var(--s1);
+  }
+  .call-btn {
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    flex: none;
+    border-radius: 999px;
+    border: 1px solid var(--line2);
+    color: var(--ink);
+    background: var(--s1);
+    transition: transform var(--dur-fast) var(--ease-drawer);
+  }
+  .call-btn:active {
+    transform: scale(0.95);
+  }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .data-table th {
+    text-align: start;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mute);
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .data-table td {
+    padding: 0.625rem 1rem;
+  }
+  .data-table tbody tr {
+    position: relative;
+    transition: background-color var(--dur-fast) var(--ease-smooth);
+  }
+  @media (hover: hover) {
+    .data-table tbody tr:hover {
+      background: var(--s2);
+    }
   }
 
   /* ── language list ────────────────────────────────────────────── */
@@ -510,7 +1074,7 @@
   }
   .list-option[aria-current='true'] {
     background: var(--s1);
-    border-color: var(--ink);
+    border-color: var(--accent);
     font-weight: 500;
   }
 
@@ -546,8 +1110,12 @@
     border-radius: 1.25rem;
   }
   .icon-tile[data-tone='brand'] {
-    --tile-bg: var(--ink);
-    --tile-fg: var(--bg);
+    --tile-bg: var(--accent);
+    --tile-fg: var(--on-accent);
+  }
+  .icon-tile[data-tone='lime'] {
+    --tile-bg: var(--lime);
+    --tile-fg: var(--on-lime);
   }
   .icon-tile[data-tone='green'] {
     --tile-bg: var(--ok-soft);
@@ -558,8 +1126,8 @@
     --tile-fg: var(--danger-text);
   }
   .icon-tile[data-tone='orange'] {
-    --tile-bg: var(--accent-soft);
-    --tile-fg: var(--accent-text);
+    --tile-bg: var(--warn-soft);
+    --tile-fg: var(--warn-text);
   }
   .icon-tile[data-tone='blue'] {
     --tile-bg: var(--blue-soft);
@@ -587,12 +1155,21 @@
     background: var(--pill-bg);
   }
   .pill[data-tone='glass'] {
-    --pill-bg: var(--on-accent);
-    --pill-fg: var(--accent);
+    --pill-bg: var(--lime);
+    --pill-fg: var(--on-lime);
+  }
+  .pill[data-tone='lime'] {
+    --pill-bg: var(--lime);
+    --pill-fg: var(--on-lime);
+  }
+  /* On the blue hero: a soft white pill. */
+  .pill[data-tone='frost'] {
+    --pill-bg: color-mix(in srgb, var(--on-accent) 16%, transparent);
+    --pill-fg: var(--on-accent);
   }
   .pill[data-tone='brand'] {
-    --pill-bg: var(--ink);
-    --pill-fg: var(--bg);
+    --pill-bg: var(--accent);
+    --pill-fg: var(--on-accent);
   }
   .pill[data-tone='green'] {
     --pill-bg: var(--ok-soft);
@@ -603,8 +1180,8 @@
     --pill-fg: var(--danger-text);
   }
   .pill[data-tone='orange'] {
-    --pill-bg: var(--accent-soft);
-    --pill-fg: var(--accent-text);
+    --pill-bg: var(--warn-soft);
+    --pill-fg: var(--warn-text);
   }
   .pill[data-tone='blue'] {
     --pill-bg: var(--blue-soft);
@@ -707,8 +1284,8 @@
     --notice-fg: var(--ok-text);
   }
   .notice-warn {
-    --notice-bg: var(--accent-soft);
-    --notice-fg: var(--accent-text);
+    --notice-bg: var(--warn-soft);
+    --notice-fg: var(--warn-text);
   }
   /* Calm hint box (Aurora "note"). */
   .note {
@@ -741,9 +1318,12 @@
     transform: scale(0.97);
   }
   .chip[aria-pressed='true'] {
-    color: var(--bg);
-    background: var(--ink);
-    border-color: var(--ink);
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .chip b {
+    font-weight: 600;
   }
   .check-row {
     min-height: 3.5rem;
@@ -759,7 +1339,7 @@
   }
   .check-row:has(input:checked) {
     background: var(--s1);
-    border-color: var(--ink);
+    border-color: var(--accent);
   }
   .check-row input {
     inline-size: 1.4rem;
@@ -784,7 +1364,7 @@
     display: block;
     block-size: 100%;
     border-radius: 999px;
-    background: var(--ink);
+    background: var(--accent);
     transition: inline-size 600ms var(--ease-drawer);
   }
 
@@ -813,14 +1393,334 @@
     font-weight: 900;
     font-stretch: 72%;
     font-size: 1.15rem;
-    color: var(--bg);
-    background: var(--ink);
+    color: var(--on-accent);
+    background: var(--accent);
     font-variant-numeric: tabular-nums;
   }
-  .save-bar {
-    position: sticky;
-    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 0.75rem);
-    z-index: 20;
+  .stop-number[data-tone='lime'] {
+    color: var(--on-lime);
+    background: var(--lime);
+  }
+  .stop-number[data-tone='soft'] {
+    color: var(--ink);
+    background: var(--s2);
+  }
+  /* The driver's trip: one bar per stop (done = blue, next = lime, later = soft). */
+  .stop-bars {
+    display: flex;
+    gap: 3px;
+  }
+  .stop-bars > i {
+    flex: 1;
+    block-size: 6px;
+    border-radius: 999px;
+    background: var(--s2);
+  }
+  .stop-bars > i[data-state='done'] {
+    background: var(--accent);
+  }
+  .stop-bars > i[data-state='now'] {
+    background: var(--lime);
+    box-shadow: inset 0 0 0 1px var(--on-lime);
+  }
+  /* ── time picker ──────────────────────────────────────────────── */
+  /* The time as a big clock button; tap opens the picker sheet. */
+  .time-field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.125rem;
+    min-block-size: 4.25rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--s1);
+    text-align: start;
+  }
+  .time-field > .disp {
+    font-size: 2rem;
+    line-height: 1;
+    direction: ltr;
+  }
+  .time-field[data-invalid='true'] {
+    border-color: var(--color-bad);
+  }
+  .time-field:active {
+    transform: scale(0.99);
+  }
+  .time-big {
+    text-align: center;
+    font-size: 4rem;
+    line-height: 1;
+    direction: ltr;
+  }
+  .time-big > span {
+    padding-inline: 0.375rem;
+    border-radius: 0.75rem;
+    color: var(--on-lime);
+    background: var(--lime);
+  }
+  .time-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+  .time-grid > button {
+    min-block-size: 3rem;
+    border-radius: 0.875rem;
+    border: 1px solid var(--line);
+    background: var(--s1);
+    font-weight: 500;
+    font-size: 1.05rem;
+  }
+  .time-grid > button.dim {
+    color: var(--dove);
+  }
+  .time-grid > button[aria-pressed='true'] {
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* ── school days ─────────────────────────────────────────────── */
+  /* Phone: blue card, quick choices, the week, the hours, the note. Computer: week on the end side. */
+  .days-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .days-col {
+    display: contents;
+  }
+  .days-hero {
+    order: 1;
+  }
+  .days-presets {
+    order: 2;
+  }
+  .days-week {
+    order: 3;
+  }
+  .days-hours {
+    order: 4;
+  }
+  .days-note {
+    order: 5;
+  }
+  @media (min-width: 64rem) {
+    .days-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 1.25rem;
+    }
+    .days-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+  .days-hero {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+  .days-count {
+    font-size: 4rem;
+    line-height: 0.9;
+  }
+  .days-bar {
+    display: flex;
+    gap: 0.3rem;
+    margin-top: 0.75rem;
+  }
+  .days-bar > span {
+    flex: 1;
+    block-size: 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--on-accent) 25%, transparent);
+  }
+  .days-bar > span[data-on] {
+    background: var(--lime);
+  }
+  /* One weekday: the whole row is the switch. */
+  .day-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    inline-size: 100%;
+    min-block-size: 3.75rem;
+    text-align: start;
+  }
+  .switch {
+    position: relative;
+    flex: none;
+    inline-size: 3.25rem;
+    block-size: 2rem;
+    border-radius: 999px;
+    background: var(--silver);
+    transition: background-color 160ms ease;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.1875rem;
+    inset-inline-start: 0.1875rem;
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    border-radius: 999px;
+    background: #fff;
+    transition: transform 160ms ease;
+  }
+  [aria-checked='true'] > .switch {
+    background: var(--accent);
+  }
+  [aria-checked='true'] > .switch::after {
+    transform: translateX(1.25rem);
+  }
+  [dir='rtl'] [aria-checked='true'] > .switch::after {
+    transform: translateX(-1.25rem);
+  }
+  .day-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 0.75rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .switch,
+    .switch::after {
+      transition: none;
+    }
+  }
+
+  /* ── routes ─────────────────────────────────────────────────────── */
+  /* The start time big (07:00) with "Morning" under it: lead of a route card and the route's top card. */
+  .route-time {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    min-inline-size: 4.25rem;
+    gap: 0.25rem;
+  }
+  .route-time > .disp {
+    font-size: 2rem;
+    line-height: 1;
+    direction: ltr;
+  }
+  .route-time > span:last-child {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--mute);
+  }
+  .route-card {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-block-size: 5.5rem;
+    padding: 0.875rem 1rem;
+  }
+  /* One route: phone = one column (top card, map, stops, details); computer = stops | map + details. */
+  .route-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .route-col {
+    display: contents;
+  }
+  .route-top {
+    order: 1;
+  }
+  .route-map {
+    order: 2;
+  }
+  .route-stops {
+    order: 3;
+  }
+  .route-details {
+    order: 4;
+  }
+  @media (min-width: 64rem) {
+    .route-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      align-items: start;
+      gap: 1.25rem;
+    }
+    .route-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+  }
+  /* Stops as one line from the school through each home. */
+  .stop-line {
+    display: flex;
+    flex-direction: column;
+  }
+  .stop-line-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-block-size: 3.5rem;
+    border-radius: 1rem;
+    background: var(--s1);
+  }
+  .stop-line-row:not(:last-of-type)::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(1.05rem - 1px);
+    top: calc(50% + 1.05rem);
+    bottom: calc(-50% + 1.05rem);
+    inline-size: 2px;
+    background: var(--silver);
+  }
+  .stop-line-row.is-dragging {
+    outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .stop-line-row.is-dragging::after {
+    display: none;
+  }
+  /* A row you tap to pick something from a list (bus, driver). */
+  .choose-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    inline-size: 100%;
+    min-block-size: 3.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--s1);
+    text-align: start;
+  }
+  .choose-row:active {
+    transform: scale(0.99);
+  }
+  .choose-empty {
+    display: grid;
+    place-items: center;
+    color: var(--mute);
+    background: var(--s2);
+    font-weight: 600;
+  }
+  .pick-tick {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    flex: none;
+    border-radius: 999px;
+    border: 1.5px solid var(--silver);
+    display: grid;
+    place-items: center;
+  }
+  .pick-tick.on {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
   }
 
   /* ── maps ─────────────────────────────────────────────────────── */
@@ -862,6 +1762,53 @@
     flex-direction: column;
     gap: 0.875rem;
   }
+  /* The child's trip in three steps (hero + live sheet): done = blue, now = lime, later = soft. */
+  .trip-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+  .trip-step > i {
+    display: block;
+    block-size: 6px;
+    border-radius: 999px;
+    background: var(--s2);
+  }
+  .trip-step[data-state='done'] > i {
+    background: var(--accent);
+  }
+  .trip-step[data-state='now'] > i {
+    background: var(--lime);
+    box-shadow: inset 0 0 0 1px var(--on-lime);
+  }
+  .trip-step > span {
+    display: block;
+    margin-block-start: 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--mute);
+  }
+  .trip-step[data-state='now'] > span,
+  .trip-step[data-state='done'] > span {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .bg-hero .trip-step > i {
+    background: color-mix(in srgb, var(--on-accent) 22%, transparent);
+  }
+  .bg-hero .trip-step[data-state='done'] > i {
+    background: var(--on-accent);
+  }
+  .bg-hero .trip-step[data-state='now'] > i {
+    background: var(--lime);
+  }
+  .bg-hero .trip-step > span,
+  .bg-hero .trip-step[data-state] > span {
+    color: color-mix(in srgb, var(--on-accent) 85%, transparent);
+  }
+  .bg-hero .trip-step[data-state='now'] > span {
+    color: var(--on-accent);
+  }
   .sheet-card::before {
     content: '';
     align-self: center;
@@ -889,18 +1836,18 @@
   .map-home {
     position: relative;
   }
-  /* The bus: Tangarine. */
+  /* The bus: Volt Lime with a navy ring, so it stands out on any map. */
   .map-bus {
     inline-size: 2.75rem;
     block-size: 2.75rem;
     border-radius: 999px;
     display: grid;
     place-items: center;
-    color: var(--on-accent);
-    background: var(--accent);
-    border: 3px solid var(--s1);
+    color: var(--on-lime);
+    background: var(--lime);
+    border: 3px solid var(--ink);
     box-shadow:
-      0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent),
+      0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent),
       0 6px 16px -6px rgb(0 0 0 / 0.4);
     transition:
       background-color 0.3s ease,
@@ -930,7 +1877,7 @@
     background: var(--ink);
     pointer-events: none;
   }
-  /* The parent's own home: Daylight blue. */
+  /* The parent's own home: Elite Blue. */
   .map-home {
     inline-size: 2.6rem;
     block-size: 2.6rem;
@@ -963,7 +1910,7 @@
     opacity: 0.8;
   }
   .map-stop-next {
-    outline: 4px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline: 4px solid var(--lime);
   }
 
   .skip-link {
@@ -1050,8 +1997,13 @@
   box-shadow: none;
 }
 .map-box .maplibregl-ctrl-group button {
-  inline-size: 44px;
-  block-size: 44px;
+  inline-size: 48px;
+  block-size: 48px;
+}
+/* Maps with their own buttons on top (admin live map): zoom buttons sit under them. */
+.map-tools .maplibregl-ctrl-top-right,
+.map-tools .maplibregl-ctrl-top-left {
+  top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
 }
 .map-box .maplibregl-ctrl-group button + button {
   border-top-color: var(--line);

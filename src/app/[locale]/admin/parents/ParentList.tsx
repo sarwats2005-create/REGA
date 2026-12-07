@@ -2,10 +2,13 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Users } from 'lucide-react';
-import { Field } from '@/components/ui/Field';
-import { ListRow } from '@/components/ui/ListRow';
+import { AddLink } from '@/components/admin/AddLink';
+import { Avatar } from '@/components/admin/Avatar';
+import { RowLink } from '@/components/admin/RowLink';
+import { SearchPill } from '@/components/admin/SearchPill';
+import { ArrowRight01 } from '@/components/icons/animated';
 import { Pill } from '@/components/ui/Pill';
+import { Link } from '@/i18n/navigation';
 
 export interface ParentRow {
   id: string;
@@ -13,8 +16,10 @@ export interface ParentRow {
   phone: string;
   active: boolean;
   children: string[];
+  avatar: string | null;
 }
 
+/** Parents: search + Add on one line, then one card of rows (phone) or a table (computer). */
 export function ParentList({ parents }: { parents: ParentRow[] }) {
   const t = useTranslations('parents');
   const tc = useTranslations('common');
@@ -26,33 +31,75 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
     if (`${p.fullName} ${p.children.join(' ')}`.toLowerCase().includes(q)) return true;
     return digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits.replace(/^0/, ''));
   });
+  const kids = (p: ParentRow) => (p.children.length ? p.children.join('، ') : t('noChildren'));
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={tc('search')} hint={t('searchHint')} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="flex items-center gap-2">
+        <SearchPill label={tc('search')} placeholder={t('searchHint')} value={query} onChange={setQuery} />
+        <AddLink href="/admin/parents/new" short={tc('add')} label={t('add')} />
+      </div>
       {shown.length === 0 ? (
         <p className="py-6 text-center text-muted">{tc('noMatches')}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {shown.map((parent) => (
-            <li key={parent.id}>
-              <ListRow
-                href={`/admin/parents/${parent.id}`}
-                icon={<Users className="size-5" />}
-                tone="purple"
-                muted={!parent.active}
-                title={parent.fullName || t('noName')}
-                subtitle={
-                  <>
-                    <bdi className="num">{parent.phone}</bdi>
-                    {parent.children.length ? ` · ${parent.children.join('، ')}` : ` · ${t('noChildren')}`}
-                  </>
-                }
-                end={!parent.active ? <Pill>{tc('off')}</Pill> : null}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="list-card lg:hidden">
+            {shown.map((p) => (
+              <li key={p.id}>
+                <RowLink
+                  href={`/admin/parents/${p.id}`}
+                  lead={<Avatar kind="parent" id={p.id} avatar={p.avatar} />}
+                  title={p.fullName || t('noName')}
+                  subtitle={
+                    <>
+                      <bdi className="num">{p.phone}</bdi> · {kids(p)}
+                    </>
+                  }
+                  end={!p.active ? <Pill>{tc('off')}</Pill> : p.children.length === 0 ? <Pill tone="orange">{t('noChildren')}</Pill> : null}
+                  muted={!p.active}
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="list-card hidden lg:block">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('name')}</th>
+                  <th scope="col">{t('colPhone')}</th>
+                  <th scope="col">{t('colChildren')}</th>
+                  <th scope="col">
+                    <span className="sr-only">{tc('off')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((p) => (
+                  <tr key={p.id} className={p.active ? '' : 'opacity-60'}>
+                    <td>
+                      <span className="flex items-center gap-3">
+                        <Avatar kind="parent" id={p.id} avatar={p.avatar} size="sm" />
+                        <Link href={`/admin/parents/${p.id}`} className="row-link font-medium">
+                          {p.fullName || t('noName')}
+                        </Link>
+                      </span>
+                    </td>
+                    <td className="text-muted">
+                      <bdi className="num">{p.phone}</bdi>
+                    </td>
+                    <td className={p.children.length ? 'text-muted' : 'text-warn'}>{kids(p)}</td>
+                    <td className="w-24">
+                      <span className="flex items-center justify-end gap-2">
+                        {!p.active ? <Pill>{tc('off')}</Pill> : null}
+                        <ArrowRight01 aria-hidden size={20} className="text-dove rtl:rotate-180" />
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

@@ -64,7 +64,7 @@ export function PinPicker({
       markerRef.current.setLngLat([value.lng, value.lat]);
       return;
     }
-    const marker = new lib.Marker({ draggable: true, color: '#1e40af', scale: 1.2 })
+    const marker = new lib.Marker({ draggable: true, color: '#0250b0', scale: 1.2 })
       .setLngLat([value.lng, value.lat])
       .addTo(map);
     marker.on('dragend', () => {

@@ -182,9 +182,9 @@ export function NavScreen({
       />
 
       {/* Next turn */}
-      <div className="absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] overflow-hidden rounded-[1.5rem] bg-ink text-app" aria-live="polite">
+      <div className="absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] overflow-hidden rounded-[1.5rem] bg-accent text-on-accent" aria-live="polite">
         <div className="flex items-center gap-3 p-3.5">
-          <span className="grid size-14 flex-none place-items-center rounded-2xl bg-accent text-on-accent">
+          <span className="grid size-14 flex-none place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--on-accent)_16%,transparent)]">
             <TurnIcon type={arrived ? 10 : (next?.type ?? 6)} className="size-8" />
           </span>
           <div className="min-w-0">
@@ -213,12 +213,12 @@ export function NavScreen({
           </div>
         </div>
         {p?.then && !arrived ? (
-          <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--bg)_12%,var(--ink))] px-4 py-2 text-xs text-[color-mix(in_srgb,var(--bg)_75%,transparent)]">
+          <div className="flex items-center gap-2 border-t border-[color-mix(in_srgb,var(--on-accent)_22%,transparent)] px-4 py-2 text-xs text-[color-mix(in_srgb,var(--on-accent)_85%,transparent)]">
             {t('then')} <TurnIcon type={p.then.type} className="size-4" /> {turnText(p.then.type, p.then.exit)}
           </div>
         ) : null}
         {problem ? <p className="bg-[var(--danger)] px-4 py-2 text-xs font-medium text-[var(--on-danger)]" role="alert">{problem}</p> : null}
-        {state === 'rerouting' ? <p className="px-4 pb-2.5 text-xs text-[color-mix(in_srgb,var(--bg)_75%,transparent)]">{t('rerouting')}</p> : null}
+        {state === 'rerouting' ? <p className="px-4 pb-2.5 text-xs text-[color-mix(in_srgb,var(--on-accent)_85%,transparent)]">{t('rerouting')}</p> : null}
       </div>
 
       {/* Speed and map buttons */}
@@ -259,8 +259,11 @@ export function NavScreen({
       {/* Next stop and the two big buttons */}
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 rounded-t-[1.75rem] border-t border-line bg-app px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-3">
+          <span className="stop-number size-12 text-[1.4rem]" data-tone="lime" aria-hidden>
+            {stop.order}
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="lab truncate text-warn">
+            <p className="lab truncate">
               {t('toStop', { number: stop.order, total })} · {stop.name}
             </p>
             <div className="mt-1 flex items-baseline gap-2">

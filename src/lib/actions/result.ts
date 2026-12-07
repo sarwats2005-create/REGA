@@ -22,7 +22,11 @@ export const ACTION_ERRORS = [
   'tooManyStops',
   'childRequired',
   'locationInvalid',
+  'hoursInvalid',
   'linkInvalid',
+  'childNeedsParent',
+  'parentRequired',
+  'tooManyParents',
 ] as const;
 
 export type ActionError = (typeof ACTION_ERRORS)[number];
@@ -50,6 +54,10 @@ export function dbError(error: { code?: string; message?: string } | null | unde
   const message = error?.message ?? '';
   if (message.includes('bus_limit_reached')) return fail('busLimit');
   if (message.includes('too_many_stops')) return fail('tooManyStops');
+  if (message.includes('student_needs_parent')) return fail('childNeedsParent');
+  if (message.includes('too_many_parents')) return fail('tooManyParents');
+  if (message.includes('home_invalid')) return fail('locationInvalid', 'home');
+  if (message.includes('hours_invalid')) return fail('hoursInvalid');
   if (error?.code === '42501' || message.includes('not_allowed') || message.includes('row-level security')) {
     return fail('notAllowed');
   }

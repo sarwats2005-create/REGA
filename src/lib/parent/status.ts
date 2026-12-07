@@ -7,10 +7,10 @@ import type { Database, RouteType, TripEventType, TripStatus } from '@/types/dat
 
 export type ChildStatus = 'waiting' | 'on_the_way' | 'picked_up' | 'absent' | 'dropped_off' | 'finished';
 
-/** Colour = meaning: orange on the way, green done, red absent, gray nothing yet. */
+/** Colour = meaning: lime on the way, green done, red absent, gray nothing yet. */
 export const STATUS_TONE: Record<ChildStatus, Tone> = {
   waiting: 'gray',
-  on_the_way: 'orange',
+  on_the_way: 'lime',
   picked_up: 'green',
   absent: 'red',
   dropped_off: 'green',

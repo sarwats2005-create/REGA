@@ -8,7 +8,7 @@ import { deriveDriverPassword, driverEmail } from '../src/lib/auth/driver-creden
 import type { Database } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
 import { assertFakeDataOnly } from './lib/guard';
-import { EMAILS, IDS, PARENT_A_CHILDREN, todayBaghdad } from './lib/test-data';
+import { EMAILS, IDS, PARENT_A_CHILDREN, PARENT_B1_PHONE, todayBaghdad } from './lib/test-data';
 
 loadEnv();
 
@@ -244,6 +244,7 @@ async function main(): Promise<void> {
       check('School B admin may NOT join School A’s live bus channel', b !== true);
     }
     await liveChecks({ tripId, parentA: parentA.client, parentAId: parentA.userId, adminB, driver, anon });
+    await avatarChecks({ tripId, parentA: parentA.client, parentAId: parentA.userId, adminA, adminB, driver });
     await alertChecks({ tripId, parentA: parentA.client, parentAId: parentA.userId, adminB, driver, anon });
     {
       const { error } = await adminB.rpc('driver_post_position', { p_trip_id: tripId, p_lat: 1, p_lng: 1 });
@@ -384,6 +385,35 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     }
   }
 
+  section('School hours (migration 0016)');
+  {
+    const hours = async (id: string) => {
+      const { data } = await service.from('schools').select('school_start, school_end').eq('id', id).single();
+      return `${data?.school_start}-${data?.school_end}`;
+    };
+    const beforeA = await (service.from('schools').select('school_start, school_end').eq('id', IDS.schoolA).single()).then((r) => r.data);
+    const beforeB = await hours(IDS.schoolB);
+    try {
+      const { error } = await adminA.rpc('admin_set_school_hours', { p_start: '07:45', p_end: '13:15' });
+      check('Admin A can set their school hours', !error && (await hours(IDS.schoolA)) === '07:45:00-13:15:00', error?.message);
+      check('…and it changes only School A', (await hours(IDS.schoolB)) === beforeB);
+      const { error: bad } = await adminA.rpc('admin_set_school_hours', { p_start: '14:00', p_end: '13:00' });
+      check('School ending before it starts is refused', Boolean(bad));
+      for (const [name, client] of [
+        ['Parent A', parentA],
+        ['Driver', driver],
+        ['Logged-out visitor', anon],
+      ] as const) {
+        const { error: e } = await client.rpc('admin_set_school_hours', { p_start: '06:00', p_end: '12:00' });
+        check(`${name} cannot change school hours`, Boolean(e));
+      }
+      const { error: direct } = await adminA.from('schools').update({ school_start: '05:00' }).eq('id', IDS.schoolA).select('id');
+      check('Admin A cannot change school hours without the function', Boolean(direct) || (await hours(IDS.schoolA)) === '07:45:00-13:15:00');
+    } finally {
+      if (beforeA) await service.from('schools').update(beforeA).eq('id', IDS.schoolA);
+    }
+  }
+
   section('Stop order (Phase 2)');
   const order = [IDS.student1, IDS.student2, IDS.student3, IDS.student4];
   {
@@ -406,14 +436,22 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     check('Admin A can save their own route’s stop order', !okError && data === 4, okError?.message);
   }
 
+  await parentFirstChecks({ adminA, adminB, parentA, driver, anon });
+
   section('One-time location link (Phase 2)');
-  // A throw-away test student (fake) so real test homes are not touched.
-  const { data: temp, error: tempError } = await service
-    .from('students')
-    .insert({ school_id: IDS.schoolA, full_name: 'Test Student Link', grade: '1' })
-    .select('id')
-    .single();
-  if (tempError || !temp) throw new Error(`Could not make the link test student: ${tempError?.message}`);
+  // A throw-away test student (fake) so real test homes are not touched. It belongs to Test Parent B
+  // (every student needs a parent), so Parent A's own children stay the same.
+  const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
+  const { data: tempId, error: tempError } = await adminA.rpc('admin_create_student', {
+    p_full_name: 'Test Student Link',
+    p_grade: '1',
+    p_address_note: '',
+    p_lat: null,
+    p_lng: null,
+    p_parent_ids: [parentBId],
+  });
+  if (tempError || !tempId) throw new Error(`Could not make the link test student: ${tempError?.message}`);
+  const temp = { id: tempId };
   try {
     {
       const { error } = await adminB.from('location_tokens').insert({
@@ -483,6 +521,136 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     }
   } finally {
     await service.from('students').delete().eq('id', temp.id);
+  }
+}
+
+async function parentIdByPhone(phone: string): Promise<string> {
+  const { data, error } = await service.from('profiles').select('id').eq('role', 'parent').eq('phone', phone).single();
+  if (error || !data) throw new Error(`No parent with phone ${phone}. Did you run npm run seed?`);
+  return data.id;
+}
+
+// ════════════════ Migration 0014: a student needs a parent ════════════════
+
+/** Every temporary student name the parent-first checks may create (also if the migration is missing and an insert wrongly works). */
+const PARENT_FIRST_TEMP_NAMES = [
+  'Test Student No Parent',
+  'Test Student Wrong School Parent',
+  'Test Student Other School',
+  'Test Student Empty Parents',
+  'Test Student Bad Home',
+  'Test Student By Parent A',
+  'Test Student By Driver',
+  'Test Student By Logged-out visitor',
+  'Test Student Server Only',
+  'Test Student Parent First',
+];
+
+async function parentFirstChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  try {
+    await parentFirstChecksInner(who);
+  } finally {
+    await service.from('students').delete().in('full_name', PARENT_FIRST_TEMP_NAMES);
+  }
+}
+
+async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  const { adminA, adminB, parentA, driver, anon } = who;
+  section('A student needs a parent (migration 0014)');
+  const parentAId = await parentIdByPhone(need('TEST_PARENT_A_PHONE'));
+  const schoolBParentId = await parentIdByPhone(PARENT_B1_PHONE);
+  const countByName = async (name: string) =>
+    (await service.from('students').select('*', { count: 'exact', head: true }).eq('full_name', name)).count ?? -1;
+  const args = (name: string, parents: string[]) => ({
+    p_full_name: name,
+    p_grade: '1',
+    p_address_note: 'Test home',
+    p_lat: 36.2,
+    p_lng: 44.0,
+    p_parent_ids: parents,
+  });
+
+  {
+    const name = 'Test Student No Parent';
+    const { error } = await adminA.from('students').insert({ school_id: IDS.schoolA, full_name: name });
+    check(
+      'Admin A cannot add a student without a parent (plain insert)',
+      Boolean(error?.message.includes('student_needs_parent')) && (await countByName(name)) === 0,
+      error?.message ?? 'the insert worked',
+    );
+  }
+  {
+    const name = 'Test Student Wrong School Parent';
+    const { error } = await adminA.rpc('admin_create_student', args(name, [schoolBParentId]));
+    check('Admin A cannot link a School B parent to a new student', Boolean(error) && (await countByName(name)) === 0, error?.message);
+  }
+  {
+    const name = 'Test Student Other School';
+    const { error } = await adminB.rpc('admin_create_student', args(name, [parentAId]));
+    check('Admin B cannot add a student with a School A parent', Boolean(error) && (await countByName(name)) === 0, error?.message);
+  }
+  {
+    const { error } = await adminA.rpc('admin_create_student', args('Test Student Empty Parents', []));
+    check('Admin A cannot add a student with an empty parent list', Boolean(error?.message.includes('student_needs_parent')), error?.message);
+    const { error: home } = await adminA.rpc('admin_create_student', { ...args('Test Student Bad Home', [parentAId]), p_lat: 91 });
+    check('A home outside the world is refused', Boolean(home?.message.includes('home_invalid')), home?.message);
+  }
+  for (const [name, client] of [
+    ['Parent A', parentA],
+    ['Driver', driver],
+    ['Logged-out visitor', anon],
+  ] as const) {
+    const child = `Test Student By ${name}`;
+    const { error } = await client.rpc('admin_create_student', args(child, [parentAId]));
+    check(`${name} cannot add students (admin_create_student)`, Boolean(error) && (await countByName(child)) === 0, error?.message);
+  }
+  {
+    const { error } = await adminA.rpc('server_upsert_student', {
+      p_id: '00000000-0000-4000-d000-0000000000ff',
+      p_school_id: IDS.schoolA,
+      p_full_name: 'Test Student Server Only',
+      p_grade: '1',
+      p_address_note: '',
+      p_lat: null,
+      p_lng: null,
+      p_parent_ids: [parentAId],
+    });
+    check('School admins cannot call the server-only student function', Boolean(error) && (await countByName('Test Student Server Only')) === 0);
+  }
+
+  const { data: newId, error: createError } = await adminA.rpc('admin_create_student', args('Test Student Parent First', [parentAId]));
+  check('Admin A can add a student together with their parent', !createError && Boolean(newId), createError?.message);
+  if (!newId) return;
+  try {
+    {
+      const { data: links } = await service.from('parent_links').select('parent_id, school_id').eq('student_id', newId);
+      const { data: row } = await service.from('students').select('school_id, home_set_by').eq('id', newId).single();
+      check(
+        '…in School A, with exactly one parent link to Parent A and the home marked “set by admin”',
+        (links ?? []).length === 1 &&
+          links?.[0]?.parent_id === parentAId &&
+          links?.[0]?.school_id === IDS.schoolA &&
+          row?.school_id === IDS.schoolA &&
+          row?.home_set_by === 'admin',
+        JSON.stringify({ links, row }),
+      );
+    }
+    {
+      const { error } = await adminA.from('parent_links').delete().eq('student_id', newId);
+      const { count } = await service.from('parent_links').select('*', { count: 'exact', head: true }).eq('student_id', newId);
+      check(
+        'Removing the only parent of a student is refused',
+        Boolean(error?.message.includes('student_needs_parent')) && count === 1,
+        error?.message ?? `links now ${count}`,
+      );
+    }
+    {
+      const { error } = await adminA.from('students').delete().eq('id', newId);
+      const { count } = await service.from('students').select('*', { count: 'exact', head: true }).eq('id', newId);
+      check('Deleting the student itself is allowed (its parent link goes with it)', !error && count === 0, error?.message ?? `still ${count}`);
+    }
+  } finally {
+    await service.from('students').delete().eq('id', newId);
   }
 }
 
@@ -623,6 +791,73 @@ async function liveChecks(who: {
     const { data: may } = await parentA.rpc('can_listen_trip', { p_topic: topic });
     check('Without consent, Parent A may not join the live channel', may !== true);
     await service.from('profiles').update({ consent_at: new Date().toISOString() }).eq('id', parentAId);
+  }
+}
+
+// ════════════════ Drawn avatars (migration 0015) ════════════════
+
+async function avatarChecks(who: {
+  tripId: string;
+  parentA: Client;
+  parentAId: string;
+  adminA: Client;
+  adminB: Client;
+  driver: Client;
+}): Promise<void> {
+  const { tripId, parentA, parentAId, adminA, adminB, driver } = who;
+  section('Drawn avatars (migration 0015)');
+  const { data: driverRow } = await service.from('profiles').select('id').eq('role', 'driver').eq('school_id', IDS.schoolA).limit(1).single();
+  try {
+    {
+      const { error } = await parentA.from('profiles').update({ avatar: 'p03' }).eq('id', parentAId);
+      const { data } = await service.from('profiles').select('avatar').eq('id', parentAId).single();
+      check('Parent A can pick their own avatar (parent set)', !error && data?.avatar === 'p03', error?.message);
+    }
+    {
+      const { error } = await parentA.from('profiles').update({ avatar: 'd01' }).eq('id', parentAId);
+      check('Parent A cannot pick an avatar from another set', Boolean(error), 'a driver avatar was saved on a parent');
+    }
+    if (driverRow) {
+      await parentA.from('profiles').update({ avatar: 'd05' }).eq('id', driverRow.id);
+      const { data } = await service.from('profiles').select('avatar').eq('id', driverRow.id).single();
+      check('Parent A cannot change the driver’s avatar', data?.avatar !== 'd05');
+    }
+    {
+      await adminB.from('students').update({ avatar: 'k07' }).eq('id', IDS.student1);
+      const { data } = await service.from('students').select('avatar').eq('id', IDS.student1).single();
+      check('Admin B cannot change a School A student’s avatar', data?.avatar !== 'k07');
+      const { error } = await adminA.from('students').update({ avatar: 'k07' }).eq('id', IDS.student1);
+      const { data: after } = await service.from('students').select('avatar').eq('id', IDS.student1).single();
+      check('Admin A can pick a School A student’s avatar (kids set)', !error && after?.avatar === 'k07', error?.message);
+    }
+    {
+      const { data } = await driver.from('students').select('avatar');
+      check('The driver cannot read students (avatars included)', (data ?? []).length === 0);
+    }
+    {
+      const { data, error } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student1 });
+      check(
+        'Trip running: Parent A sees ONLY an avatar key for their bus driver',
+        !error && typeof data === 'string' && /^d(0[1-9]|1[0-2])$/.test(data),
+        error?.message ?? String(data),
+      );
+    }
+    {
+      const { error } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student3 });
+      check('Parent A cannot ask about Parent B’s child’s driver', Boolean(error));
+      const { error: other } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.studentB1 });
+      check('Parent A cannot ask about a School B child’s driver', Boolean(other));
+    }
+    {
+      await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'absent' });
+      const { data } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student1 });
+      check('Child marked absent: Parent A no longer sees the driver’s avatar', data === null, String(data));
+    }
+  } finally {
+    await service.from('trip_events').delete().eq('trip_id', tripId);
+    await service.from('profiles').update({ avatar: null }).eq('id', parentAId);
+    if (driverRow) await service.from('profiles').update({ avatar: null }).eq('id', driverRow.id);
+    await service.from('students').update({ avatar: null }).eq('id', IDS.student1);
   }
 }
 

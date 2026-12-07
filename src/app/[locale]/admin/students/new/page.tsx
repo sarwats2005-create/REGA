@@ -13,17 +13,34 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t('add') };
 }
 
-export default async function NewStudentPage({ params }: { params: Promise<{ locale: string }> }) {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function NewStudentPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ parent?: string | string[] }>;
+}) {
   const locale = await localeFromParams(params);
   setRequestLocale(locale);
   const { profile } = await requireRole(locale, 'admin');
   const t = await getTranslations();
   const supabase = await createServerSupabase();
+  const query = await searchParams;
+  const parentParam = typeof query.parent === 'string' && UUID.test(query.parent) ? query.parent : null;
+  const { data: parentRows } = await supabase
+    .from('profiles')
+    .select('id, full_name, phone')
+    .eq('role', 'parent')
+    .eq('active', true)
+    .order('full_name');
+  const parents = (parentRows ?? []).map((p) => ({ id: p.id, fullName: p.full_name ?? '', phone: p.phone }));
   const center = await schoolMapCenter(supabase, profile.school_id ?? '');
 
   return (
     <RoleShell role="admin" title={t('students.add')} back={{ href: '/admin/students', label: t('common.back') }}>
-      <StudentForm fallbackCenter={center} />
+      <StudentForm fallbackCenter={center} parents={parents} presetParentId={parentParam} />
     </RoleShell>
   );
 }

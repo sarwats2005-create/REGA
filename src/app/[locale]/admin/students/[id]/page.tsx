@@ -3,18 +3,23 @@ import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { Power, Route, UserPlus, Users } from 'lucide-react';
 import { z } from 'zod';
+import { Avatar } from '@/components/admin/Avatar';
+import { CallButton } from '@/components/admin/CallButton';
+import { ProfileCard } from '@/components/admin/ProfileCard';
+import { RowLink } from '@/components/admin/RowLink';
+import { SectionCard } from '@/components/admin/SectionCard';
+import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { RoleShell } from '@/components/shell/RoleShell';
-import { ButtonLink } from '@/components/ui/ButtonLink';
-import { Card, CardHeader } from '@/components/ui/Card';
 import { ConfirmButton } from '@/components/ui/ConfirmButton';
-import { ListRow } from '@/components/ui/ListRow';
 import { LoadError } from '@/components/ui/LoadError';
 import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
+import { Link } from '@/i18n/navigation';
 import { localeFromParams } from '@/i18n/params';
 import { setStudentActive } from '@/lib/actions/students';
 import { schoolMapCenter } from '@/lib/admin/map-center';
 import { requireRole } from '@/lib/auth/roles';
+import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { LocationLinkCard } from '../LocationLinkCard';
@@ -74,83 +79,111 @@ export default async function StudentPage({ params }: { params: Params }) {
       : null;
   const firstParentPhone = (parents ?? []).find((p) => p.active && p.phone)?.phone ?? undefined;
 
+  const { data: avatarRow } = await supabase.from('students').select('avatar').eq('id', id).maybeSingle();
+  const parentAvatars = parentIds.length ? await loadAvatars(supabase, 'profiles') : new Map<string, string | null>();
+  const activeRoutes = (routes ?? []).filter((r) => r.active);
+  const subtitle = [student.grade ? t('students.gradeShort', { grade: student.grade }) : null, activeRoutes[0]?.name ?? t('students.noRoute')]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
-    <RoleShell role="admin" title={student.full_name} back={back}>
+    <RoleShell role="admin" title={student.full_name} back={back} wide>
       {!student.active ? <Notice tone="warn">{t('students.offNotice')}</Notice> : null}
 
-      <StudentForm
-        student={{
-          id: student.id,
-          fullName: student.full_name,
-          grade: student.grade,
-          addressNote: student.address_note,
-          home,
-        }}
-        fallbackCenter={center}
-      />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">
+          <ProfileCard
+            lead={<AvatarPicker kind="student" id={student.id} avatar={avatarRow?.avatar ?? null} studentId={student.id} />}
+            title={student.full_name}
+            subtitle={subtitle}
+            pills={
+              <>
+                {home ? <Pill tone="green">{t('students.homeSet')}</Pill> : <Pill tone="orange">{t('students.noHome')}</Pill>}
+                <Pill tone={(parents ?? []).length ? 'gray' : 'orange'}>{t('students.parentsCount', { count: (parents ?? []).length })}</Pill>
+              </>
+            }
+          />
+          <StudentForm
+            student={{
+              id: student.id,
+              fullName: student.full_name,
+              grade: student.grade,
+              addressNote: student.address_note,
+              home,
+            }}
+            fallbackCenter={center}
+          />
+        </div>
 
-      {student.active ? (
-        <LocationLinkCard studentId={student.id} homeInfo={homeInfo} hasHome={Boolean(home)} parentPhone={firstParentPhone} />
-      ) : null}
+        <div className="flex flex-col gap-4">
+          <SectionCard icon={<Users className="size-4" />} title={t('students.parents')} hint={t('students.parentsHint')}>
+            {(parents ?? []).length === 0 ? <p className="text-muted">{t('students.noParents')}</p> : null}
+            <ul className="rows-in-card">
+              {(parents ?? []).map((parent) => (
+                <li key={parent.id} className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <RowLink
+                      href={`/admin/parents/${parent.id}`}
+                      lead={<Avatar kind="parent" id={parent.id} avatar={parentAvatars.get(parent.id)} size="sm" />}
+                      title={parent.full_name || t('parents.noName')}
+                      subtitle={parent.phone ? <bdi className="num">{formatPhone(parent.phone)}</bdi> : undefined}
+                      end={!parent.active ? <Pill>{t('common.off')}</Pill> : null}
+                      muted={!parent.active}
+                      arrow={!(parent.active && parent.phone)}
+                    />
+                  </div>
+                  {parent.active && parent.phone ? (
+                    <CallButton phone={parent.phone} label={t('drivers.call', { name: parent.full_name || formatPhone(parent.phone) })} />
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            {student.active ? (
+              <Link href={`/admin/parents/new?student=${student.id}`} className="add-row">
+                <UserPlus aria-hidden className="size-5" />
+                {t('students.addParent')}
+              </Link>
+            ) : null}
+          </SectionCard>
 
-      <Card>
-        <CardHeader icon={<Users className="size-5" />} tone="purple" title={t('students.parents')} hint={t('students.parentsHint')} />
-        <div className="mt-4 flex flex-col gap-3">
-          {(parents ?? []).length === 0 ? <p className="text-muted">{t('students.noParents')}</p> : null}
-          {(parents ?? []).map((parent) => (
-            <ListRow
-              key={parent.id}
-              href={`/admin/parents/${parent.id}`}
-              icon={<Users className="size-5" />}
-              tone="purple"
-              muted={!parent.active}
-              title={parent.full_name || t('parents.noName')}
-              subtitle={parent.phone ? <bdi className="num">{formatPhone(parent.phone)}</bdi> : undefined}
-              end={!parent.active ? <Pill>{t('common.off')}</Pill> : null}
-            />
-          ))}
+          <SectionCard icon={<Route className="size-4" />} title={t('students.routes')} hint={t('students.routesHint')}>
+            {(routes ?? []).length === 0 ? <p className="text-muted">{t('students.noRoutes')}</p> : null}
+            <ul className="rows-in-card">
+              {(routes ?? []).map((route) => (
+                <li key={route.id}>
+                  <RowLink
+                    href={`/admin/routes/${route.id}`}
+                    lead={
+                      <span className="icon-tile sm soft-tile" aria-hidden>
+                        <Route className="size-4" />
+                      </span>
+                    }
+                    title={route.name}
+                    subtitle={t(`routes.types.${route.type}`)}
+                    muted={!route.active}
+                  />
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
+
           {student.active ? (
-            <ButtonLink
-              href={`/admin/parents/new?student=${student.id}`}
-              variant="secondary"
-              block
-              icon={<UserPlus aria-hidden className="size-5" />}
-            >
-              {t('students.addParent')}
-            </ButtonLink>
+            <LocationLinkCard studentId={student.id} homeInfo={homeInfo} hasHome={Boolean(home)} parentPhone={firstParentPhone} />
           ) : null}
-        </div>
-      </Card>
 
-      <Card>
-        <CardHeader icon={<Route className="size-5" />} tone="blue" title={t('students.routes')} hint={t('students.routesHint')} />
-        <div className="mt-4 flex flex-col gap-3">
-          {(routes ?? []).length === 0 ? <p className="text-muted">{t('students.noRoutes')}</p> : null}
-          {(routes ?? []).map((route) => (
-            <ListRow
-              key={route.id}
-              href={`/admin/routes/${route.id}`}
-              icon={<Route className="size-5" />}
-              tone="blue"
-              muted={!route.active}
-              title={route.name}
-              subtitle={t(`routes.types.${route.type}`)}
-            />
-          ))}
+          <ConfirmButton
+            block
+            variant="ghost"
+            icon={<Power aria-hidden className="size-5" />}
+            label={student.active ? t('students.turnOff') : t('students.turnOn')}
+            title={student.active ? t('students.turnOffTitle') : t('students.turnOnTitle')}
+            body={student.active ? t('students.turnOffBody') : t('students.turnOnBody')}
+            confirmLabel={student.active ? t('common.turnOff') : t('common.turnOn')}
+            confirmVariant={student.active ? 'danger' : 'ok'}
+            action={setStudentActive.bind(null, student.id, !student.active)}
+          />
         </div>
-      </Card>
-
-      <ConfirmButton
-        block
-        variant="ghost"
-        icon={<Power aria-hidden className="size-5" />}
-        label={student.active ? t('students.turnOff') : t('students.turnOn')}
-        title={student.active ? t('students.turnOffTitle') : t('students.turnOnTitle')}
-        body={student.active ? t('students.turnOffBody') : t('students.turnOnBody')}
-        confirmLabel={student.active ? t('common.turnOff') : t('common.turnOn')}
-        confirmVariant={student.active ? 'danger' : 'ok'}
-        action={setStudentActive.bind(null, student.id, !student.active)}
-      />
+      </div>
     </RoleShell>
   );
 }

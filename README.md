@@ -64,6 +64,7 @@ npx supabase db push
 **If `db push` fails:** open **SQL Editor** in Supabase and run each file from `supabase/migrations/`
 in order (oldest first, 0100 … 1100). Paste the file, click **Run**, then do the next one.
 `db push` uses the IPv4 pooler `aws-1-ap-northeast-1.pooler.supabase.com:5432` (user `postgres.<ref>`).
+After running a migration in the SQL Editor, record it with `npx supabase migration repair --status applied <version>`.
 
 ### 7. Make the live bus private
 **Project Settings → Realtime → Settings** → turn **off** "Allow public access".

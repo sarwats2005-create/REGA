@@ -32,7 +32,10 @@
     "off": "Kapalı",
     "turnOn": "Aç",
     "turnOff": "Kapat",
-    "done": "Tamam"
+    "done": "Tamam",
+    "add": "Ekle",
+    "unsaved": "Kaydedilmemiş değişiklikler",
+    "undo": "Geri al"
   },
   "roles": {
     "owner": "Platform sahibi",
@@ -46,6 +49,13 @@
     "tabParent": "Veli",
     "tabDriver": "Şoför",
     "tabStaff": "Okul personeli",
+    "heroTitle": "Çocuğunuzun servisini <hl>canlı</hl> izleyin",
+    "roleParentHint": "Servisi ve ne zaman geleceğini görün",
+    "roleDriverHint": "Seferinizi başlatın, durakları görün",
+    "roleStaffHint": "Servisleri, güzergâhları ve öğrencileri yönetin",
+    "parentIntro": "Telefonunuza 6 haneli bir kod göndeririz. Şifre gerekmez.",
+    "driverIntro": "Cep numaranızı ve okulun verdiği 4 haneli PIN'i yazın.",
+    "staffIntro": "Size verilen e-posta ve şifreyi yazın.",
     "phone": "Cep telefonu",
     "phoneHint": "Örnek: ⁦0750 123 4567⁩",
     "sendCode": "Kod gönder",
@@ -156,7 +166,8 @@
     "buses": "Servisler",
     "busesUsed": "{count} / {limit}",
     "drivers": "Şoförler",
-    "homesMissing": "Ev işareti yok"
+    "homesMissing": "Ev işareti yok",
+    "missingHomesShort": "{count} öğrencinin ev işareti yok"
   },
   "today": {
     "title": "Bugün",
@@ -194,7 +205,14 @@
     "expected": "Yaklaşık {time}",
     "noHome": "Ev işareti yok",
     "editRoute": "Bu güzergâhı düzenle",
-    "dayOffHint": "Okul günü değil"
+    "dayOffHint": "Okul günü değil",
+    "kpiOnRoad": "{count, plural, other {Yoldaki servis}}",
+    "kpiPicked": "Bindi",
+    "kpiAbsent": "Gelmedi",
+    "kpiNotStarted": "Başlamadı",
+    "attention": "Dikkat edilecekler",
+    "noGpsItem": "{route}: yeni servis konumu yok",
+    "lateItem": "{route} başlamadı ({time})"
   },
   "driver": {
     "title": "Bugün",
@@ -301,10 +319,24 @@
         "12": "Soldan devam edin",
         "13": "Sağdan devam edin"
       }
-    }
+    },
+    "startAt": "Başlangıç",
+    "stopsLabel": "Durak",
+    "laterToday": "Bugünkü diğer seferler",
+    "backupApp": "Yedek harita uygulaması (Rêga Bus dışında açılır)",
+    "gpsOn": "GPS açık",
+    "gpsNo": "GPS yok",
+    "gpsWeakShort": "GPS zayıf",
+    "doneCount": "{count} tamam",
+    "upNext": "Sıradaki",
+    "allStops": "Tüm duraklar · Seferi bitir"
   },
   "parent": {
     "title": "Çocuklarım",
+    "hello": "Merhaba",
+    "yourChildren": "Çocuklarınız",
+    "nextTripToday": "Sonraki sefer · bugün",
+    "nextTripLater": "Sonraki sefer",
     "noChildrenTitle": "Henüz çocuk yok",
     "noChildrenBody": "Okulunuz henüz telefon numaranıza bir çocuk bağlamadı. Lütfen okula sorun.",
     "noRoute": "Henüz bir servis güzergâhında değil.",
@@ -339,7 +371,8 @@
       "fullMap": "Tam ekran harita",
       "closeMap": "Haritayı kapat",
       "followBus": "Otobüsü takip et",
-      "byRoad": "Yoldan {km} km"
+      "byRoad": "Yoldan {km} km",
+      "live": "Canlı"
     },
     "eta": {
       "arrives": "Yaklaşık {minutes} dk sonra gelir · <t>{time}</t>",
@@ -386,6 +419,7 @@
   "privacy": {
     "title": "Gizlilik politikası",
     "updated": "Son güncelleme: {date}",
+    "shortTitle": "Kısaca",
     "intro": "Bu sayfa Rêga Bus'ın neleri sakladığını ve bunları kimin görebileceğini açıklar.",
     "p1": "Verilerinizin sahibi okulunuzdur. Rêga Bus bunları okul adına saklar.",
     "p2": "Çocuğun ev konumu yalnızca servisi ve varış saatini o çocuğun kendi velisine ve sefer sırasında şoföre göstermek için kullanılır.",
@@ -431,8 +465,12 @@
     "passwordMismatch": "İki şifre aynı değil.",
     "tooManyStops": "Bir güzergâhta en fazla 300 durak olabilir.",
     "childRequired": "En az bir çocuk seçin.",
+    "childNeedsParent": "Her öğrencinin en az bir velisi olmalı. Bu çocuk için bir veli bırakın.",
+    "parentRequired": "Bir veli seçin veya velinin cep telefonunu yazın.",
+    "tooManyParents": "Bir öğrencinin en fazla 4 velisi olabilir.",
     "locationInvalid": "Bu konum kaydedilemedi. Tekrar deneyin.",
-    "linkInvalid": "Bu bağlantı artık çalışmıyor. Okuldan yeni bir bağlantı isteyin."
+    "linkInvalid": "Bu bağlantı artık çalışmıyor. Okuldan yeni bir bağlantı isteyin.",
+    "hoursInvalid": "Okul, başladıktan sonra bitmeli."
   },
   "share": {
     "copy": "Kopyala",
@@ -457,7 +495,9 @@
     "bus": "Servis",
     "busStale": "Servis (bir dakikadan uzun süredir yeni konum yok)",
     "yourHome": "Eviniz",
-    "adminMapLabel": "Yoldaki okul servislerinin haritası"
+    "adminMapLabel": "Yoldaki okul servislerinin haritası",
+    "live": "Canlı harita",
+    "fullScreen": "Tam ekran"
   },
   "password": {
     "title": "Şifre",
@@ -476,9 +516,6 @@
     "add": "Öğrenci ekle",
     "emptyTitle": "Henüz öğrenci yok",
     "emptyBody": "İlk öğrencinizi ekleyin, sonra evini haritada işaretleyin.",
-    "filterAll": "Tümü ({count})",
-    "filterNoHome": "Ev işareti yok ({count})",
-    "filterOff": "Kapalı ({count})",
     "filterLabel": "Göster",
     "gradeShort": "Sınıf {grade}",
     "parentsCount": "{count} veli",
@@ -491,8 +528,12 @@
     "homeHint": "Servis bu noktaya gelir. Yalnızca bu çocuğun velileri ve güzergâhın şoförü görebilir.",
     "addressNote": "Şoför için not",
     "addressNoteHint": "Örneğin: mavi kapı, ikinci kat, fırının yanı.",
-    "parentOptional": "Veli (atlayabilirsiniz)",
-    "parentOptionalHint": "Veli bu numara ve SMS koduyla giriş yapar.",
+    "parentSection": "Veli (zorunlu)",
+    "parentSectionHint": "Veli zorunludur. Birini seçin veya yenisini ekleyin.",
+    "parentExisting": "Mevcut veli",
+    "parentNew": "Yeni veli",
+    "parentPick": "Veli seçin",
+    "parentPickPlaceholder": "Veli seçin…",
     "parentPhone": "Velinin cep telefonu",
     "parentPhoneHint": "Örnek: ⁦0750 123 4567⁩",
     "parentName": "Velinin adı",
@@ -517,7 +558,17 @@
     "linkHint": "Bir bağlantı gönderin. Veli onu evde açıp “Konumumu kullan” düğmesine dokunur. Bağlantı bir kez ve 7 gün boyunca çalışır.",
     "linkMessage": "Merhaba, çocuğunuzun okulundan yazıyoruz. Okul servisinin evinizi bulabilmesi için lütfen bu bağlantıyı evde açıp “Konumumu kullan” düğmesine dokunun:\n{url}",
     "linkExpires": "Bağlantı {date} tarihine kadar çalışır.",
-    "linkMake": "Konum bağlantısı oluştur"
+    "linkMake": "Konum bağlantısı oluştur",
+    "searchPlaceholder": "Ad veya sınıf",
+    "chipAll": "Tümü",
+    "chipNoParent": "Velisi yok",
+    "homeSet": "Ev işareti var",
+    "colName": "Ad",
+    "colClass": "Sınıf",
+    "colParents": "Veliler",
+    "colHome": "Ev işareti",
+    "colRoute": "Güzergâh",
+    "noRoute": "Güzergâh yok"
   },
   "parents": {
     "title": "Veliler",
@@ -541,7 +592,9 @@
     "turnOffTitle": "Bu veli kapatılsın mı?",
     "turnOffBody": "Siz tekrar açana kadar giriş yapamaz.",
     "turnOnTitle": "Bu veli açılsın mı?",
-    "turnOnBody": "Tekrar giriş yapıp çocuklarını görebilir."
+    "turnOnBody": "Tekrar giriş yapıp çocuklarını görebilir.",
+    "colPhone": "Telefon",
+    "colChildren": "Çocuklar"
   },
   "buses": {
     "title": "Servisler",
@@ -558,7 +611,10 @@
     "seats": "Koltuk",
     "deleteConfirm": "{plate} plakalı servis silinsin mi? Onu kullanan güzergâhlar servissiz kalır.",
     "deleteYes": "Evet, sil",
-    "delete": "Servisi sil"
+    "delete": "Servisi sil",
+    "planLabel": "Planınızdaki servisler",
+    "planOf": "/ {limit}",
+    "noDriver": "Şoför yok"
   },
   "drivers": {
     "title": "Şoförler",
@@ -590,7 +646,8 @@
     "turnOffTitle": "Bu şoför kapatılsın mı?",
     "turnOffBody": "Siz tekrar açana kadar giriş yapamaz. Güzergâhları için başka bir şoför seçin.",
     "turnOnTitle": "Bu şoför açılsın mı?",
-    "turnOnBody": "PIN numarasıyla tekrar giriş yapabilir."
+    "turnOnBody": "PIN numarasıyla tekrar giriş yapabilir.",
+    "call": "{name} kişisini ara"
   },
   "routes": {
     "title": "Güzergâhlar",
@@ -616,7 +673,6 @@
     "noDriversYet": "Önce ana sayfadan şoför ekleyin.",
     "chooseLater": "Sonra seç",
     "addButton": "Güzergâhı ekle",
-    "saveDetails": "Bilgileri kaydet",
     "offNotice": "Bu güzergâh kapalı. Şoför onu görmez.",
     "turnOff": "Bu güzergâhı kapat",
     "turnOn": "Bu güzergâhı aç",
@@ -637,15 +693,23 @@
     "noHome": "Ev işareti yok",
     "missingHomes": "{count} öğrencinin ev işareti yok; haritada görünmezler.",
     "addStudents": "Öğrenci ekle",
-    "stopsSaved": "Duraklar kaydedildi.",
-    "undo": "Geri al",
-    "saveStops": "Durakları kaydet",
     "stopNumber": "{number}. durak",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
     "removeStop": "Bu güzergâhtan çıkar",
     "nobodyToAdd": "Tüm öğrenciler zaten bu güzergâhta.",
-    "addPicked": "{count} öğrenci ekle"
+    "addPicked": "{count} öğrenci ekle",
+    "busAndDriver": "Otobüs ve şoför",
+    "chooseBus": "Otobüs seçin",
+    "chooseDriver": "Şoför seçin",
+    "school": "Okul",
+    "leaves": "{time} saatinde çıkar",
+    "chipAll": "Tümü",
+    "chipNeedsWork": "Eksik var",
+    "filterLabel": "Güzergâhları göster",
+    "lateWarning": "Otobüs {time} saatinde çıkıyor ama okul {start} saatinde başlıyor. Çocuklar geç kalabilir.",
+    "earlyWarning": "Otobüs {time} saatinde çıkıyor ama okul {end} saatinde bitiyor. Çocuklar hâlâ derste.",
+    "schoolHoursLine": "Okul: {hours}"
   },
   "link": {
     "title": "Ev konumu",
@@ -709,10 +773,46 @@
     "d4": "Perşembe",
     "d5": "Cuma",
     "d6": "Cumartesi",
-    "save": "Okul günlerini kaydet",
-    "saving": "Kaydediliyor…",
-    "saved": "Okul günleri kaydedildi.",
     "none": "Hiç gün seçilmedi: her gün \"Bugün okul yok\" olarak görünür.",
+    "s0": "Paz",
+    "s1": "Pzt",
+    "s2": "Sal",
+    "s3": "Çar",
+    "s4": "Per",
+    "s5": "Cum",
+    "s6": "Cmt",
+    "range": "{from} – {to}",
+    "listSeparator": ", ",
+    "noneShort": "Okul günü yok",
+    "perWeek": "{count, plural, other {haftada okul günü}}",
+    "quick": "Hızlı seçimler",
+    "today": "Bugün",
+    "school": "Okul",
+    "dayOff": "Tatil",
+    "hoursTitle": "Okul saatleri",
+    "hoursHint": "Yeni güzergâhlar saatini buradan alır. Uymayan bir güzergâh uyarı alır.",
+    "starts": "Okul başlar",
+    "ends": "Okul biter",
+    "endsBeforeStart": "Okul, başladıktan sonra bitmeli.",
+    "hoursSoon": "Okul saatleri: {hours}. Bir sonraki uygulama güncellemesinden sonra değiştirebilirsiniz.",
     "count": "{count, plural, =0 {Gün yok} other {Haftada # gün}}"
+  },
+  "avatar": {
+    "title": "Resim",
+    "hintSelf": "Bir resim seç. Hesabını görebilenler bu resmi görür.",
+    "hintStudent": "Bu çocuk için bir resim seç. Gerçek fotoğraf asla kullanılmaz.",
+    "choose": "{n}. resmi seç",
+    "saved": "Resim kaydedildi",
+    "change": "Resmi değiştir",
+    "yourDriver": "Şoförünüz"
+  },
+  "timePicker": {
+    "tapToChange": "Değiştirmek için dokunun",
+    "half": "Sabah veya öğleden sonra",
+    "am": "Sabah",
+    "pm": "Öğleden sonra",
+    "hour": "Saat",
+    "minutes": "Dakika",
+    "done": "Tamam"
   }
 }

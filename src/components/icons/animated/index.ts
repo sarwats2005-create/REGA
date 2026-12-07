@@ -1,4 +1,4 @@
-// Animated Hugeicons from Animate UI (https://animate-ui.com, MIT + Commons Clause), copied as source
+// Animated Hugeicons from Animate UI (and two from hugeicons-animated.com, MIT, rewrapped) (https://animate-ui.com, MIT + Commons Clause), copied as source
 // the way `npx shadcn add @animate-ui/...` would. Each icon animates when its trigger fires:
 // `animate` (true = play now), or wrap a button in <AnimateIcon animateOnTap> so a tap plays it.
 // Phones set to "reduce motion" see them still.
@@ -12,6 +12,7 @@ export { CheckmarkCircle02 } from './checkmark-circle-02';
 export { CircleX } from './circle-x';
 export { Clock01 } from './clock-01';
 export { Copy01 } from './copy-01';
+export { Expand } from './expand';
 export { Globe02 } from './globe-02';
 export { Home03 } from './home-03';
 export { Info } from './info';
@@ -36,6 +37,8 @@ export { ShieldCheck } from './shield-check';
 export { Trash } from './trash';
 export { TriangleAlert } from './triangle-alert';
 export { User } from './user';
+export { UserCheck01 } from './user-check-01';
+export { UserRemove01 } from './user-remove-01';
 export { Users } from './users';
 export { WifiOff01 } from './wifi-off-01';
 export { AnimateIcon } from '@animate-ui/react/icons';

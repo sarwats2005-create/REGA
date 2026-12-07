@@ -10,8 +10,10 @@
     "prebuild": "tsx scripts/copy-map-worker.ts",
     "lint": "eslint . && tsx scripts/check-rtl.ts && tsx scripts/check-messages.ts",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run lint && npm run build",
+    "test:unit": "tsx --test 'src/**/*.test.ts'",
+    "check": "npm run typecheck && npm run test:unit && npm run lint && npm run build",
     "icons": "tsx scripts/make-icons.ts",
+    "avatars": "tsx scripts/make-avatars.ts",
     "seed": "tsx scripts/seed.ts",
     "test:privacy": "tsx scripts/privacy-test.ts",
     "demo": "tsx scripts/demo.ts",
@@ -43,6 +45,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@dicebear/core": "^9.4.3",
+    "@dicebear/notionists": "^9.4.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^24",

@@ -45,6 +45,23 @@ Database changes: you run `npm run db:push` on your laptop (Claude cannot reach 
 
 ---
 
+## Every student needs a parent (since 2026-12-07)
+
+A student must always have at least one parent. The database enforces it.
+
+- **Deleting a parent's login** in the Supabase dashboard is refused while they are a child's only parent
+  ("Database error deleting user"). First give the child another parent, or turn the student off / delete the student. Then delete the login.
+- **Applying migration 0014** (`supabase/migrations/20261207001400_parent_first.sql`):
+  1. Open **SQL Editor** in Supabase and run this check. It must show `0`:
+     `select count(*) from public.students s where not exists (select 1 from public.parent_links pl where pl.student_id = s.id);`
+  2. If it is not 0, give those students a parent (or delete them) first.
+  3. Paste the whole file `20261207001400_parent_first.sql` and click **Run**.
+  4. On a computer with the repo, run `npx supabase migration repair --status applied 20261207001400`
+     so a later `db push` does not run it again.
+- **Do not run `npm run test:privacy` before 0014 is applied.** The test would leave a student with no parent, and 0014 would refuse to run.
+
+---
+
 ## When something goes wrong
 
 | Problem | First check | Fix |

@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { GraduationCap, Users } from 'lucide-react';
+import { GraduationCap, PenLine } from 'lucide-react';
+import { Avatar } from '@/components/admin/Avatar';
+import { SaveBar } from '@/components/admin/SaveBar';
+import { SectionCard } from '@/components/admin/SectionCard';
 import { Button } from '@/components/ui/Button';
-import { Card, CardHeader } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { useRouter } from '@/i18n/navigation';
@@ -23,18 +25,11 @@ export interface StudentOption {
   id: string;
   fullName: string;
   grade: string;
+  avatar: string | null;
 }
 
 /** Add or change a parent: phone (their login), name, and which children they see. */
-export function ParentForm({
-  parent,
-  students,
-  preselect,
-}: {
-  parent?: ParentValues;
-  students: StudentOption[];
-  preselect?: string;
-}) {
+export function ParentForm({ parent, students, preselect }: { parent?: ParentValues; students: StudentOption[]; preselect?: string }) {
   const t = useTranslations('parents');
   const tc = useTranslations('common');
   const errorText = useErrorText();
@@ -48,8 +43,21 @@ export function ParentForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ActionFail | null>(null);
   const [saved, setSaved] = useState(false);
+  const formId = useId();
+
+  // What is saved now, to know if anything changed (edit only) and to undo.
+  const [base, setBase] = useState({ phone, fullName, chosen });
+  const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((id) => b.has(id));
+  const dirty = !isNew && (phone !== base.phone || fullName !== base.fullName || !sameSet(chosen, base.chosen));
+  function undo() {
+    setPhone(base.phone);
+    setFullName(base.fullName);
+    setChosen(base.chosen);
+    setProblem(null);
+  }
 
   function toggle(id: string) {
+    setSaved(false);
     setChosen((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
@@ -71,6 +79,7 @@ export function ParentForm({
       }
       if (isNew) router.push(`/admin/parents/${result.data.id}`);
       else {
+        setBase({ phone, fullName, chosen });
         setSaved(true);
         router.refresh();
       }
@@ -82,69 +91,79 @@ export function ParentForm({
   }
 
   const q = query.trim().toLowerCase();
-  // Chosen children first, then the rest.
+  // Children saved with this parent first, then the rest (rows do not jump while ticking).
   const list = [...students]
-    .sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id)))
+    .sort((a, b) => Number(base.chosen.has(b.id)) - Number(base.chosen.has(a.id)))
     .filter((s) => !q || `${s.fullName} ${s.grade}`.toLowerCase().includes(q));
   const err = (field: string) => fieldError(problem, field, errorText);
   const general = problem && !problem.field ? errorText(problem) : null;
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <Card>
-        <CardHeader icon={<Users className="size-5" />} tone="purple" title={t('details')} />
-        <div className="mt-4 flex flex-col gap-4">
-          <Field
-            label={t('phone')}
-            hint={t('phoneHint')}
-            type="tel"
-            inputMode="tel"
-            ltr
-            autoComplete="off"
-            placeholder="0750 123 4567"
-            value={phone}
-            error={err('phone')}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <Field label={t('name')} value={fullName} error={err('fullName')} onChange={(e) => setFullName(e.target.value)} autoComplete="off" />
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader
-          icon={<GraduationCap className="size-5" />}
-          title={t('children')}
-          hint={t('childrenHint', { count: chosen.size })}
+    <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <SectionCard icon={<PenLine className="size-4" />} title={t('details')}>
+        <Field
+          label={t('name')}
+          value={fullName}
+          error={err('fullName')}
+          onChange={(e) => {
+            setSaved(false);
+            setFullName(e.target.value);
+          }}
+          autoComplete="off"
         />
-        <div className="mt-4 flex flex-col gap-2">
-          {err('children') ? (
-            <p role="alert" className="text-sm font-semibold text-bad">
-              {err('children')}
-            </p>
-          ) : null}
-          {students.length === 0 ? <p className="text-muted">{t('noStudents')}</p> : null}
-          {students.length > 8 ? (
-            <Field label={tc('search')} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-          ) : null}
-          <ul className="flex max-h-[26rem] flex-col gap-2 overflow-y-auto p-0.5">
-            {list.map((student) => (
-              <li key={student.id}>
-                <label className="check-row">
-                  <input type="checkbox" checked={chosen.has(student.id)} onChange={() => toggle(student.id)} />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{student.fullName}</span>
-                  {student.grade ? <span className="text-sm text-muted">{student.grade}</span> : null}
-                </label>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Card>
+        <Field
+          label={t('phone')}
+          hint={t('phoneHint')}
+          type="tel"
+          inputMode="tel"
+          ltr
+          autoComplete="off"
+          placeholder="0750 123 4567"
+          value={phone}
+          error={err('phone')}
+          onChange={(e) => {
+            setSaved(false);
+            setPhone(e.target.value);
+          }}
+        />
+      </SectionCard>
+
+      <SectionCard
+        icon={<GraduationCap className="size-4" />}
+        title={t('children')}
+        action={<span className="text-sm text-muted">{t('childrenHint', { count: chosen.size })}</span>}
+      >
+        {err('children') ? (
+          <p role="alert" className="text-sm font-semibold text-bad">
+            {err('children')}
+          </p>
+        ) : null}
+        {students.length === 0 ? <p className="text-muted">{t('noStudents')}</p> : null}
+        {students.length > 8 ? <Field label={tc('search')} type="search" value={query} onChange={(e) => setQuery(e.target.value)} /> : null}
+        <ul className="rows-in-card max-h-[28rem] overflow-y-auto">
+          {list.map((student) => (
+            <li key={student.id}>
+              <label className="pick-row">
+                <Avatar kind="student" id={student.id} avatar={student.avatar} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{student.fullName}</span>
+                  {student.grade ? <span className="block truncate text-sm text-muted">{student.grade}</span> : null}
+                </span>
+                <input type="checkbox" className="tick" checked={chosen.has(student.id)} onChange={() => toggle(student.id)} />
+              </label>
+            </li>
+          ))}
+        </ul>
+      </SectionCard>
 
       {general ? <Notice tone="error">{general}</Notice> : null}
-      {saved ? <Notice tone="success">{tc('saved')}</Notice> : null}
-      <Button type="submit" size="lg" block loading={busy}>
-        {busy ? tc('saving') : isNew ? t('addButton') : tc('save')}
-      </Button>
+      {isNew ? (
+        <Button type="submit" size="lg" block loading={busy}>
+          {busy ? tc('saving') : t('addButton')}
+        </Button>
+      ) : (
+        <SaveBar formId={formId} dirty={dirty} busy={busy} saved={saved} onUndo={undo} />
+      )}
     </form>
   );
 }

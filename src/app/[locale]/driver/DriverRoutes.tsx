@@ -5,10 +5,9 @@ import { useTranslations } from 'next-intl';
 import { MapPinned, Play, Route } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
-import { Card, CardHeader, IconTile } from '@/components/ui/Card';
+import { Card, IconTile } from '@/components/ui/Card';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Notice } from '@/components/ui/Notice';
-import { ProgressRing } from '@/components/ui/ProgressRing';
 import { useRouter } from '@/i18n/navigation';
 import { NAV_APPS, saveNavApp } from '@/lib/driver/geo';
 import { useNavApp, useOutbox } from '@/lib/driver/hooks';
@@ -106,7 +105,7 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
       ) : null}
       {waiting > 0 ? <Notice tone="warn">{t('waitingToSend', { count: waiting })}</Notice> : null}
       <ul className="stagger flex flex-col gap-3">
-        {routes.map((route) => {
+        {routes.map((route, index) => {
           const hero = route.routeId === heroId;
           const action =
             route.tripStatus === 'finished' ? (
@@ -151,30 +150,46 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
           );
 
           if (hero) {
-            const mins = minutesUntil(route.startTime, clock);
+            const mins = route.tripStatus === 'running' ? null : minutesUntil(route.startTime, clock);
             return (
               <li key={route.routeId}>
-                <section className="bg-hero flex flex-col gap-4 p-4" aria-label={route.name}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="lab text-on-accent">{route.tripStatus === 'running' ? t('continueTrip') : t('nextTrip')}</p>
-                      <h2 className="disp mt-2 text-[2.25rem] break-words">{route.name}</h2>
-                      <p className="mt-2 text-sm">{facts}</p>
+                <section className="bg-hero flex flex-col gap-4 p-5" aria-label={route.name}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="pill" data-tone="frost">
+                      {tr(`types.${route.type}`)}
+                      {route.busPlate ? (
+                        <>
+                          {' · '}
+                          <bdi className="num">{route.busPlate}</bdi>
+                        </>
+                      ) : null}
+                    </span>
+                    {route.tripStatus === 'running' ? (
+                      <span className="pill" data-tone="lime">
+                        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                        {t('continueTrip')}
+                      </span>
+                    ) : null}
+                  </div>
+                  <h2 className="disp text-[2.5rem] break-words rtl:text-[2rem] rtl:leading-[1.35]">{route.name}</h2>
+                  <div className="flex flex-wrap gap-x-7 gap-y-2">
+                    <div>
+                      <p className="disp num text-[2.6rem]">{route.startTime}</p>
+                      <p className="text-sm opacity-85">{t('startAt')}</p>
                     </div>
-                    {route.tripStatus !== 'running' && mins !== null ? (
-                      <ProgressRing value={1 - Math.min(mins, 60) / 60} size={92} stroke={7} tone="onAccent">
-                        {mins > 0 ? (
-                          <>
-                            <span className="text-[0.625rem] font-medium tracking-widest uppercase">{t('startsIn')}</span>
-                            <span className="disp mt-1 text-[1.75rem]">
-                              <AnimatedNumber value={mins} />
-                            </span>
-                            <span className="text-[0.625rem] font-medium tracking-widest uppercase">{t('minUnit')}</span>
-                          </>
-                        ) : (
-                          <span className="disp text-xl">{t('startsNow')}</span>
-                        )}
-                      </ProgressRing>
+                    <div>
+                      <p className="disp num text-[2.6rem]">{route.stopCount}</p>
+                      <p className="text-sm opacity-85">{t('stopsLabel')}</p>
+                    </div>
+                    {mins !== null && mins > 0 && mins <= 120 ? (
+                      <div>
+                        <p className="disp num text-[2.6rem]">
+                          <AnimatedNumber value={mins} />
+                        </p>
+                        <p className="text-sm opacity-85">
+                          {t('startsIn')} · {t('minUnit')}
+                        </p>
+                      </div>
                     ) : null}
                   </div>
                   {action}
@@ -184,15 +199,22 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
             );
           }
 
+          const firstOther = routes.findIndex((r) => r.routeId !== heroId) === index;
           return (
-            <li key={route.routeId}>
+            <li key={route.routeId} className="flex flex-col gap-2">
+              {firstOther && heroId ? <h2 className="lab mt-2">{t('laterToday')}</h2> : null}
               <Card>
                 <div className="flex items-center gap-3">
                   <IconTile tone={route.tripStatus === 'finished' ? 'green' : 'gray'}>
                     <Route className="size-5" />
                   </IconTile>
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate font-semibold">{route.name}</h2>
+                    {/* Under the "Other trips today" heading: h3; with no hero (all trips done) there is none: h2. */}
+                    {heroId ? (
+                      <h3 className="truncate font-semibold">{route.name}</h3>
+                    ) : (
+                      <h2 className="truncate font-semibold">{route.name}</h2>
+                    )}
                     <p className="truncate text-sm text-muted">{facts}</p>
                   </div>
                 </div>
@@ -217,20 +239,23 @@ function minutesUntil(start: string, clock: string | null): number | null {
   return Math.max(0, sh * 60 + sm - (ch * 60 + cm));
 }
 
-/** Which app the Navigate button opens. Saved on this phone. */
+/** Which app the small "open in …" backup link opens. Saved on this phone. */
 export function NavAppChoice() {
   const t = useTranslations('driver');
   const app = useNavApp();
   return (
-    <Card>
-      <CardHeader icon={<MapPinned className="size-5" />} tone="blue" title={t('navApp')} hint={t('navAppHint')} />
-      <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label={t('navApp')}>
+    <section className="surface flex flex-col gap-3 p-4" aria-labelledby="nav-app-title">
+      <p id="nav-app-title" className="flex items-center gap-2 text-sm">
+        <MapPinned aria-hidden className="size-5 flex-none text-brand" />
+        <span>{t('backupApp')}</span>
+      </p>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="nav-app-title">
         {NAV_APPS.map((value) => (
           <button key={value} type="button" className="chip justify-center" aria-pressed={app === value} onClick={() => saveNavApp(value)}>
             {t(`navApps.${value}`)}
           </button>
         ))}
       </div>
-    </Card>
+    </section>
   );
 }

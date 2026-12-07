@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useLocale, useNow, useTranslations } from 'next-intl';
-import { Bus, LogIn, School, Send, Users } from 'lucide-react';
+import { LogIn, Send } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import type { Locale } from '@/i18n/routing';
@@ -12,13 +12,7 @@ import { DriverLoginResponse, PIN_PATTERN } from '@/lib/auth/driver-login-contra
 import { formatPhone, normalizeDigits, toE164 } from '@/lib/phone';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 
-type Who = 'parent' | 'driver' | 'staff';
-
-const TABS = [
-  { key: 'parent', label: 'tabParent', Icon: Users },
-  { key: 'driver', label: 'tabDriver', Icon: Bus },
-  { key: 'staff', label: 'tabStaff', Icon: School },
-] as const;
+export type Who = 'parent' | 'driver' | 'staff';
 
 /** After any successful login: remember the language, then open the right home screen. */
 async function finishLogin(locale: Locale): Promise<void> {
@@ -35,38 +29,9 @@ function isolate(text: string): string {
   return `⁦${text}⁩`;
 }
 
-export function LoginForm() {
-  const t = useTranslations('login');
-  const [who, setWho] = useState<Who>('parent');
-
-  return (
-    <div className="surface p-4 md:p-6">
-      <p id="login-who" className="mb-3 font-semibold text-muted">
-        {t('subtitle')}
-      </p>
-      <div role="tablist" aria-labelledby="login-who" className="segmented">
-        {TABS.map(({ key, label, Icon }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`tab-${key}`}
-            aria-selected={who === key}
-            aria-controls={`panel-${key}`}
-            onClick={() => setWho(key)}
-            className="segment"
-          >
-            <Icon aria-hidden className="size-5" />
-            <span>{t(label)}</span>
-          </button>
-        ))}
-      </div>
-
-      <div role="tabpanel" id={`panel-${who}`} aria-labelledby={`tab-${who}`} className="mt-5">
-        {who === 'parent' ? <ParentLogin /> : who === 'driver' ? <DriverLogin /> : <StaffLogin />}
-      </div>
-    </div>
-  );
+/** The login form for the role picked on the first screen (no tabs: one job per screen). */
+export function LoginForm({ who }: { who: Who }) {
+  return who === 'parent' ? <ParentLogin /> : who === 'driver' ? <DriverLogin /> : <StaffLogin />;
 }
 
 // ── Parent: phone number → SMS code ─────────────────────────────────

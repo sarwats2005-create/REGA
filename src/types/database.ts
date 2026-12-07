@@ -28,6 +28,9 @@ export type Database = {
           default_locale: AppLocale;
           /** Normal school days, 0 = Sunday … 6 = Saturday. */
           school_days: number[];
+          /** School hours (Iraq time, 'HH:MM:SS'); hints only. Migration 0016. */
+          school_start: string;
+          school_end: string;
           created_at: string;
         };
         Insert: {
@@ -39,6 +42,8 @@ export type Database = {
           active?: boolean;
           default_locale?: AppLocale;
           school_days?: number[];
+          school_start?: string;
+          school_end?: string;
           created_at?: string;
         };
         Update: {
@@ -50,6 +55,8 @@ export type Database = {
           active?: boolean;
           default_locale?: AppLocale;
           school_days?: number[];
+          school_start?: string;
+          school_end?: string;
           created_at?: string;
         };
         Relationships: [];
@@ -65,6 +72,7 @@ export type Database = {
           consent_at: string | null;
           active: boolean;
           created_at: string;
+          avatar: string | null;
         };
         Insert: {
           id: string;
@@ -76,6 +84,7 @@ export type Database = {
           consent_at?: string | null;
           active?: boolean;
           created_at?: string;
+          avatar?: string | null;
         };
         Update: {
           id?: string;
@@ -87,6 +96,7 @@ export type Database = {
           consent_at?: string | null;
           active?: boolean;
           created_at?: string;
+          avatar?: string | null;
         };
         Relationships: [];
       };
@@ -102,6 +112,7 @@ export type Database = {
           created_at: string;
           home_set_at: string | null;
           home_set_by: HomeSetBy | null;
+          avatar: string | null;
         };
         Insert: {
           id?: string;
@@ -114,6 +125,7 @@ export type Database = {
           created_at?: string;
           home_set_at?: string | null;
           home_set_by?: HomeSetBy | null;
+          avatar?: string | null;
         };
         Update: {
           id?: string;
@@ -126,6 +138,7 @@ export type Database = {
           created_at?: string;
           home_set_at?: string | null;
           home_set_by?: HomeSetBy | null;
+          avatar?: string | null;
         };
         Relationships: [];
       };
@@ -502,6 +515,14 @@ export type Database = {
           last_event_at: string | null;
         }[];
       };
+      parent_bus_driver_avatar: {
+        Args: { p_student_id: string };
+        Returns: string | null;
+      };
+      avatar_default: {
+        Args: { p_set: string; p_id: string };
+        Returns: string;
+      };
       parent_child_live: {
         Args: { p_student_id: string };
         Returns: {
@@ -530,6 +551,7 @@ export type Database = {
       trip_claim_eta: { Args: { p_trip_id: string; p_every_seconds: number }; Returns: boolean };
       cleanup_old_data: { Args: NoArgs; Returns: undefined };
       admin_set_school_days: { Args: { p_days: number[] }; Returns: number[] };
+      admin_set_school_hours: { Args: { p_start: string; p_end: string }; Returns: undefined };
       driver_login_try: {
         Args: { p_phone: string };
         Returns: { allowed: boolean; tries: number; locked_minutes: number }[];
@@ -583,6 +605,30 @@ export type Database = {
       };
       location_link_save: { Args: { p_token: string; p_lat: number; p_lng: number }; Returns: boolean };
       server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
+      admin_create_student: {
+        Args: {
+          p_full_name: string;
+          p_grade: string;
+          p_address_note: string;
+          p_lat: number | null;
+          p_lng: number | null;
+          p_parent_ids: string[];
+        };
+        Returns: string;
+      };
+      server_upsert_student: {
+        Args: {
+          p_id: string;
+          p_school_id: string;
+          p_full_name: string;
+          p_grade: string;
+          p_address_note: string;
+          p_lat: number | null;
+          p_lng: number | null;
+          p_parent_ids: string[];
+        };
+        Returns: string;
+      };
     };
     Enums: {
       user_role: UserRole;

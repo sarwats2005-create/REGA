@@ -11,9 +11,10 @@ import { localeFromParams } from '@/i18n/params';
 import { setRouteActive } from '@/lib/actions/routes';
 import { schoolMapCenter } from '@/lib/admin/map-center';
 import { requireRole } from '@/lib/auth/roles';
+import { loadSchoolHours } from '@/lib/admin/school-hours.server';
+import { loadAvatars } from '@/lib/avatars.server';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { RouteForm } from '../RouteForm';
-import { StopsEditor } from '../StopsEditor';
+import { RouteEditor } from '../RouteEditor';
 
 type Params = Promise<{ locale: string; id: string }>;
 
@@ -33,17 +34,17 @@ export default async function RoutePage({ params }: { params: Params }) {
   const back = { href: '/admin/routes', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: route, error }, { data: stops }, { data: students }, { data: buses }, { data: drivers }, center] =
+  const [{ data: route, error }, { data: stops }, { data: students }, { data: buses }, { data: drivers }, center, people, kids, school] =
     await Promise.all([
       supabase.from('routes').select('*').eq('id', id).maybeSingle(),
       supabase.from('route_stops').select('student_id, stop_order').eq('route_id', id).order('stop_order'),
-      supabase
-        .from('students_admin')
-        .select('id, full_name, grade, address_note, home_lat, home_lng, active')
-        .order('full_name'),
+      supabase.from('students_admin').select('id, full_name, grade, address_note, home_lat, home_lng, active').order('full_name'),
       supabase.from('buses').select('id, plate').order('plate'),
       supabase.from('profiles').select('id, full_name, active').eq('role', 'driver').order('full_name'),
       schoolMapCenter(supabase, profile.school_id ?? ''),
+      loadAvatars(supabase, 'profiles'),
+      loadAvatars(supabase, 'students'),
+      loadSchoolHours(supabase, profile.school_id ?? ''),
     ]);
   if (error) {
     return (
@@ -65,42 +66,43 @@ export default async function RoutePage({ params }: { params: Params }) {
       addressNote: s.address_note,
       lat: s.home_lat,
       lng: s.home_lng,
+      avatar: kids.get(s.id) ?? null,
     }));
   const driverOptions = (drivers ?? [])
     .filter((d) => d.active || d.id === route.driver_id)
-    .map((d) => ({ id: d.id, fullName: d.full_name }));
+    .map((d) => ({ id: d.id, fullName: d.full_name, avatar: people.get(d.id) ?? null }));
 
   return (
-    <RoleShell role="admin" title={route.name} back={back}>
+    <RoleShell role="admin" title={route.name} back={back} wide>
       {!route.active ? <Notice tone="warn">{t('routes.offNotice')}</Notice> : null}
-      <StopsEditor
+      <RouteEditor
         routeId={route.id}
-        initialIds={(stops ?? []).map((s) => s.student_id)}
-        students={options}
-        fallbackCenter={center}
-      />
-      <RouteForm
-        route={{
-          id: route.id,
+        initialDetails={{
           name: route.name,
           type: route.type,
           startTime: route.start_time.slice(0, 5),
-          busId: route.bus_id,
-          driverId: route.driver_id,
+          busId: route.bus_id ?? '',
+          driverId: route.driver_id ?? '',
         }}
+        initialIds={(stops ?? []).map((s) => s.student_id)}
+        students={options}
         buses={buses ?? []}
         drivers={driverOptions}
-      />
-      <ConfirmButton
-        block
-        variant="ghost"
-        icon={<Power aria-hidden className="size-5" />}
-        label={route.active ? t('routes.turnOff') : t('routes.turnOn')}
-        title={route.active ? t('routes.turnOffTitle') : t('routes.turnOnTitle')}
-        body={route.active ? t('routes.turnOffBody') : t('routes.turnOnBody')}
-        confirmLabel={route.active ? t('common.turnOff') : t('common.turnOn')}
-        confirmVariant={route.active ? 'danger' : 'ok'}
-        action={setRouteActive.bind(null, route.id, !route.active)}
+        fallbackCenter={center}
+        hours={school.hours}
+        footer={
+          <ConfirmButton
+            block
+            variant="ghost"
+            icon={<Power aria-hidden className="size-5" />}
+            label={route.active ? t('routes.turnOff') : t('routes.turnOn')}
+            title={route.active ? t('routes.turnOffTitle') : t('routes.turnOnTitle')}
+            body={route.active ? t('routes.turnOffBody') : t('routes.turnOnBody')}
+            confirmLabel={route.active ? t('common.turnOff') : t('common.turnOn')}
+            confirmVariant={route.active ? 'danger' : 'ok'}
+            action={setRouteActive.bind(null, route.id, !route.active)}
+          />
+        }
       />
     </RoleShell>
   );

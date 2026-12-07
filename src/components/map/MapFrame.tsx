@@ -1,6 +1,6 @@
 'use client';
 
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { MapPinOff } from 'lucide-react';
 
@@ -13,6 +13,8 @@ export function MapFrame({
   tall = false,
   hero = false,
   full = false,
+  className = '',
+  children,
 }: {
   containerRef: RefObject<HTMLDivElement | null>;
   ready: boolean;
@@ -23,10 +25,17 @@ export function MapFrame({
   hero?: boolean;
   /** Full screen (Uber style). */
   full?: boolean;
+  className?: string;
+  /** Buttons and labels over the map. */
+  children?: ReactNode;
 }) {
   const t = useTranslations('map');
   return (
-    <div className={`map-box ${full ? 'map-box-full' : hero ? 'map-box-hero' : tall ? 'map-box-tall' : ''}`} role="region" aria-label={label}>
+    <div
+      className={`map-box ${full ? 'map-box-full' : hero ? 'map-box-hero' : tall ? 'map-box-tall' : ''} ${className}`}
+      role="region"
+      aria-label={label}
+    >
       {/* Full width + height (not "absolute"): the map's own CSS makes its container position:relative. */}
       <div ref={containerRef} className="h-full w-full" />
       {!ready && !failed ? <div aria-hidden className="skeleton absolute inset-0 rounded-none" /> : null}
@@ -36,6 +45,7 @@ export function MapFrame({
           <p className="font-semibold">{t('mapFailed')}</p>
         </div>
       ) : null}
+      {children}
     </div>
   );
 }

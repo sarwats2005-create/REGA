@@ -15,20 +15,47 @@ const GLIDE_MS = 2500;
 /** A jump longer than this (GPS glitch, phone was offline) is drawn at once, not glided. */
 const GLIDE_MAX_KM = 2;
 
+/** The 3D look (same as the driver's navigation map): tilted, with raised buildings. */
+const TILT = 50;
+
 type LngLatBoundsClass = typeof import('maplibre-gl')['LngLatBounds'];
+
+const moveMs = (ms: number) => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms);
 
 function frame(map: MapLibreMap, Bounds: LngLatBoundsClass, points: LatLng[]): void {
   if (points.length === 1 && points[0]) {
-    map.easeTo({ center: [points[0].lng, points[0].lat], zoom: 15, duration: 500 });
+    map.easeTo({ center: [points[0].lng, points[0].lat], zoom: 16, pitch: TILT, duration: moveMs(500) });
   } else if (points.length > 1) {
     const bounds = new Bounds();
     for (const p of points) bounds.extend([p.lng, p.lat]);
-    map.fitBounds(bounds, { padding: { top: 70, bottom: 110, left: 60, right: 60 }, maxZoom: 16, duration: 500 });
+    map.fitBounds(bounds, { padding: { top: 90, bottom: 120, left: 60, right: 60 }, maxZoom: 16.5, pitch: TILT, duration: moveMs(500) });
   }
 }
 
+/** Raised 3D buildings, if the map style has building shapes but no 3D layer of its own. */
+function addBuildings3d(map: MapLibreMap): void {
+  const layers = map.getStyle().layers;
+  if (layers.some((layer) => layer.type === 'fill-extrusion')) return;
+  const flat = layers.find((layer) => 'source-layer' in layer && layer['source-layer'] === 'building');
+  if (!flat || !('source' in flat) || typeof flat.source !== 'string') return;
+  const silver = getComputedStyle(document.documentElement).getPropertyValue('--silver').trim() || '#c6d0dd';
+  map.addLayer({
+    id: 'rega-buildings-3d',
+    type: 'fill-extrusion',
+    source: flat.source,
+    'source-layer': 'building',
+    minzoom: 14,
+    paint: {
+      'fill-extrusion-color': silver,
+      'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
+      'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+      'fill-extrusion-opacity': 0.75,
+    },
+  });
+}
+
 /**
- * The parent's map: their own home and the bus, nothing else. The bus glides between
+ * The parent's map (tilted 3D): their own home and the bus, nothing else. The bus glides between
  * positions and turns grey when it has not moved on the map for a while (`stale`).
  */
 export function ParentMap({
@@ -70,6 +97,11 @@ export function ParentMap({
   const glide = useRef(0);
   const framedFor = useRef<string | null>(null);
 
+  // 3D buildings, once.
+  useEffect(() => {
+    if (map) addBuildings3d(map);
+  }, [map]);
+
   // Own home pin.
   useEffect(() => {
     if (!map || !lib) return;
@@ -88,7 +120,7 @@ export function ParentMap({
   useEffect(() => {
     if (!map) return;
     if (!map.getSource('parent-road')) {
-      const blue = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#4891d1';
+      const blue = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#0250b0';
       map.addSource('parent-road', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'parent-road-casing', type: 'line', source: 'parent-road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 14, 'line-opacity': 0.22 } });
       map.addLayer({ id: 'parent-road-line', type: 'line', source: 'parent-road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 5 } });
@@ -127,7 +159,7 @@ export function ParentMap({
   // Follow the bus.
   useEffect(() => {
     if (!map || !follow || !bus) return;
-    map.easeTo({ center: [bus.lng, bus.lat], zoom: Math.max(map.getZoom(), 15), duration: 800 });
+    map.easeTo({ center: [bus.lng, bus.lat], zoom: Math.max(map.getZoom(), 16), pitch: TILT, duration: moveMs(800) });
   }, [map, follow, bus]);
 
   // Radar rings round the home while the bus is on its way to it.

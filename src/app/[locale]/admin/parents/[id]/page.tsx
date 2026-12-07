@@ -3,13 +3,18 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Power } from 'lucide-react';
 import { z } from 'zod';
+import { Avatar } from '@/components/admin/Avatar';
+import { CallButton } from '@/components/admin/CallButton';
+import { ProfileCard } from '@/components/admin/ProfileCard';
 import { RoleShell } from '@/components/shell/RoleShell';
 import { ConfirmButton } from '@/components/ui/ConfirmButton';
 import { LoadError } from '@/components/ui/LoadError';
 import { Notice } from '@/components/ui/Notice';
+import { Pill } from '@/components/ui/Pill';
 import { localeFromParams } from '@/i18n/params';
 import { setParentActive } from '@/lib/actions/parents';
 import { requireRole } from '@/lib/auth/roles';
+import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { ParentForm } from '../ParentForm';
@@ -46,10 +51,23 @@ export default async function ParentPage({ params }: { params: Params }) {
   }
   if (!parent || parent.role !== 'parent') notFound();
   const linked = new Set((links ?? []).map((l) => l.student_id));
+  const [studentAvatars, profileAvatars] = await Promise.all([loadAvatars(supabase, 'students'), loadAvatars(supabase, 'profiles')]);
+  const childNames = (students ?? []).filter((s) => linked.has(s.id)).map((s) => s.full_name);
 
   return (
-    <RoleShell role="admin" title={parent.full_name || t('parents.noName')} back={back}>
+    <RoleShell role="admin" title={t('parents.details')} back={back}>
       {!parent.active ? <Notice tone="warn">{t('parents.offNotice')}</Notice> : null}
+      <ProfileCard
+        lead={<Avatar kind="parent" id={parent.id} avatar={profileAvatars.get(parent.id)} size="lg" />}
+        title={parent.full_name || t('parents.noName')}
+        subtitle={parent.phone ? <bdi className="num">{formatPhone(parent.phone)}</bdi> : undefined}
+        pills={childNames.length ? <Pill>{childNames.join('، ')}</Pill> : <Pill tone="orange">{t('parents.noChildren')}</Pill>}
+        end={
+          parent.active && parent.phone ? (
+            <CallButton phone={parent.phone} label={t('drivers.call', { name: parent.full_name || formatPhone(parent.phone) })} />
+          ) : null
+        }
+      />
       <ParentForm
         parent={{
           id: parent.id,
@@ -60,7 +78,7 @@ export default async function ParentPage({ params }: { params: Params }) {
         // Active children, plus any turned-off child still linked (so it can be unticked).
         students={(students ?? [])
           .filter((s) => s.active || linked.has(s.id))
-          .map((s) => ({ id: s.id, fullName: s.full_name, grade: s.grade }))}
+          .map((s) => ({ id: s.id, fullName: s.full_name, grade: s.grade, avatar: studentAvatars.get(s.id) ?? null }))}
       />
       <ConfirmButton
         block

@@ -1,42 +1,48 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import {
-  Bus,
-  CalendarDays,
-  ChevronRight,
-  CircleCheck,
-  GraduationCap,
-  House,
-  MapPinned,
-  Route,
-  School,
-  SteeringWheel,
-  UserRoundX,
-  Users,
-} from 'lucide-react';
-import { ButtonLink } from '@/components/ui/ButtonLink';
-import { Pill } from '@/components/ui/Pill';
+import { Bus, ChevronRight, CircleCheck, GraduationCap, SignalZero, SteeringWheel } from 'lucide-react';
+import { CountTile } from '@/components/admin/CountTile';
+import { KpiCard } from '@/components/admin/KpiCard';
+import { Calendar, Clock01, Route, TriangleAlert, UserCheck01, UserRemove01, Users } from '@/components/icons/animated';
+import { AdminLiveMap, type AdminBus } from '@/components/map/AdminLiveMap';
+import { AutoRefresh } from '@/components/shell/AutoRefresh';
 import { LanguageSwitcher } from '@/components/shell/LanguageSwitcher';
 import { RoleShell } from '@/components/shell/RoleShell';
 import { TempPasswordNotice } from '@/components/shell/TempPasswordNotice';
-import { WelcomeHero } from '@/components/shell/WelcomeHero';
-import { Card, CardHeader, IconTile, type Tone } from '@/components/ui/Card';
+import { ButtonLink } from '@/components/ui/ButtonLink';
+import { Card, CardHeader } from '@/components/ui/Card';
 import { LoadError } from '@/components/ui/LoadError';
-import { Notice } from '@/components/ui/Notice';
+import { EmptyState } from '@/components/ui/States';
 import { Link } from '@/i18n/navigation';
 import { localeFromParams } from '@/i18n/params';
+import { schoolMapCenter } from '@/lib/admin/map-center';
+import { hasNoGps, isSchoolDay, routeState, stopsDone, type RouteState } from '@/lib/admin/today';
 import { getSession } from '@/lib/auth/profile';
 import { requireRole } from '@/lib/auth/roles';
+import { baghdadClock } from '@/lib/parent/status';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const locale = await localeFromParams(params);
-  const t = await getTranslations({ locale, namespace: 'admin' });
+  const t = await getTranslations({ locale, namespace: 'today' });
   return { title: t('title') };
 }
 
-/** School admin home: setup steps (until everything is ready) and one tap to every section. */
+/** Pill colour per route state: on the road = lime, done = green, late = amber, the rest soft. */
+const STATE_PILL: Record<RouteState, string | undefined> = {
+  running: 'lime',
+  finished: 'green',
+  late: 'orange',
+  later: undefined,
+  dayOff: undefined,
+};
+
+/**
+ * School admin "Today" (home): four small number cards, the live map of every bus on the road (full screen
+ * button), today's routes, what needs attention, and one tap to every section. Setup steps until all is ready.
+ * Reloads every 15 s.
+ */
 export default async function AdminHome({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await localeFromParams(params);
   setRequestLocale(locale);
@@ -45,14 +51,39 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
   const t = await getTranslations();
 
   const supabase = await createServerSupabase();
-  const [{ data: o, error }, { data: today }, { data: schoolDays }] = await Promise.all([
-    supabase.from('school_overview').select('*').eq('id', profile.school_id ?? '').maybeSingle(),
+  const schoolId = profile.school_id ?? '';
+  const [{ data: o, error }, { data: rows, error: todayError }, { data: schoolDays }, center] = await Promise.all([
+    supabase.from('school_overview').select('*').eq('id', schoolId).maybeSingle(),
     supabase.rpc('admin_today'),
-    supabase.from('schools').select('school_days').eq('id', profile.school_id ?? '').maybeSingle(),
+    supabase.from('schools').select('school_days').eq('id', schoolId).maybeSingle(),
+    schoolMapCenter(supabase, schoolId),
   ]);
-  const onRoad = (today ?? []).filter((r) => r.trip_status === 'running').length;
-  const picked = (today ?? []).reduce((sum, r) => sum + r.picked_up + r.dropped_off, 0);
-  const absent = (today ?? []).reduce((sum, r) => sum + r.absent, 0);
+
+  const nowDate = new Date();
+  const now = nowDate.getTime();
+  const clock = baghdadClock(nowDate);
+  const schoolDay = isSchoolDay(schoolDays?.school_days, nowDate);
+  const today = (rows ?? []).map((r) => ({ ...r, state: routeState(r, clock, schoolDay), noGps: hasNoGps(r, now) }));
+  const running = today.filter((r) => r.state === 'running');
+  const buses: AdminBus[] = running.flatMap((r) =>
+    r.bus_lat !== null && r.bus_lng !== null
+      ? [{ id: r.route_id, lat: r.bus_lat, lng: r.bus_lng, label: r.route_name, stale: r.noGps }]
+      : [],
+  );
+  const picked = today.reduce((sum, r) => sum + r.picked_up + r.dropped_off, 0);
+  const absent = today.reduce((sum, r) => sum + r.absent, 0);
+  const notStarted = today.filter((r) => r.state === 'late' || r.state === 'later').length;
+
+  // With no bus on the road the map opens on the school's area, rounded to about 1 km (0.01°), so a school with
+  // one home pin never starts the map (and its tile requests) on that home.
+  const roughCenter = { lat: Math.round(center.lat * 100) / 100, lng: Math.round(center.lng * 100) / 100 };
+
+  const dateLine = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Asia/Baghdad',
+  }).format(nowDate);
 
   const steps = o
     ? [
@@ -66,41 +97,51 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
     : [];
   const doneCount = steps.filter((s) => s.done).length;
 
+  const attention: { key: string; href: string; text: string; icon: ReactNode }[] = [
+    ...today
+      .filter((r) => r.noGps)
+      .map((r) => ({
+        key: `gps-${r.route_id}`,
+        href: `/admin/today/${r.route_id}`,
+        text: t('today.noGpsItem', { route: r.route_name }),
+        icon: <SignalZero className="size-5" />,
+      })),
+    ...today
+      .filter((r) => r.state === 'late')
+      .map((r) => ({
+        key: `late-${r.route_id}`,
+        href: `/admin/today/${r.route_id}`,
+        text: t('today.lateItem', { route: r.route_name, time: r.start_time.slice(0, 5) }),
+        icon: <TriangleAlert size={20} />,
+      })),
+    ...(o && o.students_without_home > 0
+      ? [
+          {
+            key: 'homes',
+            href: '/admin/students',
+            text: t('admin.missingHomesShort', { count: o.students_without_home }),
+            icon: <TriangleAlert size={20} />,
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <RoleShell role="admin" title={t('admin.title')} end={<LanguageSwitcher saveToProfile />}>
-      <WelcomeHero
-        icon={<School className="size-7" />}
-        title={profile.full_name ? t('home.welcome', { name: profile.full_name }) : t('home.welcomeNoName')}
-        subtitle={school ? `${t('roles.admin')} · ${school.name}` : t('roles.admin')}
-      />
+    <RoleShell role="admin" title={t('today.title')} end={<LanguageSwitcher saveToProfile />} wide>
+      <AutoRefresh seconds={15} />
+      <header>
+        <p className="text-sm text-muted">
+          {dateLine}
+          {school ? ` · ${school.name}` : ''}
+        </p>
+        <h2 className="mt-0.5 text-[1.375rem] font-semibold leading-tight">
+          {profile.full_name ? t('home.welcome', { name: profile.full_name }) : t('home.welcomeNoName')}
+        </h2>
+      </header>
       {tempPassword ? <TempPasswordNotice /> : null}
 
-      {error || !o ? (
-        <LoadError retryHref="/admin" />
-      ) : (
-        <>
-          {today && today.length > 0 ? (
-            <Card>
-              <CardHeader
-                icon={<Bus className="size-5" />}
-                tone={onRoad > 0 ? 'orange' : 'gray'}
-                title={t('today.title')}
-                hint={onRoad > 0 ? t('today.onRoad', { count: onRoad }) : t('today.noneOnRoad')}
-              />
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Pill tone="green" icon={<CircleCheck aria-hidden className="size-4" />}>
-                  {t('today.pickedCount', { count: picked })}
-                </Pill>
-                <Pill tone="red" icon={<UserRoundX aria-hidden className="size-4" />}>
-                  {t('today.absentCount', { count: absent })}
-                </Pill>
-              </div>
-              <ButtonLink href="/admin/today" block className="mt-4" icon={<MapPinned aria-hidden className="size-5" />}>
-                {t('today.open')}
-              </ButtonLink>
-            </Card>
-          ) : null}
-
+      {/* Each part loads on its own: if one query fails, the other part still shows (with a retry for the failed one). */}
+      <>
           {doneCount < steps.length ? (
             <Card>
               <CardHeader
@@ -130,57 +171,146 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
                 ))}
               </ol>
             </Card>
-          ) : (
-            <Notice tone="success">{t('admin.setupDone')}</Notice>
-          )}
-
-          {o.students_without_home > 0 ? (
-            <Notice tone="warn">{t('admin.missingHomes', { count: o.students_without_home })}</Notice>
           ) : null}
 
-          <section className="grid grid-cols-2 gap-3" aria-label={t('admin.sections')}>
-            <Tile href="/admin/students" icon={<GraduationCap className="size-5" />} tone="brand" label={t('nav.students')} value={String(o.student_count)} />
-            <Tile href="/admin/parents" icon={<Users className="size-5" />} tone="purple" label={t('nav.parents')} value={String(o.parent_count)} />
-            <Tile
+          {todayError || !rows ? (
+            <LoadError retryHref="/admin" />
+          ) : today.length > 0 ? (
+            <>
+              <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t('today.summary')}>
+                <KpiCard tone="brand" icon={<Route size={22} />} value={running.length} label={t('today.kpiOnRoad', { count: running.length })} />
+                <KpiCard tone="green" icon={<UserCheck01 size={22} />} value={picked} label={t('today.kpiPicked')} />
+                <KpiCard tone="red" icon={<UserRemove01 size={22} />} value={absent} label={t('today.kpiAbsent')} />
+                <KpiCard icon={<Clock01 size={22} />} value={notStarted} label={t('today.kpiNotStarted')} />
+              </section>
+
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+                <AdminLiveMap
+                  buses={buses}
+                  fallbackCenter={roughCenter}
+                  status={running.length > 0 ? t('map.live') : t('today.noneOnRoad')}
+                />
+
+                <section className="surface flex flex-col px-4 pb-2 pt-4" aria-labelledby="today-routes">
+                  <h2 id="today-routes" className="lab">
+                    {t('today.routes')}
+                  </h2>
+                  <ul className="mt-1 flex flex-col divide-y divide-line">
+                    {today.map((r) => {
+                      const done = stopsDone(r);
+                      const details = [
+                        r.driver_name || t('routes.noDriver'),
+                        r.bus_plate ?? t('routes.noBus'),
+                        r.state === 'later' || r.state === 'late'
+                          ? t('today.startsAt', { time: r.start_time.slice(0, 5) })
+                          : r.state === 'dayOff'
+                          ? t('today.dayOffHint')
+                          : `${done} / ${r.stops_total}`,
+                      ].join(' · ');
+                      return (
+                        <li key={r.route_id}>
+                          <Link href={`/admin/today/${r.route_id}`} className="flex min-h-12 items-center gap-2 py-3">
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-start justify-between gap-2">
+                                <span className="truncate font-medium">{r.route_name}</span>
+                                {r.noGps ? (
+                                  <span className="pill flex-none" data-tone="red">
+                                    <SignalZero aria-hidden className="size-4" />
+                                    {t('today.noGps')}
+                                  </span>
+                                ) : (
+                                  <span className="pill flex-none" data-tone={STATE_PILL[r.state]}>
+                                    {t(`today.state.${r.state}`)}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="mt-0.5 block truncate text-sm text-muted">
+                                <bdi>{details}</bdi>
+                              </span>
+                              {r.state === 'running' || r.state === 'finished' ? (
+                                <span
+                                  className="progress-line mt-2 block"
+                                  role="progressbar"
+                                  aria-label={t('today.progress', { done, total: r.stops_total })}
+                                  aria-valuenow={done}
+                                  aria-valuemin={0}
+                                  aria-valuemax={r.stops_total}
+                                >
+                                  <span style={{ width: `${r.stops_total ? Math.round((done / r.stops_total) * 100) : 0}%` }} />
+                                </span>
+                              ) : null}
+                            </span>
+                            <ChevronRight aria-hidden className="size-5 flex-none text-muted rtl:rotate-180" />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              </div>
+            </>
+          ) : o?.route_count === 0 ? null : (
+            <Card>
+              <EmptyState
+                icon={<Bus className="size-7" />}
+                tone="gold"
+                title={t('today.noRoutesTitle')}
+                body={t('today.noRoutesBody')}
+                action={
+                  <ButtonLink href="/admin/routes/new" block>
+                    {t('today.buildRoute')}
+                  </ButtonLink>
+                }
+              />
+            </Card>
+          )}
+
+          {attention.length > 0 ? (
+            <section className="surface p-4" aria-labelledby="needs-attention">
+              <h2 id="needs-attention" className="lab">
+                {t('today.attention')}
+              </h2>
+              <ul className="mt-3 flex flex-col gap-2">
+                {attention.map((item) => (
+                  <li key={item.key}>
+                    <Link href={item.href} className="attention-row">
+                      <span aria-hidden className="flex-none">
+                        {item.icon}
+                      </span>
+                      <span className="min-w-0 flex-1">{item.text}</span>
+                      <ChevronRight aria-hidden className="size-5 flex-none rtl:rotate-180" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {error || !o ? (
+            <LoadError retryHref="/admin" />
+          ) : (
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label={t('admin.sections')}>
+            <CountTile href="/admin/students" icon={<GraduationCap className="size-5" strokeWidth={1.7} />} label={t('nav.students')} value={String(o.student_count)} />
+            <CountTile href="/admin/parents" icon={<Users size={20} />} label={t('nav.parents')} value={String(o.parent_count)} />
+            <CountTile
               href="/admin/buses"
-              icon={<Bus className="size-5" />}
-              tone="orange"
+              icon={<Bus className="size-5" strokeWidth={1.7} />}
               label={t('admin.buses')}
               value={t('admin.busesUsed', { count: o.bus_count, limit: o.bus_limit })}
             />
-            <Tile href="/admin/drivers" icon={<SteeringWheel className="size-5" />} tone="blue" label={t('admin.drivers')} value={String(o.driver_count)} />
-            <Tile href="/admin/routes" icon={<Route className="size-5" />} tone="gold" label={t('nav.routes')} value={String(o.route_count)} />
-            <Tile
-              href="/admin/students"
-              icon={<House className="size-5" />}
-              tone={o.students_without_home > 0 ? 'red' : 'green'}
-              label={t('admin.homesMissing')}
-              value={String(o.students_without_home)}
-            />
+            <CountTile href="/admin/drivers" icon={<SteeringWheel className="size-5" strokeWidth={1.7} />} label={t('admin.drivers')} value={String(o.driver_count)} />
             {schoolDays ? (
-              <Tile
+              <CountTile
+                wide
                 href="/admin/school-days"
-                icon={<CalendarDays className="size-5" />}
-                tone="blue"
+                icon={<Calendar size={20} />}
                 label={t('schoolDays.title')}
                 value={t('schoolDays.count', { count: schoolDays.school_days.length })}
               />
             ) : null}
           </section>
-        </>
-      )}
+          )}
+      </>
     </RoleShell>
-  );
-}
-
-function Tile({ href, icon, tone, label, value }: { href: string; icon: ReactNode; tone: Tone; label: string; value: string }) {
-  return (
-    <Link href={href} className="surface surface-tap flex min-h-28 flex-col justify-between gap-3 p-4">
-      <IconTile tone={tone}>{icon}</IconTile>
-      <span>
-        <span className="num block text-xl font-bold">{value}</span>
-        <span className="block text-sm font-semibold text-muted">{label}</span>
-      </span>
-    </Link>
   );
 }

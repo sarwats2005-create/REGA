@@ -11,7 +11,7 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 4: parent consent + live map (Realtime ON since 2026-11-30; browser-tested on the live site 2026-12-05)
 - [x] Phase 5: ETA (OpenRouteService, server only) + Web Push alerts (browser-tested on the live site 2026-12-05)
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
-  polish at 360 px in 4 languages, deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
+  polish at 360 px in 4 languages (admin home = Today since 2026-12-07; menus in `RoleNavLayout`), deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
@@ -96,14 +96,27 @@ reports/exports, hardware trackers.
   until they change it.
 - School days: `schools.school_days` (0 = Sunday … 6 = Saturday, default Sun–Thu); admins change them only via
   `admin_set_school_days`. `routeState(..., schoolDay)` gives `dayOff` instead of late.
+- School hours (owner 2026-12-07, migration 0016): `schools.school_start` / `school_end` (Iraq time), changed only via
+  `admin_set_school_hours`. Hints only: new routes get a start time (`defaultRouteStart`: morning = 45 min before start,
+  afternoon = end) and a route that does not fit shows a warning (`routeFit`, `src/lib/school-hours.ts`). Read with
+  `loadSchoolHours` (falls back to 08:00–13:30 until 0016 is applied). Times are picked with `TimePicker`, never typed.
 - All text in `src/messages/*.json` (all 4 files, same keys; `npm run lint` checks). No hard-coded words.
 - Only logical directions: `ms- me- ps- pe- start- end- text-start`; `npm run lint` fails on left/right.
-- Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone.
-- Look: design system v2 "Aurora × Whitewash" (`docs/design-system.md`): light default + dark via the phone, one orange
-  hero (`.bg-hero`) and one orange button (`.btn-primary`) per screen, blue = map/movement, black text on orange/blue,
-  hairline cards (no shadows), pills, `disp` for big numbers, body text Light 300. Tokens in `src/app/globals.css`.
+- Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone (one exception, owner
+  2026-12-07: the phone bottom tab bar shows the word only on the open tab, the words stay for screen readers). No emojis as icons.
+- Look: design system v3 "Court" (`docs/design-system.md`, owner palette 2026-12-06): Elite Blue #0250B0 = primary
+  (one `.bg-hero` + one `.btn-primary` per screen, white text), Volt Lime #D0FF41 = "touch" colour (bus marker, current
+  tab, small sparks; only as a background with navy text, never lime text on white), Silver Cloud #C6D0DD = secondary
+  (lines, soft grounds). Amber = late/check, green = done, red = problem. Light default + dark via the phone, hairline
+  cards (no shadows), pills, `disp` for big numbers, body text Light 300. Tokens in `src/app/globals.css`.
+  Error screens use `StatusScreen` (`src/components/shell/StatusScreen.tsx`).
 - Motion: Motion + Animate UI (`@animate-ui/react`) for presses, tab bar, sliding numbers, animated icons
   (`src/components/icons/animated`). Everything must respect "reduce motion". No heavy backgrounds on driver/parent screens.
+- Avatars (owner 2026-12-07): drawn only, NEVER photos (no uploads; never a photo of a child). Style Notionists (DiceBear, CC0),
+  files `public/avatars/<key>.svg` made by `npm run avatars`; keys p01–p12 parent, d01–d12 driver, s01–s12 staff, k01–k12 student
+  (`src/lib/avatars.ts`, default from the id = SQL `avatar_default`). People pick their own on Account; admins pick a student's.
+  Parents see only their bus driver's avatar key, only while the bus is shown (`parent_bus_driver_avatar`). Migrations 0014,
+  0015 and 0016 are applied by the owner at the end of the redesign; until then avatars read with `loadAvatars` fall back to defaults.
 - Every screen: loading (skeleton), empty and error states.
 - Times stored UTC, shown Asia/Baghdad. Phones stored E.164 (`toE164`), shown LTR inside RTL (`.num`, `<bdi>`).
 - Only fake test data ("Test Student 1"). Never real children's names.

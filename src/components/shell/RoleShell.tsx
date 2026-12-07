@@ -1,27 +1,27 @@
 import type { ReactNode } from 'react';
-import { getTranslations } from 'next-intl/server';
 import { AppShell } from './AppShell';
-import { getNavLabels, roleNav } from './nav';
 import type { BackLink } from './TopBar';
 
-/** AppShell with the owner's or school admin's bottom tabs. */
-export async function RoleShell({
-  role,
+/**
+ * AppShell for owner and school admin screens. Their menus come from the role's layout (RoleNavLayout);
+ * this keeps room for them.
+ */
+export function RoleShell({
   title,
   back,
   end,
+  wide,
   children,
 }: {
   role: 'owner' | 'admin';
   title: string;
   back?: BackLink;
   end?: ReactNode;
+  wide?: boolean;
   children: ReactNode;
 }) {
-  const t = await getTranslations('common');
-  const nav = roleNav(role, await getNavLabels());
   return (
-    <AppShell title={title} back={back} end={end} nav={nav} navLabel={t('mainNav')}>
+    <AppShell title={title} back={back} end={end} navInLayout wide={wide}>
       {children}
     </AppShell>
   );
