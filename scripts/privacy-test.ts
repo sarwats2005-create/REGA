@@ -502,7 +502,29 @@ async function parentIdByPhone(phone: string): Promise<string> {
 
 // ════════════════ Migration 0014: a student needs a parent ════════════════
 
+/** Every temporary student name the parent-first checks may create (also if the migration is missing and an insert wrongly works). */
+const PARENT_FIRST_TEMP_NAMES = [
+  'Test Student No Parent',
+  'Test Student Wrong School Parent',
+  'Test Student Other School',
+  'Test Student Empty Parents',
+  'Test Student Bad Home',
+  'Test Student By Parent A',
+  'Test Student By Driver',
+  'Test Student By Logged-out visitor',
+  'Test Student Server Only',
+  'Test Student Parent First',
+];
+
 async function parentFirstChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  try {
+    await parentFirstChecksInner(who);
+  } finally {
+    await service.from('students').delete().in('full_name', PARENT_FIRST_TEMP_NAMES);
+  }
+}
+
+async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
   const { adminA, adminB, parentA, driver, anon } = who;
   section('A student needs a parent (migration 0014)');
   const parentAId = await parentIdByPhone(need('TEST_PARENT_A_PHONE'));
