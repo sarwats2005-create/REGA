@@ -35,7 +35,8 @@
     "done": "Done",
     "add": "Add",
     "unsaved": "Unsaved changes",
-    "undo": "Undo"
+    "undo": "Undo",
+    "listSeparator": ", "
   },
   "roles": {
     "owner": "Platform owner",
@@ -559,7 +560,7 @@
     "linkMessage": "Hello, this is your child’s school. Please open this link at home and tap “Use my location”, so the school bus can find your home:\n{url}",
     "linkExpires": "The link works until {date}.",
     "linkMake": "Make a location link",
-    "searchPlaceholder": "Name or class",
+    "searchPlaceholder": "Child or parent",
     "chipAll": "All",
     "chipNoParent": "No parent",
     "homeSet": "Home pin",
@@ -594,7 +595,12 @@
     "turnOnTitle": "Turn on this parent?",
     "turnOnBody": "They can log in again and see their children.",
     "colPhone": "Mobile",
-    "colChildren": "Children"
+    "colChildren": "Children",
+    "chipAll": "All",
+    "filterLabel": "Show",
+    "childrenCount": "{count, plural, =0 {No children} one {# child} other {# children}}",
+    "addChild": "Add another child",
+    "addFirstChild": "Add a child"
   },
   "buses": {
     "title": "Buses",

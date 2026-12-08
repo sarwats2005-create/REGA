@@ -39,7 +39,11 @@ export default async function NewStudentPage({
   const center = await schoolMapCenter(supabase, profile.school_id ?? '');
 
   return (
-    <RoleShell role="admin" title={t('students.add')} back={{ href: '/admin/students', label: t('common.back') }}>
+    <RoleShell
+      role="admin"
+      title={t('students.add')}
+      back={{ href: parentParam ? `/admin/parents/${parentParam}` : '/admin/students', label: t('common.back') }}
+    >
       <StudentForm fallbackCenter={center} parents={parents} presetParentId={parentParam} />
     </RoleShell>
   );

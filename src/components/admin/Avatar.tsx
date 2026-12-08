@@ -11,7 +11,7 @@ export function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-export type AvatarSize = 'sm' | 'md' | 'lg' | 'xl';
+export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 /**
  * A drawn avatar (never a photo). The background colour says the account type:

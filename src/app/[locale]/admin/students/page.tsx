@@ -9,8 +9,9 @@ import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
+import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { StudentList } from './StudentList';
+import { StudentList, type StudentParent } from './StudentList';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const locale = await localeFromParams(params);
@@ -25,14 +26,19 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
   const t = await getTranslations();
 
   const supabase = await createServerSupabase();
-  const [{ data: students, error }, { data: links }, { data: stops }, { data: routes }] = await Promise.all([
+  const [{ data: students, error }, { data: links }, { data: stops }, { data: routes }, { data: parentRows }] = await Promise.all([
     supabase.from('students_admin').select('id, full_name, grade, active, home_lat').order('full_name'),
-    supabase.from('parent_links').select('student_id'),
+    supabase.from('parent_links').select('student_id, parent_id'),
     supabase.from('route_stops').select('student_id, route_id'),
     supabase.from('routes').select('id, name').eq('active', true),
+    supabase.from('profiles').select('id, full_name, phone').eq('role', 'parent'),
   ]);
-  const parentCount = new Map<string, number>();
-  for (const link of links ?? []) parentCount.set(link.student_id, (parentCount.get(link.student_id) ?? 0) + 1);
+  const parentById = new Map((parentRows ?? []).map((p) => [p.id, { name: p.full_name, phone: p.phone ? formatPhone(p.phone) : '' }]));
+  const studentParents = new Map<string, StudentParent[]>();
+  for (const link of links ?? []) {
+    const parent = parentById.get(link.parent_id) ?? { name: '', phone: '' };
+    studentParents.set(link.student_id, [...(studentParents.get(link.student_id) ?? []), parent]);
+  }
   const routeName = new Map((routes ?? []).map((r) => [r.id, r.name]));
   const studentRoutes = new Map<string, string[]>();
   for (const stop of stops ?? []) {
@@ -67,7 +73,7 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
             grade: s.grade,
             active: s.active,
             hasHome: s.home_lat !== null,
-            parents: parentCount.get(s.id) ?? 0,
+            parents: studentParents.get(s.id) ?? [],
             routes: studentRoutes.get(s.id) ?? [],
             avatar: avatars.get(s.id) ?? null,
           }))}
