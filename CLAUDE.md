@@ -67,6 +67,8 @@ reports/exports, hardware trackers.
 - Driver trip: every position / stop tap / end trip goes through the phone outbox `src/lib/driver/queue.ts`
   (IndexedDB) and is sent by `flush()`. Taps carry a phone-made id (`driver_mark_stop(p_event_id)`), so retries
   never save twice. Undo = the tap waits 10 s in the outbox before it is sent.
+  The trip screen reads the stops again (`router.refresh()`) when the driver comes back to the app and every 2 min
+  (online only), so a home pin a parent moves mid-trip shows up; the privacy test proves who sees a moved home (Phase C).
 - Parent: consent first (`/parent/consent`, `parent_give_consent()`; `consent_at` is not writable by clients). Without
   consent `parent_child_live` errors and `can_listen_trip` is false. The bus is hidden from a parent once their own child
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
