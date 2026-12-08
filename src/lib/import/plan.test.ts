@@ -1,5 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+
+function at<T>(list: T[], i: number): T {
+  const item = list[i];
+  assert.ok(item !== undefined);
+  return item;
+}
 import { parseCsv } from './csv';
 import { planImport, studentKey, type ExistingData } from './plan';
 
@@ -30,7 +36,7 @@ test('the example: 2 parents, 5 children, both with more than one child', () => 
 test('the same phone written two ways is one parent', () => {
   const p = plan(['0750 000 0001,Test Parent A,Test Student 1,,,,,', '+964 750 000 0001,Test Parent A,Test Student 2,,,,,']);
   assert.equal(p.totals.parentsNew, 1);
-  assert.equal(p.rows[0].parentPhone, p.rows[1].parentPhone);
+  assert.equal(at(p.rows, 0).parentPhone, at(p.rows, 1).parentPhone);
 });
 
 test('same phone with two different parent names: both rows need a look', () => {
@@ -82,26 +88,26 @@ test('a child already in the app is skipped, the parent is reused', () => {
   );
   assert.equal(p.totals.parentsReused, 1);
   assert.equal(p.totals.parentsNew, 0);
-  assert.equal(p.rows[1].parentName, 'Test Parent A');
+  assert.equal(at(p.rows, 1).parentName, 'Test Parent A');
 });
 
 test('a parent of another school is never reused', () => {
   const existing = none();
   existing.parentsByPhone.set('+9647500000001', { name: 'X', sameSchool: false });
   const p = plan(['0750 000 0001,Test Parent A,Test Student 1,,,,,'], existing);
-  assert.equal(p.rows[0].error, 'phoneTaken');
+  assert.equal(at(p.rows, 0).error, 'phoneTaken');
 });
 
 test('a route is found by name, case ignored', () => {
   const existing = none();
   existing.routes.set('morning a', 'route-1');
   const p = plan(['0750 000 0001,Test Parent A,Test Student 1,,,,,Morning A'], existing);
-  assert.equal(p.rows[0].routeId, 'route-1');
+  assert.equal(at(p.rows, 0).routeId, 'route-1');
   assert.equal(p.totals.noRoute, 0);
 });
 
 test('Arabic digits in the home location are read', () => {
   const p = plan(['0750 000 0001,Test Parent A,Test Student 1,,٣٦.١٩,٤٤.٠١,,']);
-  assert.equal(p.rows[0].lat, 36.19);
-  assert.equal(p.rows[0].lng, 44.01);
+  assert.equal(at(p.rows, 0).lat, 36.19);
+  assert.equal(at(p.rows, 0).lng, 44.01);
 });

@@ -317,6 +317,9 @@ async function main(): Promise<void> {
       check('After that, the phone is locked for about 15 minutes', after?.[0]?.allowed === false && (after?.[0]?.locked_minutes ?? 0) >= 14);
       await service.from('login_attempts').delete().eq('phone', phone);
     }
+
+    // ════════════════ Import from a file (migration 0017) ════════════════
+    await importChecks({ adminA, adminB, parentA: parentA.client, driver, anon });
   } finally {
     if (tripId) await service.from('trips').delete().eq('id', tripId);
     await service.from('profiles').update({ consent_at: originalConsent }).eq('id', parentA.userId);
@@ -1099,3 +1102,118 @@ main().catch((error: unknown) => {
   console.error(`\n✗ ${error instanceof Error ? error.message : String(error)}\n`);
   process.exit(1);
 });
+
+// ════════════════ Migration 0017: import from a file ════════════════
+
+const IMPORT_TEMP_NAMES = ['Test Student Import 1', 'Test Student Import 2', 'Test Student Import Wrong Parent'];
+
+async function importChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  section('Import from a file (migration 0017)');
+  const { error: missing } = await service.from('import_batches').select('id').limit(1);
+  if (missing) {
+    // Owner decision 2026-12-08: migration 0017 is applied after the last phase. Not a failure until then.
+    console.log(`  SKIP  import tables are not in this database yet (${missing.code ?? missing.message}). Apply migration 0017.`);
+    return;
+  }
+  let batchId: string | null = null;
+  try {
+    batchId = await importChecksInner(who, (id) => {
+      batchId = id;
+    });
+  } finally {
+    if (batchId) await service.from('import_batches').delete().eq('id', batchId);
+    await service.from('students').delete().in('full_name', IMPORT_TEMP_NAMES);
+  }
+}
+
+async function importChecksInner(
+  who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client },
+  remember: (batchId: string) => void,
+): Promise<string | null> {
+  const { adminA, adminB, parentA, driver, anon } = who;
+  const parentAPhone = need('TEST_PARENT_A_PHONE');
+  const parentAId = await parentIdByPhone(parentAPhone);
+  const schoolBParentId = await parentIdByPhone(PARENT_B1_PHONE);
+  const count = async (name: string) =>
+    (await service.from('students').select('*', { count: 'exact', head: true }).eq('full_name', name)).count ?? -1;
+
+  // Admin A starts a batch and even tries to put it in School B: the trigger keeps it in School A.
+  const { data: batch, error } = await adminA
+    .from('import_batches')
+    .insert({ file_hash: randomBytes(32).toString('hex'), school_id: IDS.schoolB })
+    .select('id, school_id')
+    .single();
+  check('Admin A can start an import, and it always lands in School A', !error && batch?.school_id === IDS.schoolA, error?.message);
+  if (!batch) return null;
+  remember(batch.id);
+
+  const row = (rowNo: number, fullName: string) => ({ batch_id: batch.id, row_no: rowNo, parent_phone: parentAPhone, parent_name: 'Test Parent A', full_name: fullName });
+  const { error: rowsError } = await adminA
+    .from('import_rows')
+    .insert([row(1, 'Test Student Import 1'), row(2, 'Test Student Import 2'), row(3, 'Test Student Import Wrong Parent'), row(4, 'test student import 1')]);
+  check('Admin A can add rows to their own import', !rowsError, rowsError?.message);
+
+  const { data: routeB } = await service
+    .from('routes')
+    .insert({ school_id: IDS.schoolB, name: 'Test Import Route B', type: 'morning', start_time: '07:00' })
+    .select('id')
+    .single();
+  try {
+    const { error: routeError } = await adminA.from('import_rows').insert({ ...row(5, 'Test Student Import 2'), route_id: routeB?.id ?? null });
+    check('An import row cannot point at another school’s route', Boolean(routeB) && Boolean(routeError));
+  } finally {
+    if (routeB) await service.from('routes').delete().eq('id', routeB.id);
+  }
+
+  // Other people see and change nothing.
+  const { data: bBatches } = await adminB.from('import_batches').select('id').eq('id', batch.id);
+  const { data: bRows } = await adminB.from('import_rows').select('row_no').eq('batch_id', batch.id);
+  check('Admin B cannot see School A’s import or its rows', (bBatches ?? []).length === 0 && (bRows ?? []).length === 0);
+  const { data: bUpdate } = await adminB.from('import_batches').update({ status: 'done' }).eq('id', batch.id).select('id');
+  check('Admin B cannot change School A’s import', (bUpdate ?? []).length === 0);
+  const { error: bInsert } = await adminB.from('import_rows').insert(row(9, 'Test Student Import 2'));
+  check('Admin B cannot add rows to School A’s import', Boolean(bInsert));
+  const { error: bChunk } = await adminB.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 1, parent_id: parentAId }] });
+  check('Admin B cannot run School A’s import', Boolean(bChunk));
+  for (const [name, client] of [
+    ['Parent A', parentA],
+    ['Driver', driver],
+    ['Logged-out visitor', anon],
+  ] as const) {
+    await seesNothing(client, name, 'import_batches');
+    await seesNothing(client, name, 'import_rows');
+    const { error: e } = await client.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 1, parent_id: parentAId }] });
+    check(`${name} cannot run an import`, Boolean(e));
+  }
+
+  // A parent of another school is never linked.
+  const { data: wrong } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 3, parent_id: schoolBParentId }] });
+  check(
+    'A row with a parent of another school is not added',
+    wrong?.[0]?.status === 'failed' && wrong[0].error === 'parent_mismatch' && (await count('Test Student Import Wrong Parent')) === 0,
+    JSON.stringify(wrong),
+  );
+
+  // Run the same rows twice (double click / reload): added once.
+  const items = [
+    { row_no: 1, parent_id: parentAId },
+    { row_no: 2, parent_id: parentAId },
+  ];
+  const { data: first, error: firstError } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: items });
+  check('Admin A can add the rows', !firstError && (first ?? []).every((r) => r.status === 'done'), firstError?.message ?? JSON.stringify(first));
+  const { data: again } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: items });
+  check(
+    'Running the same rows again adds nothing',
+    (await count('Test Student Import 1')) === 1 && (await count('Test Student Import 2')) === 1 && (again ?? []).every((r) => r.status === 'done'),
+  );
+  const { data: links } = await service.from('parent_links').select('parent_id, students!inner(full_name)').eq('students.full_name', 'Test Student Import 1');
+  check('The added child is linked to its parent', (links ?? []).length === 1 && links?.[0]?.parent_id === parentAId);
+
+  // The same child again (other spelling): skipped, not a second student.
+  const { data: dup } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 4, parent_id: parentAId }] });
+  check('The same child written again is skipped', dup?.[0]?.status === 'skipped' && (await count('test student import 1')) === 0);
+
+  const { data: done } = await service.from('import_batches').select('status').eq('id', batch.id).single();
+  check('The import is marked done when no rows are left', done?.status === 'done');
+  return batch.id;
+}

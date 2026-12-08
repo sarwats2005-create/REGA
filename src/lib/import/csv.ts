@@ -85,15 +85,15 @@ export function parseCsv(input: string): ParseResult {
   const lines = splitCells(text);
   if (!lines) return { ok: false, error: 'csvBadQuote' };
   const filled = lines.map((cells, index) => ({ cells, lineNo: index + 1 })).filter((l) => l.cells.some((c) => c.trim() !== ''));
-  if (filled.length === 0) return { ok: false, error: 'csvEmpty' };
+  const [first, ...body] = filled;
+  if (!first) return { ok: false, error: 'csvEmpty' };
 
-  const header = filled[0].cells.map((h) => h.trim().toLowerCase().replace(/\*$/, ''));
-  if (header.length === 1 && header[0].includes(';')) return { ok: false, error: 'csvSemicolon' };
+  const header = first.cells.map((h) => h.trim().toLowerCase().replace(/\*$/, ''));
+  if (header.length === 1 && (header[0] ?? '').includes(';')) return { ok: false, error: 'csvSemicolon' };
   const known = new Set<string>([...CSV_COLUMNS, ...CSV_IGNORED]);
   if (header.some((h) => !known.has(h)) || new Set(header).size !== header.length) return { ok: false, error: 'csvBadHeader' };
   if (CSV_REQUIRED.some((c) => !header.includes(c))) return { ok: false, error: 'csvBadHeader' };
 
-  const body = filled.slice(1);
   if (body.length === 0) return { ok: false, error: 'csvEmpty' };
   if (body.length > CSV_MAX_ROWS) return { ok: false, error: 'csvTooManyRows' };
 

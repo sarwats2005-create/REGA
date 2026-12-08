@@ -1,5 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+
+function at<T>(list: T[], i: number): T {
+  const item = list[i];
+  assert.ok(item !== undefined);
+  return item;
+}
 import { parseCsv } from './csv';
 import { problemCsv, toCsvSafe } from './report';
 
@@ -17,7 +23,7 @@ test('the problem file reads back with the same values', () => {
   assert.ok(text.startsWith('﻿row,parent_phone'));
   const back = parseCsv(text);
   assert.ok(back.ok);
-  assert.equal(back.rows[0].parent_phone, '+9647500000001');
-  assert.equal(back.rows[0].parent_name, 'Parent, Test');
-  assert.equal(back.rows[0].student_name, '=cmd');
+  assert.equal(at(back.rows, 0).parent_phone, '+9647500000001');
+  assert.equal(at(back.rows, 0).parent_name, 'Parent, Test');
+  assert.equal(at(back.rows, 0).student_name, '=cmd');
 });
