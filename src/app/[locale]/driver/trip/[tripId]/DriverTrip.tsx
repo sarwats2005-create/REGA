@@ -372,7 +372,11 @@ export function DriverTrip({
                   <h2 className="text-[1.375rem] leading-snug font-semibold break-words">{current.name}</h2>
                   {current.note ? <p className="mt-0.5 text-sm text-muted">{current.note}</p> : null}
                   <p className="mt-1 text-sm">
-                    {target ? (km !== null ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) }) : t('distanceUnknown')) : t('noHomePin')}
+                    {target
+                      ? km !== null
+                        ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) })
+                        : t('distanceUnknown')
+                      : t('noHomePin')}
                   </p>
                 </div>
               </div>
@@ -402,7 +406,12 @@ export function DriverTrip({
               <Button variant="secondary" size="driver" onClick={() => void mark(current, 'absent')} icon={<UserX aria-hidden className="size-5" />}>
                 {t('events.absent')}
               </Button>
-              <Button variant="ok" size="driver" onClick={() => void mark(current, DONE_TYPE)} icon={<UserCheck aria-hidden className="size-5 text-[var(--ok)]" />}>
+              <Button
+                variant="ok"
+                size="driver"
+                onClick={() => void mark(current, DONE_TYPE)}
+                icon={<UserCheck aria-hidden className="size-5 text-[var(--ok)]" />}
+              >
                 {t(`events.${DONE_TYPE}`)}
               </Button>
             </div>
