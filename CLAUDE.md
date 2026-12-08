@@ -12,7 +12,10 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 5: ETA (OpenRouteService, server only) + Web Push alerts (browser-tested on the live site 2026-12-05)
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
   polish at 360 px in 4 languages (admin home = Today since 2026-12-07; menus in `RoleNavLayout`), deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
-- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
+- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes,
+  apply migration 0017 (`supabase/migrations/20261208001700_import.sql`, CSV import) in the Supabase SQL Editor AFTER the
+  last phase (F) is done: owner decision 2026-12-08. Remind the owner at the end of Phase F. Until then the import screen
+  must say "not ready yet" instead of breaking, and the privacy test skips the import checks with a notice.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
   retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
