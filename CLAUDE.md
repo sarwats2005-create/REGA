@@ -12,7 +12,10 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 5: ETA (OpenRouteService, server only) + Web Push alerts (browser-tested on the live site 2026-12-05)
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
   polish at 360 px in 4 languages (admin home = Today since 2026-12-07; menus in `RoleNavLayout`), deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
-- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
+- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes,
+  apply migration 0017 (`supabase/migrations/20261208001700_import.sql`, CSV import) in the Supabase SQL Editor AFTER the
+  last phase (F) is done: owner decision 2026-12-08. Remind the owner at the end of Phase F. Until then the import screen
+  must say "not ready yet" instead of breaking, and the privacy test skips the import checks with a notice.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
   retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
@@ -67,6 +70,8 @@ reports/exports, hardware trackers.
 - Driver trip: every position / stop tap / end trip goes through the phone outbox `src/lib/driver/queue.ts`
   (IndexedDB) and is sent by `flush()`. Taps carry a phone-made id (`driver_mark_stop(p_event_id)`), so retries
   never save twice. Undo = the tap waits 10 s in the outbox before it is sent.
+  The trip screen reads the stops again (`router.refresh()`) when the driver comes back to the app and every 2 min
+  (online only), so a home pin a parent moves mid-trip shows up; the privacy test proves who sees a moved home (Phase C).
 - Parent: consent first (`/parent/consent`, `parent_give_consent()`; `consent_at` is not writable by clients). Without
   consent `parent_child_live` errors and `can_listen_trip` is false. The bus is hidden from a parent once their own child
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.

@@ -11,7 +11,7 @@ import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { ParentList } from './ParentList';
+import { ParentList, type ParentChild } from './ParentList';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const locale = await localeFromParams(params);
@@ -31,12 +31,14 @@ export default async function ParentsPage({ params }: { params: Promise<{ locale
     supabase.from('parent_links').select('parent_id, student_id'),
     supabase.from('students_admin').select('id, full_name'),
   ]);
-  const avatars = await loadAvatars(supabase, 'profiles');
+  const [avatars, studentAvatars] = await Promise.all([loadAvatars(supabase, 'profiles'), loadAvatars(supabase, 'students')]);
   const studentName = new Map((students ?? []).map((s) => [s.id, s.full_name]));
-  const children = new Map<string, string[]>();
+  const children = new Map<string, ParentChild[]>();
   for (const link of links ?? []) {
     const name = studentName.get(link.student_id);
-    if (name) children.set(link.parent_id, [...(children.get(link.parent_id) ?? []), name]);
+    if (name === undefined) continue;
+    const child = { id: link.student_id, name, avatar: studentAvatars.get(link.student_id) ?? null };
+    children.set(link.parent_id, [...(children.get(link.parent_id) ?? []), child]);
   }
 
   return (

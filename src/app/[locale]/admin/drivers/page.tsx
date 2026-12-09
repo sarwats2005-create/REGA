@@ -30,16 +30,33 @@ export default async function DriversPage({ params }: { params: Promise<{ locale
   const t = await getTranslations();
 
   const supabase = await createServerSupabase();
-  const [{ data: drivers, error }, { data: routes }] = await Promise.all([
+  const [{ data: drivers, error }, { data: routes }, { data: buses }] = await Promise.all([
     supabase.from('profiles').select('id, full_name, phone, active').eq('role', 'driver').order('full_name'),
-    supabase.from('routes').select('driver_id').eq('active', true),
+    supabase.from('routes').select('name, driver_id, bus_id').eq('active', true).order('start_time'),
+    supabase.from('buses').select('id, plate'),
   ]);
-  const routeCount = new Map<string, number>();
+  const plateOf = new Map((buses ?? []).map((b) => [b.id, b.plate]));
+  // Each driver's routes (by start time) and the first bus plate found on them.
+  const work = new Map<string, { routes: string[]; plate: string | null }>();
   for (const route of routes ?? []) {
-    if (route.driver_id) routeCount.set(route.driver_id, (routeCount.get(route.driver_id) ?? 0) + 1);
+    if (!route.driver_id) continue;
+    const entry = work.get(route.driver_id) ?? { routes: [], plate: null };
+    entry.routes.push(route.name);
+    entry.plate ??= route.bus_id ? (plateOf.get(route.bus_id) ?? null) : null;
+    work.set(route.driver_id, entry);
   }
 
   const list = drivers ?? [];
+  // "[12 A 3456] Morning North", or "[plate] 2 routes"; the phone when the driver has no route yet.
+  const driverLine = (entry: { routes: string[]; plate: string | null } | undefined, phone: string | null) =>
+    entry ? (
+      <span className="inline-flex max-w-full items-center gap-1.5">
+        {entry.plate ? <span className="plate sm num">{entry.plate}</span> : null}
+        <span className="truncate">{entry.routes.length === 1 ? entry.routes[0] : t('drivers.routesCount', { count: entry.routes.length })}</span>
+      </span>
+    ) : (
+      <bdi className="num">{phone ? formatPhone(phone) : ''}</bdi>
+    );
   const avatars = await loadAvatars(supabase, 'profiles');
 
   return (
@@ -78,8 +95,14 @@ export default async function DriversPage({ params }: { params: Promise<{ locale
                     href={`/admin/drivers/${driver.id}`}
                     lead={<Avatar kind="driver" id={driver.id} avatar={avatars.get(driver.id)} />}
                     title={driver.full_name}
-                    subtitle={<bdi className="num">{driver.phone ? formatPhone(driver.phone) : ''}</bdi>}
-                    end={!driver.active ? <Pill>{t('common.off')}</Pill> : null}
+                    subtitle={driverLine(work.get(driver.id), driver.phone)}
+                    end={
+                      !driver.active ? (
+                        <Pill>{t('common.off')}</Pill>
+                      ) : !work.get(driver.id) ? (
+                        <Pill tone="orange">{t('students.noRoute')}</Pill>
+                      ) : null
+                    }
                     muted={!driver.active}
                     arrow={!(driver.active && driver.phone)}
                   />

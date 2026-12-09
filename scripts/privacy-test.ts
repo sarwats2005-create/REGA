@@ -208,6 +208,7 @@ async function main(): Promise<void> {
       check('Driver sees the 4 stops of their own trip', !error && data?.length === 4, error?.message ?? `got ${data?.length}`);
     }
     await seesNothing(driver, 'Driver', 'students');
+    await homeSyncChecks({ tripId, adminA, adminB, parentA: parentA.client, driver, anon });
     {
       // Phase 3: a tap sent twice (offline retry) is saved once; only the trip's driver can mark stops.
       const eventId = crypto.randomUUID();
@@ -521,6 +522,87 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     }
   } finally {
     await service.from('students').delete().eq('id', temp.id);
+  }
+}
+
+/**
+ * Phase C: one home point for each child. When a parent saves a new home with a location link,
+ * the school admin and the route's driver (today's running trip) see the new point at once;
+ * nobody else does, and an old trip shows no homes.
+ */
+async function homeSyncChecks(who: { tripId: string; adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  const { tripId, adminA, adminB, parentA, driver, anon } = who;
+  section('Home location: one point, the right people (Phase C)');
+  const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
+  const { data: tempId, error: tempError } = await adminA.rpc('admin_create_student', {
+    p_full_name: 'Test Student Home Sync',
+    p_grade: '1',
+    p_address_note: '',
+    p_lat: 36.2,
+    p_lng: 44.0,
+    p_parent_ids: [parentBId],
+  });
+  if (tempError || !tempId) throw new Error(`Could not make the home test student: ${tempError?.message}`);
+  const yesterday = new Date(Date.now() - 86400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
+  let oldTripId: string | null = null;
+  try {
+    const { count: stopCount } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', IDS.routeA);
+    const { error: stopError } = await service
+      .from('route_stops')
+      .insert({ route_id: IDS.routeA, student_id: tempId, school_id: IDS.schoolA, stop_order: (stopCount ?? 0) + 1 });
+    if (stopError) throw new Error(`Could not add the home test student to the route: ${stopError.message}`);
+
+    const token = randomBytes(24).toString('base64url');
+    await service.from('location_tokens').insert({
+      student_id: tempId,
+      school_id: IDS.schoolA,
+      token_hash: hashToken(token),
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    const NEW = { lat: 36.2234, lng: 44.0456 };
+    const { error: saveError } = await anon.rpc('location_link_save', { p_token: token, p_lat: NEW.lat, p_lng: NEW.lng });
+    check('The parent saves a new home with the link while the trip runs', !saveError, saveError?.message);
+    const near = (a: number | null | undefined, b: number) => a != null && Math.abs(a - b) < 1e-6;
+    {
+      const { data } = await adminA.from('students_admin').select('home_lat, home_lng, home_set_by, home_set_at').eq('id', tempId).single();
+      check(
+        'School A admin sees the new home, marked “set by parent” with a date',
+        near(data?.home_lat, NEW.lat) && near(data?.home_lng, NEW.lng) && data?.home_set_by === 'parent' && Boolean(data?.home_set_at),
+        JSON.stringify(data),
+      );
+    }
+    {
+      const { data, error } = await driver.rpc('driver_trip_stops', { p_trip_id: tripId });
+      const row = (data ?? []).find((r) => r.student_id === tempId);
+      check('The route’s driver sees the new home on today’s trip', !error && near(row?.lat, NEW.lat) && near(row?.lng, NEW.lng), error?.message ?? JSON.stringify(row));
+    }
+    {
+      const { data, error } = await service
+        .from('trips')
+        .insert({ route_id: IDS.routeA, school_id: IDS.schoolA, trip_date: yesterday, status: 'finished' })
+        .select('id')
+        .single();
+      if (error || !data) throw new Error(`Could not make yesterday's test trip: ${error?.message}`);
+      oldTripId = data.id;
+      const { data: rows } = await driver.rpc('driver_trip_stops', { p_trip_id: oldTripId });
+      check('The driver sees no homes on yesterday’s trip', (rows ?? []).length === 0, `got ${rows?.length} stops`);
+    }
+    {
+      const { data } = await adminB.from('students_admin').select('id').eq('id', tempId);
+      check('School B admin cannot see the child or the home', (data ?? []).length === 0);
+      const { data: stops } = await adminB.rpc('driver_trip_stops', { p_trip_id: tripId });
+      check('School B admin gets no stops for the trip', (stops ?? []).length === 0);
+    }
+    {
+      const { data } = await parentA.rpc('parent_children');
+      check('Parent A (not this child’s parent) does not get the child', !(data ?? []).some((c) => c.student_id === tempId));
+      const { data: live, error } = await parentA.rpc('parent_child_live', { p_student_id: tempId });
+      check('Parent A cannot read the child’s live view', Boolean(error) || (live ?? []).length === 0);
+    }
+  } finally {
+    if (oldTripId) await service.from('trips').delete().eq('id', oldTripId);
+    await service.from('route_stops').delete().eq('route_id', IDS.routeA).eq('student_id', tempId);
+    await service.from('students').delete().eq('id', tempId);
   }
 }
 

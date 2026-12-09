@@ -35,7 +35,8 @@
     "done": "تم",
     "add": "إضافة",
     "unsaved": "تغييرات غير محفوظة",
-    "undo": "تراجع"
+    "undo": "تراجع",
+    "listSeparator": "، "
   },
   "roles": {
     "owner": "مالك المنصة",
@@ -559,7 +560,7 @@
     "linkMessage": "مرحبًا، هذه مدرسة طفلك. يُرجى فتح هذا الرابط في المنزل والضغط على «استخدم موقعي» حتى تجد حافلة المدرسة منزلك:\n{url}",
     "linkExpires": "يعمل الرابط حتى {date}.",
     "linkMake": "إنشاء رابط الموقع",
-    "searchPlaceholder": "الاسم أو الصف",
+    "searchPlaceholder": "الطالب أو ولي الأمر",
     "chipAll": "الكل",
     "chipNoParent": "بلا ولي أمر",
     "homeSet": "علامة المنزل موجودة",
@@ -594,7 +595,12 @@
     "turnOnTitle": "تفعيل ولي الأمر هذا؟",
     "turnOnBody": "سيتمكن من تسجيل الدخول ورؤية أطفاله مرة أخرى.",
     "colPhone": "رقم الجوال",
-    "colChildren": "الأطفال"
+    "colChildren": "الأطفال",
+    "chipAll": "الكل",
+    "filterLabel": "عرض",
+    "childrenCount": "{count, plural, =0 {بلا أطفال} one {طفل واحد} two {طفلان} few {# أطفال} many {# طفلاً} other {# طفل}}",
+    "addChild": "إضافة طفل آخر",
+    "addFirstChild": "إضافة طفل"
   },
   "buses": {
     "title": "الحافلات",
