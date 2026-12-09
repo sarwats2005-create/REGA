@@ -754,6 +754,21 @@
     inline-size: 100%;
     block-size: 100%;
   }
+  .avatar.xs {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 0.5625rem;
+  }
+  /* Small child faces that overlap (parents list). */
+  .face-stack {
+    display: flex;
+  }
+  .face-stack > .avatar {
+    border: 2px solid var(--s1);
+  }
+  .face-stack > .avatar + .avatar {
+    margin-inline-start: -0.5rem;
+  }
   .avatar.sm {
     inline-size: 2.25rem;
     block-size: 2.25rem;
@@ -1011,6 +1026,13 @@
     letter-spacing: 0.06em;
     white-space: nowrap;
     background: var(--s1);
+  }
+  .plate.sm {
+    min-height: 1.375rem;
+    padding-inline: 0.375rem;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--ink);
   }
   .call-btn {
     display: grid;
@@ -1926,6 +1948,94 @@
   }
   .skip-link:focus {
     top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+  }
+
+  /* ── import from a file (Phase D, approved mockup 2026-12-08) ──── */
+  .import-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .import-step:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .import-step > .step-no {
+    inline-size: 2rem;
+    block-size: 2rem;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--lime);
+    color: var(--on-lime);
+    font-weight: 600;
+  }
+  /* The whole dashed box is the file picker (a label around a hidden input), 48 px+ tall. */
+  .import-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 1.25rem;
+    border: 1.5px dashed var(--silver);
+    border-radius: 1.25rem;
+    background: var(--s1);
+    text-align: center;
+    cursor: pointer;
+  }
+  .import-drop:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .import-cols {
+    direction: ltr;
+    text-align: start;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    background: var(--s2);
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .import-count {
+    font-size: 3.5rem;
+    line-height: 0.9;
+  }
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.16);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .hero-tag[data-tone='lime'] {
+    background: var(--lime);
+    color: var(--on-lime);
+  }
+  .row-no {
+    flex: none;
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--s2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .import-problem {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .import-problem:first-child {
+    border-top: 0;
   }
 }
 

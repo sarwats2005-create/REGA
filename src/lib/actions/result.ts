@@ -27,6 +27,15 @@ export const ACTION_ERRORS = [
   'childNeedsParent',
   'parentRequired',
   'tooManyParents',
+  'importNotReady',
+  'importNothing',
+  'csvEmpty',
+  'csvTooBig',
+  'csvTooManyRows',
+  'csvBadQuote',
+  'csvBadHeader',
+  'csvSemicolon',
+  'csvNotText',
 ] as const;
 
 export type ActionError = (typeof ACTION_ERRORS)[number];

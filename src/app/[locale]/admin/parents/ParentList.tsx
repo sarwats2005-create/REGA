@@ -15,8 +15,33 @@ export interface ParentRow {
   fullName: string;
   phone: string;
   active: boolean;
-  children: string[];
+  children: ParentChild[];
   avatar: string | null;
+}
+
+export interface ParentChild {
+  id: string;
+  name: string;
+  avatar: string | null;
+}
+
+type Filter = 'all' | 'noChild' | 'off';
+
+/** Up to 3 small child faces, overlapping, then the number of children. */
+function ChildFaces({ items, label }: { items: ParentChild[]; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="face-stack" aria-hidden>
+        {items.slice(0, 3).map((c) => (
+          <Avatar key={c.id} kind="student" id={c.id} avatar={c.avatar} size="xs" />
+        ))}
+      </span>
+      <span className="num text-sm font-semibold" aria-hidden>
+        {items.length}
+      </span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }
 
 /** Parents: search + Add on one line, then one card of rows (phone) or a table (computer). */
@@ -24,14 +49,28 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
   const t = useTranslations('parents');
   const tc = useTranslations('common');
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const active = parents.filter((p) => p.active);
+  const counts: Record<Filter, number> = {
+    all: active.length,
+    noChild: active.filter((p) => p.children.length === 0).length,
+    off: parents.length - active.length,
+  };
+  const chips: { key: Filter; label: string }[] = [
+    { key: 'all', label: t('chipAll') },
+    ...(counts.noChild > 0 ? [{ key: 'noChild' as const, label: t('noChildren') }] : []),
+    ...(counts.off > 0 ? [{ key: 'off' as const, label: tc('off') }] : []),
+  ];
   const q = query.trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
   const shown = parents.filter((p) => {
+    if (filter === 'off' ? p.active : !p.active) return false;
+    if (filter === 'noChild' && p.children.length > 0) return false;
     if (!q) return true;
-    if (`${p.fullName} ${p.children.join(' ')}`.toLowerCase().includes(q)) return true;
+    if (`${p.fullName} ${p.children.map((c) => c.name).join(' ')}`.toLowerCase().includes(q)) return true;
     return digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits.replace(/^0/, ''));
   });
-  const kids = (p: ParentRow) => (p.children.length ? p.children.join('، ') : t('noChildren'));
+  const kids = (p: ParentRow) => (p.children.length ? p.children.map((c) => c.name).join(tc('listSeparator')) : t('noChildren'));
 
   return (
     <div className="flex flex-col gap-3">
@@ -39,6 +78,15 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
         <SearchPill label={tc('search')} placeholder={t('searchHint')} value={query} onChange={setQuery} />
         <AddLink href="/admin/parents/new" short={tc('add')} label={t('add')} />
       </div>
+      {chips.length > 1 ? (
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" role="group" aria-label={t('filterLabel')}>
+          {chips.map((chip) => (
+            <button key={chip.key} type="button" className="chip" aria-pressed={filter === chip.key} onClick={() => setFilter(chip.key)}>
+              {chip.label} <b className="num">{counts[chip.key]}</b>
+            </button>
+          ))}
+        </div>
+      ) : null}
       {shown.length === 0 ? (
         <p className="py-6 text-center text-muted">{tc('noMatches')}</p>
       ) : (
@@ -50,12 +98,16 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
                   href={`/admin/parents/${p.id}`}
                   lead={<Avatar kind="parent" id={p.id} avatar={p.avatar} />}
                   title={p.fullName || t('noName')}
-                  subtitle={
-                    <>
-                      <bdi className="num">{p.phone}</bdi> · {kids(p)}
-                    </>
+                  subtitle={<bdi className="num">{p.phone}</bdi>}
+                  end={
+                    !p.active ? (
+                      <Pill>{tc('off')}</Pill>
+                    ) : p.children.length === 0 ? (
+                      <Pill tone="orange">{t('noChildren')}</Pill>
+                    ) : (
+                      <ChildFaces items={p.children} label={t('childrenCount', { count: p.children.length })} />
+                    )
                   }
-                  end={!p.active ? <Pill>{tc('off')}</Pill> : p.children.length === 0 ? <Pill tone="orange">{t('noChildren')}</Pill> : null}
                   muted={!p.active}
                 />
               </li>
@@ -87,7 +139,16 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
                     <td className="text-muted">
                       <bdi className="num">{p.phone}</bdi>
                     </td>
-                    <td className={p.children.length ? 'text-muted' : 'text-warn'}>{kids(p)}</td>
+                    <td className={p.children.length ? 'text-muted' : 'text-warn'}>
+                      {p.children.length ? (
+                        <span className="flex items-center gap-2">
+                          <ChildFaces items={p.children} label={t('childrenCount', { count: p.children.length })} />
+                          <span className="min-w-0 truncate">{kids(p)}</span>
+                        </span>
+                      ) : (
+                        kids(p)
+                      )}
+                    </td>
                     <td className="w-24">
                       <span className="flex items-center justify-end gap-2">
                         {!p.active ? <Pill>{tc('off')}</Pill> : null}

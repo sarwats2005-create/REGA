@@ -5,6 +5,7 @@ import { Power, Route } from 'lucide-react';
 import { z } from 'zod';
 import { Avatar } from '@/components/admin/Avatar';
 import { CallButton } from '@/components/admin/CallButton';
+import { InviteBox } from '@/components/admin/InviteBox';
 import { ProfileCard } from '@/components/admin/ProfileCard';
 import { RowLink } from '@/components/admin/RowLink';
 import { SectionCard } from '@/components/admin/SectionCard';
@@ -17,6 +18,7 @@ import { localeFromParams } from '@/i18n/params';
 import { setDriverActive } from '@/lib/actions/drivers';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
+import { loadInvitedAt } from '@/lib/invite.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { DriverForm } from '../DriverForm';
@@ -66,6 +68,15 @@ export default async function DriverPage({ params }: { params: Params }) {
         end={driver.active && driver.phone ? <CallButton phone={driver.phone} label={t('drivers.call', { name: driver.full_name })} /> : null}
       />
       <DriverForm driver={{ id: driver.id, fullName: driver.full_name, phone: driver.phone ? formatPhone(driver.phone) : '' }} />
+      {driver.active && driver.phone ? (
+        <InviteBox
+          kind="driver"
+          profileId={driver.id}
+          name={driver.full_name}
+          phone={driver.phone}
+          invitedAt={await loadInvitedAt(supabase, driver.id)}
+        />
+      ) : null}
       <SectionCard icon={<Route className="size-4" />} title={t('drivers.routes')} hint={t('drivers.routesHint')}>
         {(routes ?? []).length === 0 ? <p className="text-muted">{t('drivers.noRoutes')}</p> : null}
         <ul className="rows-in-card">

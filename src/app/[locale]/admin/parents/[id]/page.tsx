@@ -1,20 +1,26 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Power } from 'lucide-react';
+import { GraduationCap, Power } from 'lucide-react';
 import { z } from 'zod';
 import { Avatar } from '@/components/admin/Avatar';
 import { CallButton } from '@/components/admin/CallButton';
+import { InviteBox } from '@/components/admin/InviteBox';
 import { ProfileCard } from '@/components/admin/ProfileCard';
+import { RowLink } from '@/components/admin/RowLink';
+import { SectionCard } from '@/components/admin/SectionCard';
+import { PlusSign } from '@/components/icons/animated';
 import { RoleShell } from '@/components/shell/RoleShell';
 import { ConfirmButton } from '@/components/ui/ConfirmButton';
 import { LoadError } from '@/components/ui/LoadError';
 import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
+import { Link } from '@/i18n/navigation';
 import { localeFromParams } from '@/i18n/params';
 import { setParentActive } from '@/lib/actions/parents';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
+import { loadInvitedAt } from '@/lib/invite.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { ParentForm } from '../ParentForm';
@@ -40,7 +46,7 @@ export default async function ParentPage({ params }: { params: Params }) {
   const [{ data: parent, error }, { data: links }, { data: students }] = await Promise.all([
     supabase.from('profiles').select('id, full_name, phone, active, role').eq('id', id).maybeSingle(),
     supabase.from('parent_links').select('student_id').eq('parent_id', id),
-    supabase.from('students_admin').select('id, full_name, grade, active').order('full_name'),
+    supabase.from('students_admin').select('id, full_name, grade, active, home_lat').order('full_name'),
   ]);
   if (error) {
     return (
@@ -52,7 +58,26 @@ export default async function ParentPage({ params }: { params: Params }) {
   if (!parent || parent.role !== 'parent') notFound();
   const linked = new Set((links ?? []).map((l) => l.student_id));
   const [studentAvatars, profileAvatars] = await Promise.all([loadAvatars(supabase, 'students'), loadAvatars(supabase, 'profiles')]);
-  const childNames = (students ?? []).filter((s) => linked.has(s.id)).map((s) => s.full_name);
+  const kids = (students ?? []).filter((s) => linked.has(s.id));
+  // Each child's first active route name, for the line under the name.
+  const [{ data: stops }, { data: routes }] = kids.length
+    ? await Promise.all([
+        supabase
+          .from('route_stops')
+          .select('student_id, route_id')
+          .in(
+            'student_id',
+            kids.map((k) => k.id),
+          ),
+        supabase.from('routes').select('id, name').eq('active', true).order('start_time'),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const routeName = new Map((routes ?? []).map((r) => [r.id, r.name]));
+  const routeOf = new Map<string, string>();
+  for (const stop of stops ?? []) {
+    const name = routeName.get(stop.route_id);
+    if (name && !routeOf.has(stop.student_id)) routeOf.set(stop.student_id, name);
+  }
 
   return (
     <RoleShell role="admin" title={t('parents.details')} back={back}>
@@ -61,13 +86,58 @@ export default async function ParentPage({ params }: { params: Params }) {
         lead={<Avatar kind="parent" id={parent.id} avatar={profileAvatars.get(parent.id)} size="lg" />}
         title={parent.full_name || t('parents.noName')}
         subtitle={parent.phone ? <bdi className="num">{formatPhone(parent.phone)}</bdi> : undefined}
-        pills={childNames.length ? <Pill>{childNames.join('، ')}</Pill> : <Pill tone="orange">{t('parents.noChildren')}</Pill>}
+        pills={kids.length ? <Pill>{t('parents.childrenCount', { count: kids.length })}</Pill> : <Pill tone="orange">{t('parents.noChildren')}</Pill>}
         end={
           parent.active && parent.phone ? (
             <CallButton phone={parent.phone} label={t('drivers.call', { name: parent.full_name || formatPhone(parent.phone) })} />
           ) : null
         }
       />
+      <SectionCard
+        icon={<GraduationCap className="size-4" />}
+        title={t('parents.children')}
+        action={<span className="count-badge num">{kids.length}</span>}
+      >
+        {kids.length === 0 ? <p className="text-muted">{t('parents.noChildren')}</p> : null}
+        <ul className="rows-in-card">
+          {kids.map((kid) => (
+            <li key={kid.id}>
+              <RowLink
+                href={`/admin/students/${kid.id}`}
+                lead={<Avatar kind="student" id={kid.id} avatar={studentAvatars.get(kid.id)} size="sm" />}
+                title={kid.full_name}
+                subtitle={
+                  <>
+                    {kid.grade ? `${t('students.gradeShort', { grade: kid.grade })} · ` : null}
+                    {kid.home_lat === null ? (
+                      <span className="text-warn">{t('students.noHome')}</span>
+                    ) : (
+                      (routeOf.get(kid.id) ?? t('students.noRoute'))
+                    )}
+                  </>
+                }
+                end={!kid.active ? <Pill>{t('common.off')}</Pill> : null}
+                muted={!kid.active}
+              />
+            </li>
+          ))}
+        </ul>
+        {parent.active ? (
+          <Link href={`/admin/students/new?parent=${parent.id}`} className="add-row">
+            <PlusSign aria-hidden size={20} />
+            {kids.length ? t('parents.addChild') : t('parents.addFirstChild')}
+          </Link>
+        ) : null}
+      </SectionCard>
+      {parent.active && parent.phone ? (
+        <InviteBox
+          kind="parent"
+          profileId={parent.id}
+          name={parent.full_name}
+          phone={parent.phone}
+          invitedAt={await loadInvitedAt(supabase, parent.id)}
+        />
+      ) : null}
       <ParentForm
         parent={{
           id: parent.id,

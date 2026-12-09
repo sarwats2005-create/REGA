@@ -35,7 +35,8 @@
     "done": "Done",
     "add": "Add",
     "unsaved": "Unsaved changes",
-    "undo": "Undo"
+    "undo": "Undo",
+    "listSeparator": ", "
   },
   "roles": {
     "owner": "Platform owner",
@@ -470,13 +471,23 @@
     "tooManyParents": "A student can have at most 4 parents.",
     "locationInvalid": "This place could not be saved. Try again.",
     "linkInvalid": "This link no longer works. Ask the school for a new one.",
-    "hoursInvalid": "School must end after it starts."
+    "hoursInvalid": "School must end after it starts.",
+    "importNotReady": "Import is not ready yet. Add students one by one for now.",
+    "importNothing": "No new students in this file.",
+    "csvEmpty": "The file is empty.",
+    "csvTooBig": "The file is too big (up to 1 MB).",
+    "csvTooManyRows": "Too many rows: up to 2,000 at a time.",
+    "csvBadQuote": "A quote mark (\") is not closed. Save the file again from Excel as CSV.",
+    "csvBadHeader": "The first row must have the column names of the template.",
+    "csvSemicolon": "The file uses ; between columns. In Excel choose Save as → \"CSV UTF-8 (Comma delimited)\".",
+    "csvNotText": "This is not a CSV UTF-8 file. In Excel choose Save as → \"CSV UTF-8\"."
   },
   "share": {
     "copy": "Copy",
     "copied": "Copied",
     "send": "Send",
-    "copyFailed": "Could not copy. Press and hold the text to copy it."
+    "copyFailed": "Could not copy. Press and hold the text to copy it.",
+    "copiedPaste": "Copied. Paste it in WhatsApp or Viber."
   },
   "map": {
     "pinMapLabel": "Map for the home pin",
@@ -559,7 +570,7 @@
     "linkMessage": "Hello, this is your child’s school. Please open this link at home and tap “Use my location”, so the school bus can find your home:\n{url}",
     "linkExpires": "The link works until {date}.",
     "linkMake": "Make a location link",
-    "searchPlaceholder": "Name or class",
+    "searchPlaceholder": "Child or parent",
     "chipAll": "All",
     "chipNoParent": "No parent",
     "homeSet": "Home pin",
@@ -568,7 +579,8 @@
     "colParents": "Parents",
     "colHome": "Home pin",
     "colRoute": "Route",
-    "noRoute": "No route"
+    "noRoute": "No route",
+    "import": "Import from a file"
   },
   "parents": {
     "title": "Parents",
@@ -594,7 +606,12 @@
     "turnOnTitle": "Turn on this parent?",
     "turnOnBody": "They can log in again and see their children.",
     "colPhone": "Mobile",
-    "colChildren": "Children"
+    "colChildren": "Children",
+    "chipAll": "All",
+    "filterLabel": "Show",
+    "childrenCount": "{count, plural, =0 {No children} one {# child} other {# children}}",
+    "addChild": "Add another child",
+    "addFirstChild": "Add a child"
   },
   "buses": {
     "title": "Buses",
@@ -622,10 +639,8 @@
     "emptyTitle": "No drivers yet",
     "emptyBody": "Add each driver with their mobile number and a 4-digit PIN.",
     "routesCount": "{count, plural, =0 {No route} one {# route} other {# routes}}",
-    "shareMessage": "Your Rêga Bus driver login\n{url}\nTab: Driver\nMobile: {phone}\nPIN: {pin}",
     "created": "Driver added",
     "pinChanged": "New PIN saved",
-    "shareHint": "Send the login to the driver. Keep the PIN private.",
     "openDriver": "Open the driver",
     "details": "Driver",
     "name": "Full name",
@@ -647,7 +662,10 @@
     "turnOffBody": "They cannot log in until you turn them on again. Choose another driver for their routes.",
     "turnOnTitle": "Turn on this driver?",
     "turnOnBody": "They can log in again with their PIN.",
-    "call": "Call {name}"
+    "call": "Call {name}",
+    "pinOnce": "The PIN is shown only now. Write it down or copy it.",
+    "copyPin": "Copy PIN",
+    "pinHintTell": "Tell the driver the PIN by phone call or in person. It is not in the invite message."
   },
   "routes": {
     "title": "Routes",
@@ -814,5 +832,92 @@
     "hour": "Hour",
     "minutes": "Minutes",
     "done": "Done"
+  },
+  "import": {
+    "title": "Import from a file",
+    "open": "Import from a file",
+    "backToStudents": "Students",
+    "step1Title": "Download the template",
+    "step1Body": "Open it in Excel or Google Sheets.",
+    "downloadTemplate": "Download template",
+    "step2Title": "One row for each child",
+    "step2Body": "Brothers and sisters: the same parent number on each row.",
+    "step3Title": "Save as CSV and choose it",
+    "chooseFile": "Choose the file",
+    "reading": "Reading the file…",
+    "fileHint": "CSV · up to 2,000 rows",
+    "columnsTitle": "Columns",
+    "columnsNote": "* must be filled. The home can stay empty: send the parent a location link later.",
+    "resumeTitle": "An import was not finished",
+    "resumeBody": "{handled} of {total} students added.",
+    "continue": "Continue",
+    "willAdd": "{count, plural, one {student will be added} other {students will be added}}",
+    "parentsNew": "{count, plural, one {# new parent} other {# new parents}}",
+    "parentsReused": "{count, plural, one {# parent already here} other {# parents already here}}",
+    "families": "{count, plural, one {# family with 2+ children} other {# families with 2+ children}}",
+    "noHomeNote": "{count, plural, one {# student has no home pin yet.} other {# students have no home pin yet.}} You can send their parents a location link later.",
+    "filterLabel": "Show rows",
+    "chip": {
+      "problems": "Problems",
+      "check": "Check",
+      "skipped": "Skipped"
+    },
+    "row": "Row {no}",
+    "more": "And {count} more rows: download them below.",
+    "noProblems": "No problems found in the file.",
+    "downloadProblems": "Download problem rows",
+    "addButton": "{count, plural, one {Add # student} other {Add # students}}",
+    "nothingToAdd": "No new students in this file. Fix the rows above and choose the file again.",
+    "leftOutNote": "Rows with problems are left out. Fix them and import the file again: rows already added are skipped.",
+    "chooseOther": "Choose another file",
+    "adding": "Adding students…",
+    "addingBody": "Creating parent logins and students",
+    "canLeave": "You can leave this page. Nothing is lost: open Import again and tap Continue.",
+    "finishedTitle": "Import finished",
+    "alreadyBody": "This file was already imported. Nothing was added twice.",
+    "added": "{count, plural, one {# student added} other {# students added}}",
+    "parentsLine": "{new} new parents · {reused} already here",
+    "skippedLine": "{count, plural, one {# row was already here and was skipped.} other {# rows were already here and were skipped.}}",
+    "notAdded": "{count, plural, one {row not added} other {rows not added}}",
+    "notAddedHint": "Download, fix and import again",
+    "noHome": "{count, plural, one {student has no home pin} other {students have no home pin}}",
+    "noHomeHint": "Send their parents a location link",
+    "noRoute": "{count, plural, one {student is on no route} other {students are on no route}}",
+    "noRouteHint": "Add them on Routes",
+    "openStudents": "Open Students",
+    "importAnother": "Import another file",
+    "notReadyTitle": "Import is not ready yet",
+    "notReadyBody": "This part of the app is still being set up. Add students one by one for now.",
+    "problem": {
+      "phoneInvalid": "Phone number is not valid",
+      "phoneTaken": "This number belongs to another school",
+      "nameMissing": "Student name is empty",
+      "parentNameMissing": "Parent name is empty",
+      "homeInvalid": "Home: fill both lat and lng, or leave both empty",
+      "routeUnknown": "No active route with this name",
+      "tooLong": "A cell is too long",
+      "review": "Same number, two parent names: use one name",
+      "duplicate": "This child is already here",
+      "parent_mismatch": "Parent could not be matched",
+      "name_missing": "Student name is empty",
+      "save_failed": "Could not be saved: try again",
+      "generic": "Could not be added: try again"
+    }
+  },
+  "invite": {
+    "title": "Invite",
+    "hint": "Opens WhatsApp or Viber with the message ready. You press Send.",
+    "parentMessage": "Hello {name}. Your school uses Rêga Bus: you can see the school bus live.\nOpen: {url}\nLog in with this number: {phone}\nYou will get a code by SMS.",
+    "driverMessage": "Hello {name}. Your Rêga Bus driver login:\n{url}\nMobile: {phone}\nThe school tells you your PIN by phone or in person.",
+    "noName": "there",
+    "whatsapp": "WhatsApp",
+    "viber": "Viber",
+    "copyMessage": "Copy message",
+    "copyPhone": "Copy number",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Press and hold the text to copy it.",
+    "viberHint": "The message is copied. In Viber, paste it and press Send.",
+    "opened": "Invite opened {date}",
+    "notOpened": "No invite opened yet"
   }
 }

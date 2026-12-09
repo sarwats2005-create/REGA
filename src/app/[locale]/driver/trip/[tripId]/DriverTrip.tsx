@@ -11,6 +11,7 @@ import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
 import { Sheet } from '@/components/ui/Sheet';
 import { EmptyState } from '@/components/ui/States';
+import { useRouter } from '@/i18n/navigation';
 import { distanceKm, navigateUrl } from '@/lib/driver/geo';
 import { useGps, useNavApp, useOnline, useOutbox, usePausedFor, useTicker, useWakeLock } from '@/lib/driver/hooks';
 import { cancel, clearFailed, enqueue, pendingFor, releaseWaiting } from '@/lib/driver/queue';
@@ -42,6 +43,9 @@ const POSITION_EVERY_MS = 5000;
 const UNDO_MS = 10_000;
 const GPS_LOST_MS = 30_000;
 const TICK_EVERY_MS = 15_000;
+/** Read the stop list again this often while the trip runs (new home pins). */
+const STOPS_EVERY_MS = 120_000;
+const STOPS_MIN_GAP_MS = 30_000;
 /** GPS points less precise than this are not sent (they make the bus jump on parents' maps). */
 const MAX_ACCURACY_M = 100;
 /** Off the screen at least this long: tell the driver that parents could not see the bus. */
@@ -71,6 +75,7 @@ export function DriverTrip({
   const t = useTranslations('driver');
   const tc = useTranslations('common');
   const supabase = useMemo(() => getBrowserSupabase(), []);
+  const router = useRouter();
   const [ended, setEnded] = useState(finished);
   const { fix, problem } = useGps(!ended);
   useWakeLock(!ended);
@@ -131,6 +136,24 @@ export function DriverTrip({
       // A lost position is not worth an alarm: the next one comes in 5 s.
       .catch(() => undefined);
   }, [fix, ended, tripId, refresh]);
+
+  // Read the stops again (a parent may have moved their home pin): when the driver comes back to
+  // the app, and every 2 minutes. Only online; taps waiting in the outbox are kept.
+  useEffect(() => {
+    if (ended) return;
+    let last = Date.now();
+    const reload = () => {
+      if (!navigator.onLine || document.visibilityState !== 'visible' || Date.now() - last < STOPS_MIN_GAP_MS) return;
+      last = Date.now();
+      router.refresh();
+    };
+    const id = window.setInterval(reload, STOPS_EVERY_MS);
+    document.addEventListener('visibilitychange', reload);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', reload);
+    };
+  }, [ended, router]);
 
   // Every 15 s ask the server to update arrival times and send parents their alerts.
   useEffect(() => {
@@ -349,7 +372,11 @@ export function DriverTrip({
                   <h2 className="text-[1.375rem] leading-snug font-semibold break-words">{current.name}</h2>
                   {current.note ? <p className="mt-0.5 text-sm text-muted">{current.note}</p> : null}
                   <p className="mt-1 text-sm">
-                    {target ? (km !== null ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) }) : t('distanceUnknown')) : t('noHomePin')}
+                    {target
+                      ? km !== null
+                        ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) })
+                        : t('distanceUnknown')
+                      : t('noHomePin')}
                   </p>
                 </div>
               </div>
@@ -379,7 +406,12 @@ export function DriverTrip({
               <Button variant="secondary" size="driver" onClick={() => void mark(current, 'absent')} icon={<UserX aria-hidden className="size-5" />}>
                 {t('events.absent')}
               </Button>
-              <Button variant="ok" size="driver" onClick={() => void mark(current, DONE_TYPE)} icon={<UserCheck aria-hidden className="size-5 text-[var(--ok)]" />}>
+              <Button
+                variant="ok"
+                size="driver"
+                onClick={() => void mark(current, DONE_TYPE)}
+                icon={<UserCheck aria-hidden className="size-5 text-[var(--ok)]" />}
+              >
                 {t(`events.${DONE_TYPE}`)}
               </Button>
             </div>

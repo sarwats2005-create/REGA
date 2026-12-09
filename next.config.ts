@@ -13,6 +13,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The import screen sends the CSV text (up to 1 MB, Kurdish/Arabic letters take 2 bytes) to a server action.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   async headers() {
     return [
       { source: '/(.*)', headers: securityHeaders },

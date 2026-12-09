@@ -74,13 +74,63 @@ async function seesNothing(client: Client, who: string, table: keyof Database['p
   check(`${who} cannot read ${table}`, Boolean(error) || (data ?? []).length === 0, `got ${data?.length} rows`);
 }
 
+/**
+ * The test's own route (owner decision 2026-12-09): Test School A is also the owner's real school, and its seeded route
+ * now belongs to a real driver. So the test makes a temporary route for the test driver with the four test students,
+ * and deletes it at the end. The seeded route is never changed.
+ */
+const TEMP_ROUTE_NAME = 'Test Privacy Route';
+let ROUTE_A = '';
+
+async function makeTestRoute(driverPhone: string): Promise<void> {
+  await dropTestRoutes();
+  const { data: driverRow, error: driverError } = await service.from('profiles').select('id').eq('role', 'driver').eq('phone', driverPhone).single();
+  if (driverError || !driverRow) throw new Error(`No test driver ${driverPhone}. Did you run npm run seed?`);
+  const { data: route, error } = await service
+    .from('routes')
+    .insert({ school_id: IDS.schoolA, name: TEMP_ROUTE_NAME, type: 'morning', start_time: '07:00', bus_id: IDS.busA, driver_id: driverRow.id })
+    .select('id')
+    .single();
+  if (error || !route) throw new Error(`Could not make the test route: ${error?.message}`);
+  ROUTE_A = route.id;
+  const stops = [IDS.student1, IDS.student2, IDS.student3, IDS.student4].map((id, i) => ({
+    route_id: route.id,
+    student_id: id,
+    school_id: IDS.schoolA,
+    stop_order: i + 1,
+  }));
+  const { error: stopsError } = await service.from('route_stops').insert(stops);
+  if (stopsError) throw new Error(`Could not add the test stops: ${stopsError.message}`);
+}
+
+/** Removes the test route(s), their trips and stops (also left-overs of a run that crashed). */
+async function dropTestRoutes(): Promise<void> {
+  const { data } = await service.from('routes').select('id').eq('school_id', IDS.schoolA).eq('name', TEMP_ROUTE_NAME);
+  const ids = (data ?? []).map((r) => r.id);
+  if (ids.length === 0) return;
+  await service.from('trips').delete().in('route_id', ids);
+  await service.from('route_stops').delete().in('route_id', ids);
+  await service.from('routes').delete().in('id', ids);
+}
+
 async function main(): Promise<void> {
   console.log('Rêga Bus privacy test (fake test data only)');
   await assertFakeDataOnly(service, 'Privacy test');
   const today = todayBaghdad();
+  await makeTestRoute(process.env.SEED_DRIVER_PHONE ?? '+9647500000010');
+  try {
+    await mainChecks(today);
+  } finally {
+    await dropTestRoutes();
+  }
+  // Open live channels would keep the script running: stop here, after the clean-up.
+  process.exit(process.exitCode ?? 0);
+}
+
+async function mainChecks(today: string): Promise<void> {
 
   // Clean any old test trip for today.
-  await service.from('trips').delete().eq('route_id', IDS.routeA).eq('trip_date', today);
+  await service.from('trips').delete().eq('route_id', ROUTE_A).eq('trip_date', today);
 
   const parentA = await loginParent(need('TEST_PARENT_A_PHONE'));
   const adminB = await loginStaff(EMAILS.adminB);
@@ -196,7 +246,7 @@ async function main(): Promise<void> {
     // ════════════════ 2. Trip running ════════════════
     section('Trip running on Test Morning Route');
     {
-      const { data, error } = await driver.rpc('driver_start_trip', { p_route_id: IDS.routeA });
+      const { data, error } = await driver.rpc('driver_start_trip', { p_route_id: ROUTE_A });
       if (error || !data) throw new Error(`Driver could not start the trip: ${error?.message}`);
       tripId = data;
       check('Driver can start a trip on their own route', true);
@@ -208,6 +258,7 @@ async function main(): Promise<void> {
       check('Driver sees the 4 stops of their own trip', !error && data?.length === 4, error?.message ?? `got ${data?.length}`);
     }
     await seesNothing(driver, 'Driver', 'students');
+    await homeSyncChecks({ tripId, adminA, adminB, parentA: parentA.client, driver, anon });
     {
       // Phase 3: a tap sent twice (offline retry) is saved once; only the trip's driver can mark stops.
       const eventId = crypto.randomUUID();
@@ -316,13 +367,19 @@ async function main(): Promise<void> {
       check('After that, the phone is locked for about 15 minutes', after?.[0]?.allowed === false && (after?.[0]?.locked_minutes ?? 0) >= 14);
       await service.from('login_attempts').delete().eq('phone', phone);
     }
+
+    // ════════════════ Import from a file (migration 0017) ════════════════
+    await importChecks({ adminA, adminB, parentA: parentA.client, driver, anon });
+
+    // ════════════════ Invite opened date (migration 0018) ════════════════
+    await invitedChecks({ adminA, adminB, parentA: parentA.client, parentAId: parentA.userId, driver, anon });
   } finally {
     if (tripId) await service.from('trips').delete().eq('id', tripId);
     await service.from('profiles').update({ consent_at: originalConsent }).eq('id', parentA.userId);
   }
 
   console.log(failures === 0 ? '\n✓ ALL PRIVACY CHECKS PASSED\n' : `\n✗ ${failures} PRIVACY CHECK(S) FAILED. Do not go live.\n`);
-  process.exit(failures === 0 ? 0 : 1);
+  process.exitCode = failures === 0 ? 0 : 1;
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -417,8 +474,8 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
   section('Stop order (Phase 2)');
   const order = [IDS.student1, IDS.student2, IDS.student3, IDS.student4];
   {
-    const { error } = await adminB.rpc('admin_set_route_stops', { p_route_id: IDS.routeA, p_student_ids: [IDS.studentB1] });
-    const { count } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', IDS.routeA);
+    const { error } = await adminB.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: [IDS.studentB1] });
+    const { count } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', ROUTE_A);
     check('Admin B cannot change School A’s route stops', Boolean(error) && count === 4, error?.message ?? `stops now ${count}`);
   }
   for (const [name, client] of [
@@ -426,13 +483,13 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     ['Driver', driver],
     ['Logged-out visitor', anon],
   ] as const) {
-    const { error } = await client.rpc('admin_set_route_stops', { p_route_id: IDS.routeA, p_student_ids: order });
+    const { error } = await client.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: order });
     check(`${name} cannot change route stops`, Boolean(error));
   }
   {
-    const { error } = await adminA.rpc('admin_set_route_stops', { p_route_id: IDS.routeA, p_student_ids: [IDS.student1, IDS.studentB1] });
+    const { error } = await adminA.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: [IDS.student1, IDS.studentB1] });
     check('Admin A cannot put a School B child on a route', Boolean(error));
-    const { data, error: okError } = await adminA.rpc('admin_set_route_stops', { p_route_id: IDS.routeA, p_student_ids: order });
+    const { data, error: okError } = await adminA.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: order });
     check('Admin A can save their own route’s stop order', !okError && data === 4, okError?.message);
   }
 
@@ -521,6 +578,87 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     }
   } finally {
     await service.from('students').delete().eq('id', temp.id);
+  }
+}
+
+/**
+ * Phase C: one home point for each child. When a parent saves a new home with a location link,
+ * the school admin and the route's driver (today's running trip) see the new point at once;
+ * nobody else does, and an old trip shows no homes.
+ */
+async function homeSyncChecks(who: { tripId: string; adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  const { tripId, adminA, adminB, parentA, driver, anon } = who;
+  section('Home location: one point, the right people (Phase C)');
+  const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
+  const { data: tempId, error: tempError } = await adminA.rpc('admin_create_student', {
+    p_full_name: 'Test Student Home Sync',
+    p_grade: '1',
+    p_address_note: '',
+    p_lat: 36.2,
+    p_lng: 44.0,
+    p_parent_ids: [parentBId],
+  });
+  if (tempError || !tempId) throw new Error(`Could not make the home test student: ${tempError?.message}`);
+  const yesterday = new Date(Date.now() - 86400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
+  let oldTripId: string | null = null;
+  try {
+    const { count: stopCount } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', ROUTE_A);
+    const { error: stopError } = await service
+      .from('route_stops')
+      .insert({ route_id: ROUTE_A, student_id: tempId, school_id: IDS.schoolA, stop_order: (stopCount ?? 0) + 1 });
+    if (stopError) throw new Error(`Could not add the home test student to the route: ${stopError.message}`);
+
+    const token = randomBytes(24).toString('base64url');
+    await service.from('location_tokens').insert({
+      student_id: tempId,
+      school_id: IDS.schoolA,
+      token_hash: hashToken(token),
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    const NEW = { lat: 36.2234, lng: 44.0456 };
+    const { error: saveError } = await anon.rpc('location_link_save', { p_token: token, p_lat: NEW.lat, p_lng: NEW.lng });
+    check('The parent saves a new home with the link while the trip runs', !saveError, saveError?.message);
+    const near = (a: number | null | undefined, b: number) => a != null && Math.abs(a - b) < 1e-6;
+    {
+      const { data } = await adminA.from('students_admin').select('home_lat, home_lng, home_set_by, home_set_at').eq('id', tempId).single();
+      check(
+        'School A admin sees the new home, marked “set by parent” with a date',
+        near(data?.home_lat, NEW.lat) && near(data?.home_lng, NEW.lng) && data?.home_set_by === 'parent' && Boolean(data?.home_set_at),
+        JSON.stringify(data),
+      );
+    }
+    {
+      const { data, error } = await driver.rpc('driver_trip_stops', { p_trip_id: tripId });
+      const row = (data ?? []).find((r) => r.student_id === tempId);
+      check('The route’s driver sees the new home on today’s trip', !error && near(row?.lat, NEW.lat) && near(row?.lng, NEW.lng), error?.message ?? JSON.stringify(row));
+    }
+    {
+      const { data, error } = await service
+        .from('trips')
+        .insert({ route_id: ROUTE_A, school_id: IDS.schoolA, trip_date: yesterday, status: 'finished' })
+        .select('id')
+        .single();
+      if (error || !data) throw new Error(`Could not make yesterday's test trip: ${error?.message}`);
+      oldTripId = data.id;
+      const { data: rows } = await driver.rpc('driver_trip_stops', { p_trip_id: oldTripId });
+      check('The driver sees no homes on yesterday’s trip', (rows ?? []).length === 0, `got ${rows?.length} stops`);
+    }
+    {
+      const { data } = await adminB.from('students_admin').select('id').eq('id', tempId);
+      check('School B admin cannot see the child or the home', (data ?? []).length === 0);
+      const { data: stops } = await adminB.rpc('driver_trip_stops', { p_trip_id: tripId });
+      check('School B admin gets no stops for the trip', (stops ?? []).length === 0);
+    }
+    {
+      const { data } = await parentA.rpc('parent_children');
+      check('Parent A (not this child’s parent) does not get the child', !(data ?? []).some((c) => c.student_id === tempId));
+      const { data: live, error } = await parentA.rpc('parent_child_live', { p_student_id: tempId });
+      check('Parent A cannot read the child’s live view', Boolean(error) || (live ?? []).length === 0);
+    }
+  } finally {
+    if (oldTripId) await service.from('trips').delete().eq('id', oldTripId);
+    await service.from('route_stops').delete().eq('route_id', ROUTE_A).eq('student_id', tempId);
+    await service.from('students').delete().eq('id', tempId);
   }
 }
 
@@ -977,7 +1115,7 @@ async function todayDashboardChecks(who: {
     await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'picked_up', p_event_id: eventId });
     {
       const { data, error } = await adminA.rpc('admin_today');
-      const row = (data ?? []).find((r) => r.route_id === IDS.routeA);
+      const row = (data ?? []).find((r) => r.route_id === ROUTE_A);
       check(
         'School A admin sees the running trip, its progress and the bus',
         !error && row?.trip_id === tripId && row.trip_status === 'running' && row.picked_up === 1 && row.bus_lat != null,
@@ -985,7 +1123,7 @@ async function todayDashboardChecks(who: {
       );
     }
     {
-      const { data, error } = await adminA.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      const { data, error } = await adminA.rpc('admin_route_today', { p_route_id: ROUTE_A });
       const first = (data ?? []).find((r) => r.student_id === IDS.student1);
       check(
         'School A admin sees each child’s status on the route',
@@ -995,8 +1133,8 @@ async function todayDashboardChecks(who: {
     }
     {
       const { data } = await adminB.rpc('admin_today');
-      check('School B admin does not see School A’s routes or buses', (data ?? []).every((r) => r.route_id !== IDS.routeA));
-      const { data: stops } = await adminB.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      check('School B admin does not see School A’s routes or buses', (data ?? []).every((r) => r.route_id !== ROUTE_A));
+      const { data: stops } = await adminB.rpc('admin_route_today', { p_route_id: ROUTE_A });
       check('School B admin cannot read School A’s stop list', (stops ?? []).length === 0, `got ${stops?.length}`);
     }
     for (const [name, client] of [
@@ -1005,7 +1143,7 @@ async function todayDashboardChecks(who: {
       ['Logged out', anon],
     ] as const) {
       const { data: today } = await client.rpc('admin_today');
-      const { data: stops } = await client.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      const { data: stops } = await client.rpc('admin_route_today', { p_route_id: ROUTE_A });
       check(`${name} gets nothing from the admin dashboard`, (today ?? []).length === 0 && (stops ?? []).length === 0);
     }
   } finally {
@@ -1017,3 +1155,153 @@ main().catch((error: unknown) => {
   console.error(`\n✗ ${error instanceof Error ? error.message : String(error)}\n`);
   process.exit(1);
 });
+
+// ════════════════ Migration 0017: import from a file ════════════════
+
+const IMPORT_TEMP_NAMES = ['Test Student Import 1', 'Test Student Import 2', 'Test Student Import Wrong Parent'];
+
+async function importChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  section('Import from a file (migration 0017)');
+  const { error: missing } = await service.from('import_batches').select('id').limit(1);
+  if (missing) {
+    // Owner decision 2026-12-08: migration 0017 is applied after the last phase. Not a failure until then.
+    console.log(`  SKIP  import tables are not in this database yet (${missing.code ?? missing.message}). Apply migration 0017.`);
+    return;
+  }
+  let batchId: string | null = null;
+  try {
+    batchId = await importChecksInner(who, (id) => {
+      batchId = id;
+    });
+  } finally {
+    if (batchId) await service.from('import_batches').delete().eq('id', batchId);
+    await service.from('students').delete().in('full_name', IMPORT_TEMP_NAMES);
+  }
+}
+
+async function importChecksInner(
+  who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client },
+  remember: (batchId: string) => void,
+): Promise<string | null> {
+  const { adminA, adminB, parentA, driver, anon } = who;
+  const parentAPhone = need('TEST_PARENT_A_PHONE');
+  const parentAId = await parentIdByPhone(parentAPhone);
+  const schoolBParentId = await parentIdByPhone(PARENT_B1_PHONE);
+  const count = async (name: string) =>
+    (await service.from('students').select('*', { count: 'exact', head: true }).eq('full_name', name)).count ?? -1;
+
+  // Admin A starts a batch and even tries to put it in School B: the trigger keeps it in School A.
+  const { data: batch, error } = await adminA
+    .from('import_batches')
+    .insert({ file_hash: randomBytes(32).toString('hex'), school_id: IDS.schoolB })
+    .select('id, school_id')
+    .single();
+  check('Admin A can start an import, and it always lands in School A', !error && batch?.school_id === IDS.schoolA, error?.message);
+  if (!batch) return null;
+  remember(batch.id);
+
+  const row = (rowNo: number, fullName: string) => ({ batch_id: batch.id, row_no: rowNo, parent_phone: parentAPhone, parent_name: 'Test Parent A', full_name: fullName });
+  const { error: rowsError } = await adminA
+    .from('import_rows')
+    .insert([row(1, 'Test Student Import 1'), row(2, 'Test Student Import 2'), row(3, 'Test Student Import Wrong Parent'), row(4, 'test student import 1')]);
+  check('Admin A can add rows to their own import', !rowsError, rowsError?.message);
+
+  const { data: routeB } = await service
+    .from('routes')
+    .insert({ school_id: IDS.schoolB, name: 'Test Import Route B', type: 'morning', start_time: '07:00' })
+    .select('id')
+    .single();
+  try {
+    const { error: routeError } = await adminA.from('import_rows').insert({ ...row(5, 'Test Student Import 2'), route_id: routeB?.id ?? null });
+    check('An import row cannot point at another school’s route', Boolean(routeB) && Boolean(routeError));
+  } finally {
+    if (routeB) await service.from('routes').delete().eq('id', routeB.id);
+  }
+
+  // Other people see and change nothing.
+  const { data: bBatches } = await adminB.from('import_batches').select('id').eq('id', batch.id);
+  const { data: bRows } = await adminB.from('import_rows').select('row_no').eq('batch_id', batch.id);
+  check('Admin B cannot see School A’s import or its rows', (bBatches ?? []).length === 0 && (bRows ?? []).length === 0);
+  const { data: bUpdate } = await adminB.from('import_batches').update({ status: 'done' }).eq('id', batch.id).select('id');
+  check('Admin B cannot change School A’s import', (bUpdate ?? []).length === 0);
+  const { error: bInsert } = await adminB.from('import_rows').insert(row(9, 'Test Student Import 2'));
+  check('Admin B cannot add rows to School A’s import', Boolean(bInsert));
+  const { error: bChunk } = await adminB.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 1, parent_id: parentAId }] });
+  check('Admin B cannot run School A’s import', Boolean(bChunk));
+  for (const [name, client] of [
+    ['Parent A', parentA],
+    ['Driver', driver],
+    ['Logged-out visitor', anon],
+  ] as const) {
+    await seesNothing(client, name, 'import_batches');
+    await seesNothing(client, name, 'import_rows');
+    const { error: e } = await client.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 1, parent_id: parentAId }] });
+    check(`${name} cannot run an import`, Boolean(e));
+  }
+
+  // A parent of another school is never linked.
+  const { data: wrong } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 3, parent_id: schoolBParentId }] });
+  check(
+    'A row with a parent of another school is not added',
+    wrong?.[0]?.status === 'failed' && wrong[0].error === 'parent_mismatch' && (await count('Test Student Import Wrong Parent')) === 0,
+    JSON.stringify(wrong),
+  );
+
+  // Run the same rows twice (double click / reload): added once.
+  const items = [
+    { row_no: 1, parent_id: parentAId },
+    { row_no: 2, parent_id: parentAId },
+  ];
+  const { data: first, error: firstError } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: items });
+  check('Admin A can add the rows', !firstError && (first ?? []).every((r) => r.status === 'done'), firstError?.message ?? JSON.stringify(first));
+  const { data: again } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: items });
+  check(
+    'Running the same rows again adds nothing',
+    (await count('Test Student Import 1')) === 1 && (await count('Test Student Import 2')) === 1 && (again ?? []).every((r) => r.status === 'done'),
+  );
+  const { data: links } = await service.from('parent_links').select('parent_id, students!inner(full_name)').eq('students.full_name', 'Test Student Import 1');
+  check('The added child is linked to its parent', (links ?? []).length === 1 && links?.[0]?.parent_id === parentAId);
+
+  // The same child again (other spelling): skipped, not a second student.
+  const { data: dup } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 4, parent_id: parentAId }] });
+  check('The same child written again is skipped', dup?.[0]?.status === 'skipped' && (await count('test student import 1')) === 0);
+
+  const { data: done } = await service.from('import_batches').select('status').eq('id', batch.id).single();
+  check('The import is marked done when no rows are left', done?.status === 'done');
+  return batch.id;
+}
+
+// ════════════════ Migration 0018: "invite opened" date ════════════════
+
+async function invitedChecks(who: { adminA: Client; adminB: Client; parentA: Client; parentAId: string; driver: Client; anon: Client }): Promise<void> {
+  const { adminA, adminB, parentA, parentAId, driver, anon } = who;
+  section('Invite opened date (migration 0018)');
+  const { data: before, error: missing } = await service.from('profiles').select('invited_at').eq('id', parentAId).single();
+  if (missing) {
+    console.log(`  SKIP  invited_at is not in this database yet (${missing.code ?? missing.message}). Apply migration 0018.`);
+    return;
+  }
+  const at = async () => (await service.from('profiles').select('invited_at').eq('id', parentAId).single()).data?.invited_at ?? null;
+  try {
+    await service.from('profiles').update({ invited_at: null }).eq('id', parentAId);
+    const { error } = await adminA.rpc('admin_mark_invited', { p_profile_id: parentAId });
+    check('Admin A can mark that they opened an invite to their parent', !error && (await at()) !== null, error?.message);
+    await service.from('profiles').update({ invited_at: null }).eq('id', parentAId);
+    const { error: b } = await adminB.rpc('admin_mark_invited', { p_profile_id: parentAId });
+    check('Admin B cannot mark School A’s parent', Boolean(b) && (await at()) === null);
+    for (const [name, client] of [
+      ['Parent A', parentA],
+      ['Driver', driver],
+      ['Logged-out visitor', anon],
+    ] as const) {
+      const { error: e } = await client.rpc('admin_mark_invited', { p_profile_id: parentAId });
+      check(`${name} cannot mark an invite`, Boolean(e) && (await at()) === null);
+    }
+    const { error: direct } = await parentA.from('profiles').update({ invited_at: new Date().toISOString() }).eq('id', parentAId).select('id');
+    check('Parent A cannot write the date on their own profile', (await at()) === null, direct?.message);
+    const { error: adminDirect } = await adminA.from('profiles').update({ invited_at: new Date().toISOString() }).eq('id', parentAId).select('id');
+    check('Admin A cannot write the date without the function', (await at()) === null, adminDirect?.message);
+  } finally {
+    await service.from('profiles').update({ invited_at: before?.invited_at ?? null }).eq('id', parentAId);
+  }
+}

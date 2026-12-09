@@ -16,9 +16,15 @@ export interface StudentRow {
   grade: string;
   active: boolean;
   hasHome: boolean;
-  parents: number;
+  /** Linked parents: name (may be empty) and the phone, ready to show. */
+  parents: StudentParent[];
   routes: string[];
   avatar: string | null;
+}
+
+export interface StudentParent {
+  name: string;
+  phone: string;
 }
 
 type Filter = 'all' | 'noHome' | 'noParent' | 'off';
@@ -34,15 +40,18 @@ export function StudentList({ students }: { students: StudentRow[] }) {
   const counts: Record<Filter, number> = {
     all: active.length,
     noHome: active.filter((s) => !s.hasHome).length,
-    noParent: active.filter((s) => s.parents === 0).length,
+    noParent: active.filter((s) => s.parents.length === 0).length,
     off: students.length - active.length,
   };
   const q = query.trim().toLowerCase();
+  const digits = q.replace(/\D/g, '');
   const shown = students.filter((s) => {
     if (filter === 'off' ? s.active : !s.active) return false;
     if (filter === 'noHome' && s.hasHome) return false;
-    if (filter === 'noParent' && s.parents > 0) return false;
-    return !q || `${s.fullName} ${s.grade}`.toLowerCase().includes(q);
+    if (filter === 'noParent' && s.parents.length > 0) return false;
+    if (!q) return true;
+    if (`${s.fullName} ${s.grade} ${s.parents.map((p) => p.name).join(' ')}`.toLowerCase().includes(q)) return true;
+    return digits.length >= 3 && s.parents.some((p) => p.phone.replace(/\D/g, '').includes(digits.replace(/^0/, '')));
   });
 
   const chips: { key: Filter; label: string }[] = [
@@ -52,12 +61,23 @@ export function StudentList({ students }: { students: StudentRow[] }) {
     ...(counts.off > 0 ? [{ key: 'off' as const, label: tc('off') }] : []),
   ];
 
-  const sub = (s: StudentRow) =>
-    [s.grade ? t('gradeShort', { grade: s.grade }) : null, t('parentsCount', { count: s.parents })].filter(Boolean).join(' · ');
+  // "Sara Ahmed", or "Sara Ahmed +1" with two parents; the phone when a parent has no name.
+  const parentText = (s: StudentRow) => {
+    const first = s.parents[0];
+    if (!first) return t('parentsCount', { count: 0 });
+    const label = first.name || first.phone;
+    return s.parents.length > 1 ? `${label} +${s.parents.length - 1}` : label;
+  };
+  const sub = (s: StudentRow) => (
+    <>
+      {s.grade ? `${t('gradeShort', { grade: s.grade })} · ` : null}
+      <bdi className={s.parents.length ? 'font-medium text-ink' : undefined}>{parentText(s)}</bdi>
+    </>
+  );
   const status = (s: StudentRow) =>
     !s.active ? (
       <Pill>{tc('off')}</Pill>
-    ) : s.parents === 0 ? (
+    ) : s.parents.length === 0 ? (
       <Pill tone="orange">{t('chipNoParent')}</Pill>
     ) : !s.hasHome ? (
       <Pill tone="orange">{t('noHome')}</Pill>
@@ -123,7 +143,16 @@ export function StudentList({ students }: { students: StudentRow[] }) {
                       </span>
                     </td>
                     <td className="text-muted">{s.grade || '—'}</td>
-                    <td className={s.parents === 0 ? 'text-warn' : 'text-muted'}>{t('parentsCount', { count: s.parents })}</td>
+                    <td>
+                      {s.parents.length === 0 ? (
+                        <span className="text-warn">{t('parentsCount', { count: 0 })}</span>
+                      ) : (
+                        <span className="flex flex-col">
+                          <bdi className="font-medium">{parentText(s)}</bdi>
+                          {s.parents[0]?.phone ? <bdi className="num text-sm text-muted">{s.parents[0].phone}</bdi> : null}
+                        </span>
+                      )}
+                    </td>
                     <td>
                       {!s.active ? (
                         <Pill>{tc('off')}</Pill>

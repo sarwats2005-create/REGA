@@ -12,7 +12,13 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 5: ETA (OpenRouteService, server only) + Web Push alerts (browser-tested on the live site 2026-12-05)
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
   polish at 360 px in 4 languages (admin home = Today since 2026-12-07; menus in `RoleNavLayout`), deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
-- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes
+- [x] Accounts plan (2026-12-07…09): parent-first students (0014), lists show the family, home sync proof, CSV import (0017),
+  invites without PIN + invite date (0018). Code done and tested; 0017 + 0018 wait for the owner (see below).
+- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes,
+  apply migrations 0017 (`20261208001700_import.sql`, CSV import) and 0018 (`20261209001800_invited_at.sql`, invite date)
+  in the Supabase SQL Editor AFTER the last phase (F): owner decision 2026-12-08, steps in `docs/owner-runbook.md`. Remind
+  the owner at the end of Phase F. Until then the import screen says "not ready yet", the invite works but does not remember
+  the date, and the privacy test skips those checks with a notice.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
   retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
@@ -37,6 +43,9 @@ Build one phase at a time. Stop after each phase and wait for the owner's "go".
   (`can_listen_trip`); the parent phone then reads the bus via `parent_child_live`. Clients can never broadcast.
 - Bus positions older than 30 days get deleted (Phase 6 cron).
 - Run `npm run test:privacy` after any database change. Extend it for every new table or function.
+- Test School A is ALSO the owner's real school (its seeded route was renamed and given a real driver, 2026-12-09).
+  The privacy test therefore makes its own route "Test Privacy Route" (test driver, test bus, Test Students 1–4) and
+  deletes it at the end; never change the seeded route or other real data. Do not run `npm run seed` / `demo` on it.
 - Seed / demo / privacy test write fake data: they use `.env.test.local` (test project) when it exists, and
   `scripts/lib/guard.ts` stops them on any database with a school other than Test School A / B.
 
@@ -67,6 +76,8 @@ reports/exports, hardware trackers.
 - Driver trip: every position / stop tap / end trip goes through the phone outbox `src/lib/driver/queue.ts`
   (IndexedDB) and is sent by `flush()`. Taps carry a phone-made id (`driver_mark_stop(p_event_id)`), so retries
   never save twice. Undo = the tap waits 10 s in the outbox before it is sent.
+  The trip screen reads the stops again (`router.refresh()`) when the driver comes back to the app and every 2 min
+  (online only), so a home pin a parent moves mid-trip shows up; the privacy test proves who sees a moved home (Phase C).
 - Parent: consent first (`/parent/consent`, `parent_give_consent()`; `consent_at` is not writable by clients). Without
   consent `parent_child_live` errors and `can_listen_trip` is false. The bus is hidden from a parent once their own child
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
@@ -120,6 +131,13 @@ reports/exports, hardware trackers.
 - Every screen: loading (skeleton), empty and error states.
 - Times stored UTC, shown Asia/Baghdad. Phones stored E.164 (`toE164`), shown LTR inside RTL (`.num`, `<bdi>`).
 - Only fake test data ("Test Student 1"). Never real children's names.
+- Import from a file (Phase D): `src/lib/import/*` (pure parser/checker/report, unit-tested), `src/lib/actions/import.ts`,
+  `/admin/students/import`. The server re-reads the file (never trusts the page), makes parent logins with
+  `ensureParentAccount`, then `admin_import_chunk` (security invoker, 50 rows) adds students. Same file = same batch (SHA-256).
+  Problem-rows download = the admin's own failed rows only (owner OK), cells made formula-safe (`toCsvSafe`).
+- Invites (Phase E): `InviteBox` (`src/components/admin/InviteBox.tsx`, links in `src/lib/invite.ts`). WhatsApp `wa.me` / Viber
+  `viber://chat?number=` + copy. A driver PIN or a password is NEVER in an invite text or a URL (`ShareBox secret`); the PIN
+  is shown once with "Copy PIN". `admin_mark_invited` records "invite opened" (never "delivered").
 - Before saying a phase is done: `npm run check` and `npm run test:privacy` pass.
 
 ## Logins
