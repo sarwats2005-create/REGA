@@ -12,7 +12,7 @@ for the words in **bold**.)
 The live site and the tests use the same Supabase project today. Before you remove the test doors
 (step 3), the tests need their own project, or they stop working.
 
-1. In Supabase: **New project**, name `rega-bus-test`, region **Tokyo**, Free plan is fine.
+1. In Supabase: **New project**, name `rega-bus-test`, region **Central EU (Frankfurt)**, Free plan is fine.
 2. On your laptop, in the REGA folder, make a file `.env.test.local` with that project's keys
    (same names as in `.env.example`).
 3. Push the database to it: link to the test project and run `npm run db:push` (README, "Test project").
@@ -61,11 +61,12 @@ Parents log in with a code by SMS. Today only the test numbers work.
 
 ## 4. Server next to the database (T-13, done in code)
 
-The file `vercel.json` now puts the app's server in **Tokyo (hnd1)**, next to the database. Before, it
-ran in Washington DC, so every screen waited for the trip to Tokyo and back several times.
+The file `vercel.json` puts the app's server in **Frankfurt (fra1)**, next to the database (moved from
+Tokyo, see `docs/region-move.md`). Server and database must always be in the same place, or every screen
+waits for the trip between them several times.
 
 ✅ Check (after the pull request is merged): open https://rega-bus.vercel.app/api/health.
-It must show `"ok":true` and `"region":"hnd1"`.
+It must show `"ok":true` and `"region":"fra1"`.
 
 ---
 

@@ -22,7 +22,7 @@ npm install
 ### 2. Create the Supabase project
 1. Go to <https://supabase.com/dashboard> and click **New project**.
 2. Name: `rega-bus`. Pick a strong database password and **save it** (you need it in step 6).
-3. Region: **Northeast Asia (Tokyo)** (`ap-northeast-1`), where the live project is.
+3. Region: **Central EU (Frankfurt)** (`eu-central-1`), where the live project is.
 4. Click **Create new project** and wait about 2 minutes.
 
 ### 3. Put the keys in `.env.local`
@@ -63,7 +63,7 @@ npx supabase db push
 
 **If `db push` fails:** open **SQL Editor** in Supabase and run each file from `supabase/migrations/`
 in order (oldest first, 0100 … 1100). Paste the file, click **Run**, then do the next one.
-`db push` uses the IPv4 pooler `aws-1-ap-northeast-1.pooler.supabase.com:5432` (user `postgres.<ref>`).
+`db push` uses the IPv4 Session pooler address from Supabase → **Connect** (user `postgres.<ref>`).
 After running a migration in the SQL Editor, record it with `npx supabase migration repair --status applied <version>`.
 
 ### 7. Make the live bus private

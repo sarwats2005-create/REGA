@@ -100,9 +100,9 @@ reports/exports, hardware trackers.
   running > 4 h, old ETAs / lockouts / location links).
 - Supabase Realtime must be ENABLED for the project (only "public access" off). If the privacy test says
   "Parent A can join the private live bus channel" FAIL, check Supabase → Realtime settings first.
-- Vercel functions run in Tokyo (`hnd1`, `vercel.json`). `/api/health` = 200 when app + Supabase Auth answer (no data).
-- Supabase is in Tokyo (ap-northeast-1). `db push` uses the IPv4 pooler
-  `aws-1-ap-northeast-1.pooler.supabase.com:5432` (user `postgres.<ref>`).
+- Vercel functions run in Frankfurt (`fra1`, `vercel.json`), next to the database (moved from Tokyo 2026-12, `docs/region-move.md`). `/api/health` = 200 when app + Supabase Auth answer (no data).
+- Supabase is in Frankfurt (Central EU, eu-central-1). `db push` uses the IPv4 Session pooler from the dashboard's
+  Connect button (`aws-…-eu-central-1.pooler.supabase.com:5432`, user `postgres.<ref>`).
 - Owner-made admins get a temporary password (`app_metadata.temp_password`); `requireRole` sends them to Account
   until they change it.
 - School days: `schools.school_days` (0 = Sunday … 6 = Saturday, default Sun–Thu); admins change them only via

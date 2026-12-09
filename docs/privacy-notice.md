@@ -51,8 +51,8 @@ automatically before every change.
 
 | Service | What it gets | Where |
 |---|---|---|
-| Supabase (database, logins) | All data above | Servers in Tokyo, Japan |
-| Vercel (runs the app) | Requests to the app | Servers in Tokyo, Japan |
+| Supabase (database, logins) | All data above | Servers in Frankfurt, Germany |
+| Vercel (runs the app) | Requests to the app | Servers in Frankfurt, Germany |
 | OpenRouteService (HeiGIT) | Bus position and stop locations **without names**, to estimate arrival times | Germany |
 | Google / Apple / your browser's push service | Alert text (your child's name and status) | Their servers |
 | [SMS COMPANY] | Parent mobile numbers and login codes | [COUNTRY] |
