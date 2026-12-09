@@ -74,13 +74,63 @@ async function seesNothing(client: Client, who: string, table: keyof Database['p
   check(`${who} cannot read ${table}`, Boolean(error) || (data ?? []).length === 0, `got ${data?.length} rows`);
 }
 
+/**
+ * The test's own route (owner decision 2026-12-09): Test School A is also the owner's real school, and its seeded route
+ * now belongs to a real driver. So the test makes a temporary route for the test driver with the four test students,
+ * and deletes it at the end. The seeded route is never changed.
+ */
+const TEMP_ROUTE_NAME = 'Test Privacy Route';
+let ROUTE_A = '';
+
+async function makeTestRoute(driverPhone: string): Promise<void> {
+  await dropTestRoutes();
+  const { data: driverRow, error: driverError } = await service.from('profiles').select('id').eq('role', 'driver').eq('phone', driverPhone).single();
+  if (driverError || !driverRow) throw new Error(`No test driver ${driverPhone}. Did you run npm run seed?`);
+  const { data: route, error } = await service
+    .from('routes')
+    .insert({ school_id: IDS.schoolA, name: TEMP_ROUTE_NAME, type: 'morning', start_time: '07:00', bus_id: IDS.busA, driver_id: driverRow.id })
+    .select('id')
+    .single();
+  if (error || !route) throw new Error(`Could not make the test route: ${error?.message}`);
+  ROUTE_A = route.id;
+  const stops = [IDS.student1, IDS.student2, IDS.student3, IDS.student4].map((id, i) => ({
+    route_id: route.id,
+    student_id: id,
+    school_id: IDS.schoolA,
+    stop_order: i + 1,
+  }));
+  const { error: stopsError } = await service.from('route_stops').insert(stops);
+  if (stopsError) throw new Error(`Could not add the test stops: ${stopsError.message}`);
+}
+
+/** Removes the test route(s), their trips and stops (also left-overs of a run that crashed). */
+async function dropTestRoutes(): Promise<void> {
+  const { data } = await service.from('routes').select('id').eq('school_id', IDS.schoolA).eq('name', TEMP_ROUTE_NAME);
+  const ids = (data ?? []).map((r) => r.id);
+  if (ids.length === 0) return;
+  await service.from('trips').delete().in('route_id', ids);
+  await service.from('route_stops').delete().in('route_id', ids);
+  await service.from('routes').delete().in('id', ids);
+}
+
 async function main(): Promise<void> {
   console.log('Rêga Bus privacy test (fake test data only)');
   await assertFakeDataOnly(service, 'Privacy test');
   const today = todayBaghdad();
+  await makeTestRoute(process.env.SEED_DRIVER_PHONE ?? '+9647500000010');
+  try {
+    await mainChecks(today);
+  } finally {
+    await dropTestRoutes();
+  }
+  // Open live channels would keep the script running: stop here, after the clean-up.
+  process.exit(process.exitCode ?? 0);
+}
+
+async function mainChecks(today: string): Promise<void> {
 
   // Clean any old test trip for today.
-  await service.from('trips').delete().eq('route_id', IDS.routeA).eq('trip_date', today);
+  await service.from('trips').delete().eq('route_id', ROUTE_A).eq('trip_date', today);
 
   const parentA = await loginParent(need('TEST_PARENT_A_PHONE'));
   const adminB = await loginStaff(EMAILS.adminB);
@@ -196,7 +246,7 @@ async function main(): Promise<void> {
     // ════════════════ 2. Trip running ════════════════
     section('Trip running on Test Morning Route');
     {
-      const { data, error } = await driver.rpc('driver_start_trip', { p_route_id: IDS.routeA });
+      const { data, error } = await driver.rpc('driver_start_trip', { p_route_id: ROUTE_A });
       if (error || !data) throw new Error(`Driver could not start the trip: ${error?.message}`);
       tripId = data;
       check('Driver can start a trip on their own route', true);
@@ -329,7 +379,7 @@ async function main(): Promise<void> {
   }
 
   console.log(failures === 0 ? '\n✓ ALL PRIVACY CHECKS PASSED\n' : `\n✗ ${failures} PRIVACY CHECK(S) FAILED. Do not go live.\n`);
-  process.exit(failures === 0 ? 0 : 1);
+  process.exitCode = failures === 0 ? 0 : 1;
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -424,8 +474,8 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
   section('Stop order (Phase 2)');
   const order = [IDS.student1, IDS.student2, IDS.student3, IDS.student4];
   {
-    const { error } = await adminB.rpc('admin_set_route_stops', { p_route_id: IDS.routeA, p_student_ids: [IDS.studentB1] });
-    const { count } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', IDS.routeA);
+    const { error } = await adminB.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: [IDS.studentB1] });
+    const { count } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', ROUTE_A);
     check('Admin B cannot change School A’s route stops', Boolean(error) && count === 4, error?.message ?? `stops now ${count}`);
   }
   for (const [name, client] of [
@@ -433,13 +483,13 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     ['Driver', driver],
     ['Logged-out visitor', anon],
   ] as const) {
-    const { error } = await client.rpc('admin_set_route_stops', { p_route_id: IDS.routeA, p_student_ids: order });
+    const { error } = await client.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: order });
     check(`${name} cannot change route stops`, Boolean(error));
   }
   {
-    const { error } = await adminA.rpc('admin_set_route_stops', { p_route_id: IDS.routeA, p_student_ids: [IDS.student1, IDS.studentB1] });
+    const { error } = await adminA.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: [IDS.student1, IDS.studentB1] });
     check('Admin A cannot put a School B child on a route', Boolean(error));
-    const { data, error: okError } = await adminA.rpc('admin_set_route_stops', { p_route_id: IDS.routeA, p_student_ids: order });
+    const { data, error: okError } = await adminA.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: order });
     check('Admin A can save their own route’s stop order', !okError && data === 4, okError?.message);
   }
 
@@ -552,10 +602,10 @@ async function homeSyncChecks(who: { tripId: string; adminA: Client; adminB: Cli
   const yesterday = new Date(Date.now() - 86400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
   let oldTripId: string | null = null;
   try {
-    const { count: stopCount } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', IDS.routeA);
+    const { count: stopCount } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', ROUTE_A);
     const { error: stopError } = await service
       .from('route_stops')
-      .insert({ route_id: IDS.routeA, student_id: tempId, school_id: IDS.schoolA, stop_order: (stopCount ?? 0) + 1 });
+      .insert({ route_id: ROUTE_A, student_id: tempId, school_id: IDS.schoolA, stop_order: (stopCount ?? 0) + 1 });
     if (stopError) throw new Error(`Could not add the home test student to the route: ${stopError.message}`);
 
     const token = randomBytes(24).toString('base64url');
@@ -585,7 +635,7 @@ async function homeSyncChecks(who: { tripId: string; adminA: Client; adminB: Cli
     {
       const { data, error } = await service
         .from('trips')
-        .insert({ route_id: IDS.routeA, school_id: IDS.schoolA, trip_date: yesterday, status: 'finished' })
+        .insert({ route_id: ROUTE_A, school_id: IDS.schoolA, trip_date: yesterday, status: 'finished' })
         .select('id')
         .single();
       if (error || !data) throw new Error(`Could not make yesterday's test trip: ${error?.message}`);
@@ -607,7 +657,7 @@ async function homeSyncChecks(who: { tripId: string; adminA: Client; adminB: Cli
     }
   } finally {
     if (oldTripId) await service.from('trips').delete().eq('id', oldTripId);
-    await service.from('route_stops').delete().eq('route_id', IDS.routeA).eq('student_id', tempId);
+    await service.from('route_stops').delete().eq('route_id', ROUTE_A).eq('student_id', tempId);
     await service.from('students').delete().eq('id', tempId);
   }
 }
@@ -1065,7 +1115,7 @@ async function todayDashboardChecks(who: {
     await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'picked_up', p_event_id: eventId });
     {
       const { data, error } = await adminA.rpc('admin_today');
-      const row = (data ?? []).find((r) => r.route_id === IDS.routeA);
+      const row = (data ?? []).find((r) => r.route_id === ROUTE_A);
       check(
         'School A admin sees the running trip, its progress and the bus',
         !error && row?.trip_id === tripId && row.trip_status === 'running' && row.picked_up === 1 && row.bus_lat != null,
@@ -1073,7 +1123,7 @@ async function todayDashboardChecks(who: {
       );
     }
     {
-      const { data, error } = await adminA.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      const { data, error } = await adminA.rpc('admin_route_today', { p_route_id: ROUTE_A });
       const first = (data ?? []).find((r) => r.student_id === IDS.student1);
       check(
         'School A admin sees each child’s status on the route',
@@ -1083,8 +1133,8 @@ async function todayDashboardChecks(who: {
     }
     {
       const { data } = await adminB.rpc('admin_today');
-      check('School B admin does not see School A’s routes or buses', (data ?? []).every((r) => r.route_id !== IDS.routeA));
-      const { data: stops } = await adminB.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      check('School B admin does not see School A’s routes or buses', (data ?? []).every((r) => r.route_id !== ROUTE_A));
+      const { data: stops } = await adminB.rpc('admin_route_today', { p_route_id: ROUTE_A });
       check('School B admin cannot read School A’s stop list', (stops ?? []).length === 0, `got ${stops?.length}`);
     }
     for (const [name, client] of [
@@ -1093,7 +1143,7 @@ async function todayDashboardChecks(who: {
       ['Logged out', anon],
     ] as const) {
       const { data: today } = await client.rpc('admin_today');
-      const { data: stops } = await client.rpc('admin_route_today', { p_route_id: IDS.routeA });
+      const { data: stops } = await client.rpc('admin_route_today', { p_route_id: ROUTE_A });
       check(`${name} gets nothing from the admin dashboard`, (today ?? []).length === 0 && (stops ?? []).length === 0);
     }
   } finally {

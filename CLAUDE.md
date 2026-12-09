@@ -12,6 +12,8 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 5: ETA (OpenRouteService, server only) + Web Push alerts (browser-tested on the live site 2026-12-05)
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
   polish at 360 px in 4 languages (admin home = Today since 2026-12-07; menus in `RoleNavLayout`), deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
+- [x] Accounts plan (2026-12-07…09): parent-first students (0014), lists show the family, home sync proof, CSV import (0017),
+  invites without PIN + invite date (0018). Code done and tested; 0017 + 0018 wait for the owner (see below).
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes,
   apply migrations 0017 (`20261208001700_import.sql`, CSV import) and 0018 (`20261209001800_invited_at.sql`, invite date)
   in the Supabase SQL Editor AFTER the last phase (F): owner decision 2026-12-08, steps in `docs/owner-runbook.md`. Remind
@@ -41,6 +43,9 @@ Build one phase at a time. Stop after each phase and wait for the owner's "go".
   (`can_listen_trip`); the parent phone then reads the bus via `parent_child_live`. Clients can never broadcast.
 - Bus positions older than 30 days get deleted (Phase 6 cron).
 - Run `npm run test:privacy` after any database change. Extend it for every new table or function.
+- Test School A is ALSO the owner's real school (its seeded route was renamed and given a real driver, 2026-12-09).
+  The privacy test therefore makes its own route "Test Privacy Route" (test driver, test bus, Test Students 1–4) and
+  deletes it at the end; never change the seeded route or other real data. Do not run `npm run seed` / `demo` on it.
 - Seed / demo / privacy test write fake data: they use `.env.test.local` (test project) when it exists, and
   `scripts/lib/guard.ts` stops them on any database with a school other than Test School A / B.
 
