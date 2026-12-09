@@ -10,6 +10,8 @@ export type RouteType = 'morning' | 'afternoon';
 export type TripStatus = 'scheduled' | 'running' | 'finished';
 export type TripEventType = 'picked_up' | 'absent' | 'dropped_off';
 export type AppLocale = 'ckb' | 'ar' | 'en' | 'tr';
+export type ImportBatchStatus = 'ready' | 'running' | 'done';
+export type ImportRowStatus = 'pending' | 'done' | 'skipped' | 'failed';
 export type HomeSetBy = 'admin' | 'parent';
 
 type NoArgs = Record<PropertyKey, never>;
@@ -73,6 +75,8 @@ export type Database = {
           active: boolean;
           created_at: string;
           avatar: string | null;
+          /** Migration 0018: when an admin last opened an invite (WhatsApp/Viber). Written only by admin_mark_invited. */
+          invited_at: string | null;
         };
         Insert: {
           id: string;
@@ -85,6 +89,7 @@ export type Database = {
           active?: boolean;
           created_at?: string;
           avatar?: string | null;
+          invited_at?: string | null;
         };
         Update: {
           id?: string;
@@ -97,6 +102,7 @@ export type Database = {
           active?: boolean;
           created_at?: string;
           avatar?: string | null;
+          invited_at?: string | null;
         };
         Relationships: [];
       };
@@ -365,6 +371,76 @@ export type Database = {
         Update: { phone?: string; failed_count?: number; locked_until?: string | null; updated_at?: string };
         Relationships: [];
       };
+      import_batches: {
+        Row: {
+          id: string;
+          school_id: string;
+          file_hash: string;
+          status: ImportBatchStatus;
+          totals: Json;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id?: string;
+          file_hash: string;
+          status?: ImportBatchStatus;
+          totals?: Json;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: ImportBatchStatus;
+          totals?: Json;
+        };
+        Relationships: [];
+      };
+      import_rows: {
+        Row: {
+          batch_id: string;
+          row_no: number;
+          school_id: string;
+          parent_phone: string | null;
+          parent_name: string;
+          full_name: string;
+          grade: string;
+          address_note: string;
+          lat: number | null;
+          lng: number | null;
+          route_id: string | null;
+          status: ImportRowStatus;
+          error: string | null;
+          parent_id: string | null;
+          student_id: string | null;
+        };
+        Insert: {
+          batch_id: string;
+          row_no: number;
+          school_id?: string;
+          parent_phone?: string | null;
+          parent_name?: string;
+          full_name?: string;
+          grade?: string;
+          address_note?: string;
+          lat?: number | null;
+          lng?: number | null;
+          route_id?: string | null;
+          status?: ImportRowStatus;
+          error?: string | null;
+          parent_id?: string | null;
+          student_id?: string | null;
+        };
+        Update: {
+          status?: ImportRowStatus;
+          error?: string | null;
+          parent_id?: string | null;
+          student_id?: string | null;
+        };
+        Relationships: [];
+      };
       location_tokens: {
         Row: {
           id: string;
@@ -605,6 +681,11 @@ export type Database = {
       };
       location_link_save: { Args: { p_token: string; p_lat: number; p_lng: number }; Returns: boolean };
       server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
+      admin_mark_invited: { Args: { p_profile_id: string }; Returns: string };
+      admin_import_chunk: {
+        Args: { p_batch_id: string; p_rows: Json };
+        Returns: { row_no: number; status: ImportRowStatus; student_id: string | null; error: string | null }[];
+      };
       admin_create_student: {
         Args: {
           p_full_name: string;

@@ -29,10 +29,12 @@ Open the app on your phone or computer, log in with your email and password, and
 
 ### Add your drivers
 1. Open **Drivers** and tap **Add a driver**.
-2. Type the driver's name and mobile number. The app makes a 4-digit **PIN**.
-3. Tap the share button to send the login to the driver (WhatsApp works well).
+2. Type the driver's name and mobile number, and choose a 4-digit **PIN**.
+3. The PIN is shown **only once**. Tap **Copy PIN**, then tell it to the driver **by phone call or in person**.
+   The PIN is never in a WhatsApp or Viber message.
+4. Under **Invite**, tap **WhatsApp** or **Viber** to send the login link (see "Send an invite" below).
    The driver logs in on the **Driver** tab with their mobile number and PIN.
-4. Keep the PIN private. If a driver forgets it, open the driver and make a new PIN.
+5. If a driver forgets the PIN, open the driver and type a new one.
 
 ### Add your students
 1. Open **Students** and tap **Add a student**.
@@ -54,6 +56,29 @@ Under **Students**, the **No home pin** filter shows who is still missing.
 2. Type the parent's **Mobile number** and name, then tick their children.
 3. The parent logs in with that number and a code sent by SMS.
    The first time, they read and accept the privacy notice.
+
+### Add a family
+Brothers and sisters share one parent login:
+1. Open the parent, find **Children**, and tap **Add another child**.
+2. Fill in the child and save. The child is linked to this parent at once.
+
+### Import from a file (many students at once)
+1. Open **Students** and tap **Import from a file**.
+2. Tap **Download template** and open it in Excel or Google Sheets.
+3. Write one row for each child. Brothers and sisters: the same parent number on each row.
+   Columns with `*` must be filled. The home can stay empty (send a location link later).
+4. Save as **CSV UTF-8** and tap **Choose the file**.
+5. The app checks the file first and saves nothing yet. It shows how many students and parents will be added,
+   and lists problem rows by their row number. Tap **Download problem rows** to fix them in Excel.
+6. Tap **Add … students**. The app adds them in groups of 50. If the page closes, open **Import** again and tap **Continue**.
+7. Choosing the same file again adds nothing twice.
+
+### Send an invite
+On a parent's or driver's page, the **Invite** card has a ready message:
+- **WhatsApp** opens the chat with the message typed in. You press **Send**.
+- **Viber** opens the chat and copies the message. Paste it and press **Send**.
+- **Copy message** / **Copy number** if you use something else.
+The card shows when you last opened an invite. It cannot know if the message was delivered.
 
 ### Build a route
 1. Open **Routes** and tap **Add a route**.
