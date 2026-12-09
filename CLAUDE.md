@@ -17,6 +17,8 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - Region move DONE 2026-12-09: database copied Tokyo (`vqyumvpclrexoqodgxcc`) → Frankfurt (`ludubtdcfltkfzfavmcl`), all 18
   migrations applied there, row counts matched, privacy test passed on Frankfurt. Tokyo is kept as a fallback: owner pauses it
   after one quiet week (~2026-12-16) and deletes it after a month (~2027-01-09). Remind the owner.
+- Parent login plan (`docs/plan-2026-12-09-parent-login-link.md`): Phase A done 2026-12-09 (add student = parent first,
+  all-or-nothing save). Phases B (WhatsApp link + PIN login), C (accurate home pin), D (sync proof) wait for "go".
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox

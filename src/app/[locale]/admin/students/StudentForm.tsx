@@ -2,18 +2,19 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { House, PenLine, Users } from 'lucide-react';
+import { House, PenLine } from 'lucide-react';
 import { SaveBar } from '@/components/admin/SaveBar';
 import { SectionCard } from '@/components/admin/SectionCard';
 import { PinPicker } from '@/components/map/PinPicker';
 import { Button } from '@/components/ui/Button';
-import { Field, SelectField, TextAreaField } from '@/components/ui/Field';
+import { Field, TextAreaField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { useRouter } from '@/i18n/navigation';
 import type { ActionFail } from '@/lib/actions/result';
 import { saveStudent } from '@/lib/actions/students';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
 import type { LatLng } from '@/lib/map/cities';
+import { ParentStep, type ParentChoice, type ParentOption } from './ParentStep';
 
 export interface StudentValues {
   id: string;
@@ -23,13 +24,9 @@ export interface StudentValues {
   home: LatLng | null;
 }
 
-export interface ParentOption {
-  id: string;
-  fullName: string;
-  phone: string | null;
-}
+export type { ParentOption };
 
-/** Add or change a student: name, class, home pin on the map, and (when adding) a parent. */
+/** Add or change a student. Adding starts with the parent (step 1), then the child (step 2). */
 export function StudentForm({
   student,
   fallbackCenter,
@@ -51,12 +48,10 @@ export function StudentForm({
   const [grade, setGrade] = useState(student?.grade ?? '');
   const [addressNote, setAddressNote] = useState(student?.addressNote ?? '');
   const [home, setHome] = useState<LatLng | null>(student?.home ?? null);
-  const hasParents = parents.length > 0;
   const preset = presetParentId && parents.some((p) => p.id === presetParentId) ? presetParentId : '';
-  const [parentMode, setParentMode] = useState<'existing' | 'new'>(hasParents ? 'existing' : 'new');
-  const [parentId, setParentId] = useState(preset);
-  const [parentPhone, setParentPhone] = useState('');
-  const [parentName, setParentName] = useState('');
+  const [parent, setParent] = useState<ParentChoice>(
+    parents.length > 0 ? { mode: 'pick', parentId: preset } : { mode: 'new', phone: '', name: '' },
+  );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ActionFail | null>(null);
   const [saved, setSaved] = useState(false);
@@ -97,8 +92,8 @@ export function StudentForm({
         grade,
         addressNote,
         home,
-        ...(isNew && parentMode === 'existing' ? { parentId: parentId || null } : {}),
-        ...(isNew && parentMode === 'new' ? { parentPhone, parentName } : {}),
+        ...(isNew && parent.mode === 'pick' ? { parentId: parent.parentId || null } : {}),
+        ...(isNew && parent.mode === 'new' ? { parentPhone: parent.phone, parentName: parent.name } : {}),
       });
       if (!result.ok) {
         setProblem(result);
@@ -122,7 +117,18 @@ export function StudentForm({
 
   return (
     <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <SectionCard icon={<PenLine className="size-4" />} title={t('details')}>
+      {isNew ? (
+        <ParentStep
+          parents={parents}
+          value={parent}
+          onChange={(next) => {
+            setParent(next);
+            if (problem?.field === 'parentPhone') setProblem(null);
+          }}
+          error={err('parentPhone')}
+        />
+      ) : null}
+      <SectionCard icon={<PenLine className="size-4" />} title={isNew ? t('childStep') : t('details')}>
         <div className="grid grid-cols-[1fr_6.5rem] items-start gap-3">
           <Field
             label={t('name')}
@@ -147,51 +153,6 @@ export function StudentForm({
           onChange={(e) => edit(setAddressNote)(e.target.value)}
         />
       </SectionCard>
-
-      {isNew ? (
-        <SectionCard icon={<Users className="size-4" />} title={t('parentSection')} hint={t('parentSectionHint')}>
-          <div className="flex flex-col gap-4">
-            {hasParents ? (
-              <div className="segmented" role="group" aria-label={t('parentSection')}>
-                <button type="button" aria-pressed={parentMode === 'existing'} onClick={() => setParentMode('existing')}>
-                  {t('parentExisting')}
-                </button>
-                <button type="button" aria-pressed={parentMode === 'new'} onClick={() => setParentMode('new')}>
-                  {t('parentNew')}
-                </button>
-              </div>
-            ) : null}
-            {parentMode === 'existing' ? (
-              <SelectField
-                label={t('parentPick')}
-                value={parentId}
-                error={err('parentPhone')}
-                onChange={(e) => setParentId(e.target.value)}
-                options={[
-                  { value: '', label: t('parentPickPlaceholder') },
-                  ...parents.map((p) => ({ value: p.id, label: p.phone ? `${p.fullName || p.phone} · \u2066${p.phone}\u2069` : p.fullName })),
-                ]}
-              />
-            ) : (
-              <>
-                <Field
-                  label={t('parentPhone')}
-                  hint={t('parentPhoneHint')}
-                  type="tel"
-                  inputMode="tel"
-                  ltr
-                  autoComplete="off"
-                  placeholder="0750 123 4567"
-                  value={parentPhone}
-                  error={err('parentPhone')}
-                  onChange={(e) => setParentPhone(e.target.value)}
-                />
-                <Field label={t('parentName')} value={parentName} onChange={(e) => setParentName(e.target.value)} autoComplete="off" />
-              </>
-            )}
-          </div>
-        </SectionCard>
-      ) : null}
 
       {general ? <Notice tone="error">{general}</Notice> : null}
       {isNew ? (

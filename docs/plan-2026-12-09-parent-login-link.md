@@ -1,6 +1,6 @@
 # Plan 2026-12-09: free parent login (WhatsApp link + PIN), parent-first adding, accurate home pin
 
-Status: **waiting for the owner's "go"**. Nothing below is built yet.
+Status: owner said "go" 2026-12-09. **Phase A built** (2026-12-09); B, C, D wait for the next "go".
 
 Why: SMS codes to Iraq cost about $0.50 each (Twilio price page, 2026-12-09) and there is no SMS
 provider yet. This plan removes SMS completely. Cost: $0.
@@ -29,7 +29,13 @@ provider yet. This plan removes SMS completely. Cost: $0.
 - Driver login with phone + 4-digit PIN (HMAC with the pepper, 5 wrong tries = 15 min lock).
 - Gap: the "Add student" screen only lets the admin pick a parent that already exists.
 
-## Phase A: add a student, parent first (admin)
+## Phase A: add a student, parent first (admin) — DONE 2026-12-09
+
+Built: `ParentStep.tsx` (search by name or phone with `src/lib/parent-search.ts`, unit-tested; a typed phone that is
+already a parent here offers "Use this parent"), step 1 parent / step 2 child on `/admin/students/new`, and
+`undoParentAccount` in `src/lib/accounts.ts`: if adding the child fails, a parent made in the same save is deleted
+again (an existing parent that was turned back on gets its old values). No database change.
+
 
 - "Add student" starts with **Step 1: parent**. Search by name or phone. Not found → "New parent"
   (name + phone) right on the same screen. Step 2: the child's details. Saved in ONE step: the parent

@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { refresh } from 'next/cache';
 import { getFormatter } from 'next-intl/server';
 import { z } from 'zod';
-import { ensureParentAccount } from '@/lib/accounts';
+import { ensureParentAccount, undoParentAccount, type ParentAccount } from '@/lib/accounts';
 import { getAdminContext } from '@/lib/auth/guards';
 import { dbError, fail, ok, type ActionResult } from '@/lib/actions/result';
 import { siteUrl } from '@/lib/env';
@@ -66,7 +66,9 @@ export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id:
   }
 
   // New student: a parent is required. Check/create the parent first, so a wrong number stops everything.
+  // If adding the child then fails, the parent change is undone: all or nothing.
   let parentId: string | null = null;
+  let madeParent: ParentAccount | null = null;
   if (input.parentId) {
     const { data: parent } = await ctx.supabase.from('profiles').select('id, role').eq('id', input.parentId).maybeSingle();
     if (!parent || parent.role !== 'parent') return fail('notAllowed', 'parentPhone');
@@ -77,6 +79,7 @@ export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id:
     const parent = await ensureParentAccount({ schoolId: ctx.schoolId, fullName: input.parentName ?? '', phone });
     if (!parent.ok) return fail(parent.error, 'parentPhone');
     parentId = parent.value.id;
+    madeParent = parent.value;
   }
 
   const { data, error } = await ctx.supabase.rpc('admin_create_student', {
@@ -87,7 +90,10 @@ export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id:
     p_lng: input.home?.lng ?? null,
     p_parent_ids: [parentId],
   });
-  if (error || !data) return dbError(error);
+  if (error || !data) {
+    if (madeParent) await undoParentAccount(madeParent);
+    return dbError(error);
+  }
   refresh();
   return ok({ id: data });
 }

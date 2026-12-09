@@ -130,12 +130,23 @@ export async function setDriverLogin(input: {
 }
 
 // ── parents: phone + SMS code ───────────────────────────────────────
+/** What `ensureParentAccount` changed, so `undoParentAccount` can put it back. */
+export interface ParentAccount {
+  id: string;
+  /** A new parent profile was made just now. */
+  created: boolean;
+  /** ...and its login too (false when a login without a profile was reused). */
+  loginCreated: boolean;
+  /** An existing parent that was turned on or given a name: the values before. */
+  restore: { active: boolean; full_name: string } | null;
+}
+
 /** Finds the parent of this school with this phone, or creates them. Never takes a parent from another school. */
 export async function ensureParentAccount(input: {
   schoolId: string;
   fullName: string;
   phone: string;
-}): Promise<AccountResult<{ id: string; created: boolean }>> {
+}): Promise<AccountResult<ParentAccount>> {
   const admin = createAdminSupabase();
   const { data: existing } = await admin
     .from('profiles')
@@ -151,8 +162,12 @@ export async function ensureParentAccount(input: {
     if (patch.active !== undefined || patch.full_name !== undefined) {
       const { error } = await admin.from('profiles').update(patch).eq('id', existing.id);
       if (error) return fail('generic');
+      return {
+        ok: true,
+        value: { id: existing.id, created: false, loginCreated: false, restore: { active: existing.active, full_name: existing.full_name } },
+      };
     }
-    return { ok: true, value: { id: existing.id, created: false } };
+    return { ok: true, value: { id: existing.id, created: false, loginCreated: false, restore: null } };
   }
 
   let userId = await findLogin(admin, null, input.phone);
@@ -183,7 +198,29 @@ export async function ensureParentAccount(input: {
     if (created) await admin.auth.admin.deleteUser(userId);
     return fail(profileError.code === '23505' ? 'phoneTaken' : 'generic');
   }
-  return { ok: true, value: { id: userId, created } };
+  return { ok: true, value: { id: userId, created: true, loginCreated: created, restore: null } };
+}
+
+/**
+ * Puts back what `ensureParentAccount` did, when the next step (adding the child) failed:
+ * a parent made just now is deleted again (only while they have no child), a parent that
+ * was turned on or named gets the old values back. So "add student" saves all or nothing.
+ */
+export async function undoParentAccount(account: ParentAccount): Promise<void> {
+  const admin = createAdminSupabase();
+  if (account.created) {
+    const { count } = await admin
+      .from('parent_links')
+      .select('student_id', { count: 'exact', head: true })
+      .eq('parent_id', account.id);
+    if ((count ?? 0) > 0) return;
+    await admin.from('profiles').delete().eq('id', account.id).eq('role', 'parent');
+    if (account.loginCreated) await admin.auth.admin.deleteUser(account.id);
+    return;
+  }
+  if (account.restore) {
+    await admin.from('profiles').update(account.restore).eq('id', account.id).eq('role', 'parent');
+  }
 }
 
 export async function setParentPhone(input: { userId: string; newPhone: string }): Promise<AccountResult<null>> {
