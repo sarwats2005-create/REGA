@@ -486,7 +486,8 @@
     "copy": "Kopyala",
     "copied": "Kopyalandı",
     "send": "Gönder",
-    "copyFailed": "Kopyalanamadı. Kopyalamak için metne basılı tutun."
+    "copyFailed": "Kopyalanamadı. Kopyalamak için metne basılı tutun.",
+    "copiedPaste": "Kopyalandı. WhatsApp veya Viber'e yapıştırın."
   },
   "map": {
     "pinMapLabel": "Ev konumu haritası",
@@ -638,10 +639,8 @@
     "emptyTitle": "Henüz şoför yok",
     "emptyBody": "Her şoförü cep numarası ve 4 haneli bir PIN ile ekleyin.",
     "routesCount": "{count} güzergâh",
-    "shareMessage": "Rêga Bus şoför girişiniz\n{url}\nSekme: Şoför\nCep: {phone}\nPIN: {pin}",
     "created": "Şoför eklendi",
     "pinChanged": "Yeni PIN kaydedildi",
-    "shareHint": "Giriş bilgilerini şoföre gönderin. PIN gizli kalmalı.",
     "openDriver": "Şoförü aç",
     "details": "Şoför",
     "name": "Ad soyad",
@@ -663,7 +662,10 @@
     "turnOffBody": "Siz tekrar açana kadar giriş yapamaz. Güzergâhları için başka bir şoför seçin.",
     "turnOnTitle": "Bu şoför açılsın mı?",
     "turnOnBody": "PIN numarasıyla tekrar giriş yapabilir.",
-    "call": "{name} kişisini ara"
+    "call": "{name} kişisini ara",
+    "pinOnce": "PIN yalnızca şimdi gösterilir. Not alın veya kopyalayın.",
+    "copyPin": "PIN'i kopyala",
+    "pinHintTell": "PIN'i şoföre telefonla veya yüz yüze söyleyin. Davet mesajında yoktur."
   },
   "routes": {
     "title": "Güzergâhlar",
@@ -901,5 +903,21 @@
       "save_failed": "Kaydedilemedi: tekrar deneyin",
       "generic": "Eklenemedi: tekrar deneyin"
     }
+  },
+  "invite": {
+    "title": "Davet",
+    "hint": "WhatsApp veya Viber mesaj hazır açılır. Gönder'e siz basarsınız.",
+    "parentMessage": "Merhaba {name}. Okulunuz Rêga Bus kullanıyor: okul servisini canlı görebilirsiniz.\nAçın: {url}\nBu numarayla giriş yapın: {phone}\nSMS ile bir kod gelecek.",
+    "driverMessage": "Merhaba {name}. Rêga Bus şoför girişiniz:\n{url}\nCep: {phone}\nPIN'inizi okul telefonla veya yüz yüze söyler.",
+    "noName": "efendim",
+    "whatsapp": "WhatsApp",
+    "viber": "Viber",
+    "copyMessage": "Mesajı kopyala",
+    "copyPhone": "Numarayı kopyala",
+    "copied": "Kopyalandı",
+    "copyFailed": "Kopyalanamadı. Kopyalamak için metne basılı tutun.",
+    "viberHint": "Mesaj kopyalandı. Viber'de yapıştırıp Gönder'e basın.",
+    "opened": "Davet açıldı: {date}",
+    "notOpened": "Henüz davet açılmadı"
   }
 }

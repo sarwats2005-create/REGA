@@ -75,6 +75,8 @@ export type Database = {
           active: boolean;
           created_at: string;
           avatar: string | null;
+          /** Migration 0018: when an admin last opened an invite (WhatsApp/Viber). Written only by admin_mark_invited. */
+          invited_at: string | null;
         };
         Insert: {
           id: string;
@@ -87,6 +89,7 @@ export type Database = {
           active?: boolean;
           created_at?: string;
           avatar?: string | null;
+          invited_at?: string | null;
         };
         Update: {
           id?: string;
@@ -99,6 +102,7 @@ export type Database = {
           active?: boolean;
           created_at?: string;
           avatar?: string | null;
+          invited_at?: string | null;
         };
         Relationships: [];
       };
@@ -677,6 +681,7 @@ export type Database = {
       };
       location_link_save: { Args: { p_token: string; p_lat: number; p_lng: number }; Returns: boolean };
       server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
+      admin_mark_invited: { Args: { p_profile_id: string }; Returns: string };
       admin_import_chunk: {
         Args: { p_batch_id: string; p_rows: Json };
         Returns: { row_no: number; status: ImportRowStatus; student_id: string | null; error: string | null }[];

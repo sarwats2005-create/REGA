@@ -8,11 +8,23 @@ import { Button } from './Button';
 /**
  * Shows something to pass on (a link or a password) with "Copy" and "Send".
  * "Send" opens the phone's share sheet (WhatsApp, Viber, SMS…); on a computer it opens WhatsApp.
+ * `secret`: the message holds a password, so it is NEVER put in a link (on a computer "Send" copies it instead).
  */
-export function ShareBox({ shown, message, whatsappPhone }: { shown: string; message: string; whatsappPhone?: string }) {
+export function ShareBox({
+  shown,
+  message,
+  whatsappPhone,
+  secret = false,
+}: {
+  shown: string;
+  message: string;
+  whatsappPhone?: string;
+  secret?: boolean;
+}) {
   const t = useTranslations('share');
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [pasteHint, setPasteHint] = useState(false);
 
   async function copy() {
     try {
@@ -34,6 +46,11 @@ export function ShareBox({ shown, message, whatsappPhone }: { shown: string; mes
         if (error instanceof DOMException && error.name === 'AbortError') return;
       }
     }
+    if (secret) {
+      await copy();
+      setPasteHint(true);
+      return;
+    }
     const to = whatsappPhone ? whatsappPhone.replace(/\D/g, '') : '';
     window.open(`https://wa.me/${to}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
   }
@@ -44,6 +61,7 @@ export function ShareBox({ shown, message, whatsappPhone }: { shown: string; mes
         {shown}
       </p>
       {copyFailed ? <p className="text-sm text-muted">{t('copyFailed')}</p> : null}
+      {pasteHint && !copyFailed ? <p className="text-sm text-muted">{t('copiedPaste')}</p> : null}
       <div className="grid grid-cols-2 gap-2">
         <Button
           variant="secondary"

@@ -5,6 +5,7 @@ import { GraduationCap, Power } from 'lucide-react';
 import { z } from 'zod';
 import { Avatar } from '@/components/admin/Avatar';
 import { CallButton } from '@/components/admin/CallButton';
+import { InviteBox } from '@/components/admin/InviteBox';
 import { ProfileCard } from '@/components/admin/ProfileCard';
 import { RowLink } from '@/components/admin/RowLink';
 import { SectionCard } from '@/components/admin/SectionCard';
@@ -19,6 +20,7 @@ import { localeFromParams } from '@/i18n/params';
 import { setParentActive } from '@/lib/actions/parents';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
+import { loadInvitedAt } from '@/lib/invite.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { ParentForm } from '../ParentForm';
@@ -127,6 +129,15 @@ export default async function ParentPage({ params }: { params: Params }) {
           </Link>
         ) : null}
       </SectionCard>
+      {parent.active && parent.phone ? (
+        <InviteBox
+          kind="parent"
+          profileId={parent.id}
+          name={parent.full_name}
+          phone={parent.phone}
+          invitedAt={await loadInvitedAt(supabase, parent.id)}
+        />
+      ) : null}
       <ParentForm
         parent={{
           id: parent.id,

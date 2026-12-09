@@ -325,7 +325,7 @@ export function ImportFlow({
   );
 }
 
-export function CheckStep({
+function CheckStep({
   plan,
   busy,
   errorBox,

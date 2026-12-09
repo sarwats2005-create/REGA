@@ -62,6 +62,21 @@ A student must always have at least one parent. The database enforces it.
 
 ---
 
+## Import, invites: database steps to do once (after Phase F, owner decision 2026-12-08)
+
+Two database updates wait for you. Until they are applied, **Import from a file** says "not ready yet",
+the **Invite** card cannot remember when it was opened, and the privacy test skips those checks.
+For each file, in this order:
+1. Supabase → **SQL Editor** → **New query**.
+2. Paste the whole file, then add the line below at the end, and click **Run**.
+   - `supabase/migrations/20261208001700_import.sql`, then
+     `insert into supabase_migrations.schema_migrations (version, name) values ('20261208001700', 'import') on conflict do nothing;`
+   - `supabase/migrations/20261209001800_invited_at.sql`, then
+     `insert into supabase_migrations.schema_migrations (version, name) values ('20261209001800', 'invited_at') on conflict do nothing;`
+3. Tell Claude: it checks both and runs the privacy test.
+
+Import records (names, phone numbers) are deleted by the clean-up job after 30 days.
+
 ## When something goes wrong
 
 | Problem | First check | Fix |

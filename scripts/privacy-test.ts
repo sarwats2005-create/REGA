@@ -320,6 +320,9 @@ async function main(): Promise<void> {
 
     // ════════════════ Import from a file (migration 0017) ════════════════
     await importChecks({ adminA, adminB, parentA: parentA.client, driver, anon });
+
+    // ════════════════ Invite opened date (migration 0018) ════════════════
+    await invitedChecks({ adminA, adminB, parentA: parentA.client, parentAId: parentA.userId, driver, anon });
   } finally {
     if (tripId) await service.from('trips').delete().eq('id', tripId);
     await service.from('profiles').update({ consent_at: originalConsent }).eq('id', parentA.userId);
@@ -1216,4 +1219,39 @@ async function importChecksInner(
   const { data: done } = await service.from('import_batches').select('status').eq('id', batch.id).single();
   check('The import is marked done when no rows are left', done?.status === 'done');
   return batch.id;
+}
+
+// ════════════════ Migration 0018: "invite opened" date ════════════════
+
+async function invitedChecks(who: { adminA: Client; adminB: Client; parentA: Client; parentAId: string; driver: Client; anon: Client }): Promise<void> {
+  const { adminA, adminB, parentA, parentAId, driver, anon } = who;
+  section('Invite opened date (migration 0018)');
+  const { data: before, error: missing } = await service.from('profiles').select('invited_at').eq('id', parentAId).single();
+  if (missing) {
+    console.log(`  SKIP  invited_at is not in this database yet (${missing.code ?? missing.message}). Apply migration 0018.`);
+    return;
+  }
+  const at = async () => (await service.from('profiles').select('invited_at').eq('id', parentAId).single()).data?.invited_at ?? null;
+  try {
+    await service.from('profiles').update({ invited_at: null }).eq('id', parentAId);
+    const { error } = await adminA.rpc('admin_mark_invited', { p_profile_id: parentAId });
+    check('Admin A can mark that they opened an invite to their parent', !error && (await at()) !== null, error?.message);
+    await service.from('profiles').update({ invited_at: null }).eq('id', parentAId);
+    const { error: b } = await adminB.rpc('admin_mark_invited', { p_profile_id: parentAId });
+    check('Admin B cannot mark School A’s parent', Boolean(b) && (await at()) === null);
+    for (const [name, client] of [
+      ['Parent A', parentA],
+      ['Driver', driver],
+      ['Logged-out visitor', anon],
+    ] as const) {
+      const { error: e } = await client.rpc('admin_mark_invited', { p_profile_id: parentAId });
+      check(`${name} cannot mark an invite`, Boolean(e) && (await at()) === null);
+    }
+    const { error: direct } = await parentA.from('profiles').update({ invited_at: new Date().toISOString() }).eq('id', parentAId).select('id');
+    check('Parent A cannot write the date on their own profile', (await at()) === null, direct?.message);
+    const { error: adminDirect } = await adminA.from('profiles').update({ invited_at: new Date().toISOString() }).eq('id', parentAId).select('id');
+    check('Admin A cannot write the date without the function', (await at()) === null, adminDirect?.message);
+  } finally {
+    await service.from('profiles').update({ invited_at: before?.invited_at ?? null }).eq('id', parentAId);
+  }
 }

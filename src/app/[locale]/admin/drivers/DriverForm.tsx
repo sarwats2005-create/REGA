@@ -1,19 +1,20 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { KeyRound, PenLine, SteeringWheel } from 'lucide-react';
 import { PinBoxes } from '@/components/admin/PinBoxes';
 import { SaveBar } from '@/components/admin/SaveBar';
+import { InviteBox } from '@/components/admin/InviteBox';
 import { SectionCard } from '@/components/admin/SectionCard';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
-import { ShareBox } from '@/components/ui/ShareBox';
 import { useRouter } from '@/i18n/navigation';
 import { saveDriver } from '@/lib/actions/drivers';
+import { toE164 } from '@/lib/phone';
 import type { ActionFail } from '@/lib/actions/result';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
 
@@ -27,7 +28,6 @@ export interface DriverValues {
 export function DriverForm({ driver }: { driver?: DriverValues }) {
   const t = useTranslations('drivers');
   const tc = useTranslations('common');
-  const locale = useLocale();
   const errorText = useErrorText();
   const router = useRouter();
   const isNew = !driver;
@@ -73,24 +73,31 @@ export function DriverForm({ driver }: { driver?: DriverValues }) {
   }
 
   if (login) {
-    const message = t('shareMessage', { url: `${window.location.origin}/${locale}/login`, phone: login.phone, pin: login.pin });
+    const e164 = toE164(login.phone);
     return (
-      <Card>
-        <CardHeader icon={<SteeringWheel className="size-5" />} tone="green" title={isNew ? t('created') : t('pinChanged')} />
-        <div className="mt-4 flex flex-col gap-4">
-          <Notice tone="info">{t('shareHint')}</Notice>
-          <ShareBox shown={`${login.phone} · PIN ${login.pin}`} message={message} whatsappPhone={login.phone} />
-          {isNew ? (
-            <ButtonLink href={`/admin/drivers/${login.id}`} variant="secondary" block>
-              {t('openDriver')}
-            </ButtonLink>
-          ) : (
-            <Button variant="ghost" block onClick={() => setLogin(null)}>
-              {tc('done')}
-            </Button>
-          )}
-        </div>
-      </Card>
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardHeader icon={<SteeringWheel className="size-5" />} tone="green" title={isNew ? t('created') : t('pinChanged')} />
+          <div className="mt-4 flex flex-col gap-3">
+            <p className="text-sm text-muted">{t('pinOnce')}</p>
+            <p className="inset disp num text-center text-4xl tracking-[0.3em]" dir="ltr">
+              {login.pin}
+            </p>
+            <CopyButton text={login.pin} label={t('copyPin')} />
+            <Notice tone="warn">{t('pinHintTell')}</Notice>
+          </div>
+        </Card>
+        {e164 ? <InviteBox kind="driver" profileId={login.id} name={fullName} phone={e164} invitedAt={null} /> : null}
+        {isNew ? (
+          <ButtonLink href={`/admin/drivers/${login.id}`} variant="secondary" block>
+            {t('openDriver')}
+          </ButtonLink>
+        ) : (
+          <Button variant="ghost" block onClick={() => setLogin(null)}>
+            {tc('done')}
+          </Button>
+        )}
+      </div>
     );
   }
 
@@ -148,5 +155,28 @@ export function DriverForm({ driver }: { driver?: DriverValues }) {
         <SaveBar formId={formId} dirty={dirty} busy={busy} saved={saved} onUndo={undo} />
       )}
     </form>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const t = useTranslations('share');
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant="secondary"
+      block
+      onClick={() =>
+        void navigator.clipboard
+          .writeText(text)
+          .then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2500);
+          })
+          .catch(() => undefined)
+      }
+      icon={<KeyRound aria-hidden className="size-5" />}
+    >
+      {copied ? t('copied') : label}
+    </Button>
   );
 }

@@ -13,9 +13,10 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
   polish at 360 px in 4 languages (admin home = Today since 2026-12-07; menus in `RoleNavLayout`), deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes,
-  apply migration 0017 (`supabase/migrations/20261208001700_import.sql`, CSV import) in the Supabase SQL Editor AFTER the
-  last phase (F) is done: owner decision 2026-12-08. Remind the owner at the end of Phase F. Until then the import screen
-  must say "not ready yet" instead of breaking, and the privacy test skips the import checks with a notice.
+  apply migrations 0017 (`20261208001700_import.sql`, CSV import) and 0018 (`20261209001800_invited_at.sql`, invite date)
+  in the Supabase SQL Editor AFTER the last phase (F): owner decision 2026-12-08, steps in `docs/owner-runbook.md`. Remind
+  the owner at the end of Phase F. Until then the import screen says "not ready yet", the invite works but does not remember
+  the date, and the privacy test skips those checks with a notice.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
   retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
@@ -125,6 +126,13 @@ reports/exports, hardware trackers.
 - Every screen: loading (skeleton), empty and error states.
 - Times stored UTC, shown Asia/Baghdad. Phones stored E.164 (`toE164`), shown LTR inside RTL (`.num`, `<bdi>`).
 - Only fake test data ("Test Student 1"). Never real children's names.
+- Import from a file (Phase D): `src/lib/import/*` (pure parser/checker/report, unit-tested), `src/lib/actions/import.ts`,
+  `/admin/students/import`. The server re-reads the file (never trusts the page), makes parent logins with
+  `ensureParentAccount`, then `admin_import_chunk` (security invoker, 50 rows) adds students. Same file = same batch (SHA-256).
+  Problem-rows download = the admin's own failed rows only (owner OK), cells made formula-safe (`toCsvSafe`).
+- Invites (Phase E): `InviteBox` (`src/components/admin/InviteBox.tsx`, links in `src/lib/invite.ts`). WhatsApp `wa.me` / Viber
+  `viber://chat?number=` + copy. A driver PIN or a password is NEVER in an invite text or a URL (`ShareBox secret`); the PIN
+  is shown once with "Copy PIN". `admin_mark_invited` records "invite opened" (never "delivered").
 - Before saying a phase is done: `npm run check` and `npm run test:privacy` pass.
 
 ## Logins

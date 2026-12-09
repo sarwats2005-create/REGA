@@ -19,7 +19,7 @@ export function AdminCredentials({ email, password }: { email: string; password:
         </dd>
         <dt className="mt-2 text-sm text-muted">{t('tempPassword')}</dt>
       </dl>
-      <ShareBox shown={password} message={t('credentialsMessage', { url: loginUrl, email, password })} />
+      <ShareBox secret shown={password} message={t('credentialsMessage', { url: loginUrl, email, password })} />
     </div>
   );
 }
