@@ -10,6 +10,7 @@ A Supabase project cannot change its region, so the steps below:
 3. copy all data from Tokyo, including every login with its password,
 4. point the app at the new project.
 
+**Done 2026-12-09.** Old project `vqyumvpclrexoqodgxcc` (Tokyo) → new `ludubtdcfltkfzfavmcl` (Frankfurt). Row counts matched, privacy test passed.
 **Time:** about 1 hour, on your laptop.
 **When:** pick a time with no bus trips (evening or weekend). Anything saved in the old project after step 5
 is not copied.
@@ -44,15 +45,15 @@ you see `CAPITALS`.
 ## 3. Get the two addresses (5 min)
 
 For **each** project (old Tokyo and new Frankfurt): Supabase → **Connect** (top bar) → **Session pooler** →
-copy the address. It looks like
+copy the address (Frankfurt used `aws-0-eu-central-1`, Tokyo `aws-1-ap-northeast-1`). It looks like
 `postgresql://postgres.PROJECTREF:[YOUR-PASSWORD]@aws-1-....pooler.supabase.com:5432/postgres`.
 Put the real password in place of `[YOUR-PASSWORD]` (no brackets).
 
 Save them for this PowerShell window only (they are never saved in a file):
 
 ```
-$OLD = "postgresql://postgres.OLDREF:OLDPASSWORD@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres"
-$NEW = "postgresql://postgres.NEWREF:NEWPASSWORD@aws-1-eu-central-1.pooler.supabase.com:5432/postgres"
+$OLD = "postgresql://postgres.OLDREF:" + [uri]::EscapeDataString('OLDPASSWORD') + "@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres"
+$NEW = "postgresql://postgres.NEWREF:NEWPASSWORD@aws-0-eu-central-1.pooler.supabase.com:5432/postgres"
 ```
 
 ## 4. Build the tables in Frankfurt (5 min)
@@ -106,7 +107,7 @@ Open the old and the new project side by side.
 | Where in Supabase                    | What to do in the NEW project                                                                                                  |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | Authentication → Sign In / Providers | **Allow new users to sign up: OFF**. Email ON. Phone ON with the same SMS provider and the same **test phone numbers + codes** |
-| Authentication → URL Configuration   | Site URL `https://rega-bus.vercel.app`, the same Redirect URLs                                                                 |
+| Authentication → URL Configuration   | Site URL `https://rega-bus.vercel.app`. Redirect URLs: none needed (the app sends no email links; logins use codes and PINs)                                                                 |
 | Authentication → Emails / SMTP       | Copy anything you changed there                                                                                                |
 | Realtime → Settings                  | Realtime **enabled**, "Allow public access" **OFF**                                                                            |
 
@@ -122,7 +123,7 @@ Take the values from the NEW project → **Project Settings → API Keys** (and 
 **Keep** `DRIVER_PIN_PEPPER` and the VAPID keys exactly as they are. If they change, driver PINs and phone
 alerts stop working.
 
-Make the same three changes in `.env.local` on your laptop.
+Make the same three changes in `.env.local` on your laptop, and set `SUPABASE_DB_PASSWORD` to the new password.
 
 ## 10. Move the app server to Frankfurt and go live (5 min)
 

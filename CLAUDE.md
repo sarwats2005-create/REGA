@@ -13,12 +13,11 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - [x] Phase 6: pg_cron clean-up (migration 0010), admin "Today" dashboard (migration 0011, `admin_today` / `admin_route_today`),
   polish at 360 px in 4 languages (admin home = Today since 2026-12-07; menus in `RoleNavLayout`), deployed to https://rega-bus.vercel.app, admin guide in `docs/admin-guide.md`
 - [x] Accounts plan (2026-12-07…09): parent-first students (0014), lists show the family, home sync proof, CSV import (0017),
-  invites without PIN + invite date (0018). Code done and tested; 0017 + 0018 wait for the owner (see below).
-- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes,
-  apply migrations 0017 (`20261208001700_import.sql`, CSV import) and 0018 (`20261209001800_invited_at.sql`, invite date)
-  in the Supabase SQL Editor AFTER the last phase (F): owner decision 2026-12-08, steps in `docs/owner-runbook.md`. Remind
-  the owner at the end of Phase F. Until then the import screen says "not ready yet", the invite works but does not remember
-  the date, and the privacy test skips those checks with a notice.
+  invites without PIN + invite date (0018). Code done and tested; 0017 + 0018 are applied (with the Frankfurt move).
+- Region move DONE 2026-12-09: database copied Tokyo (`vqyumvpclrexoqodgxcc`) → Frankfurt (`ludubtdcfltkfzfavmcl`), all 18
+  migrations applied there, row counts matched, privacy test passed on Frankfurt. Tokyo is kept as a fallback: owner pauses it
+  after one quiet week (~2026-12-16) and deletes it after a month (~2027-01-09). Remind the owner.
+- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
   retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
@@ -102,7 +101,8 @@ reports/exports, hardware trackers.
   "Parent A can join the private live bus channel" FAIL, check Supabase → Realtime settings first.
 - Vercel functions run in Frankfurt (`fra1`, `vercel.json`), next to the database (moved from Tokyo 2026-12, `docs/region-move.md`). `/api/health` = 200 when app + Supabase Auth answer (no data).
 - Supabase is in Frankfurt (Central EU, eu-central-1). `db push` uses the IPv4 Session pooler from the dashboard's
-  Connect button (`aws-…-eu-central-1.pooler.supabase.com:5432`, user `postgres.<ref>`).
+  Connect button (`aws-0-eu-central-1.pooler.supabase.com:5432`, user `postgres.<ref>`; password percent-encoded).
+  `psql`/`pg_dump` 17 live in `%USERPROFILE%\pgtools\pgsql\bin` (not on PATH).
 - Owner-made admins get a temporary password (`app_metadata.temp_password`); `requireRole` sends them to Account
   until they change it.
 - School days: `schools.school_days` (0 = Sunday … 6 = Saturday, default Sun–Thu); admins change them only via
