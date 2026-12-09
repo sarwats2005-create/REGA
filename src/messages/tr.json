@@ -497,6 +497,8 @@
     "useMyLocation": "Konumumu kullan",
     "locating": "Konumunuz bulunuyor…",
     "removePin": "İşareti kaldır",
+    "satellite": "Uydu",
+    "streetMap": "Sokak haritası",
     "locationDenied": "Konum engellendi. Telefon ayarlarından bu siteye konum izni verin veya haritaya dokunun.",
     "locationFailed": "Konumunuz bulunamadı. Pencereye yaklaşın veya dışarı çıkıp tekrar deneyin ya da haritaya dokunun.",
     "mapFailed": "Harita yüklenemedi. İnternetinizi kontrol edin.",

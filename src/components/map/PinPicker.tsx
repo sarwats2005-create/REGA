@@ -2,11 +2,13 @@
 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { Crosshair, Trash2 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Crosshair, Map as MapIcon, Satellite, Trash2 } from 'lucide-react';
 import type { MapMouseEvent, Marker } from 'maplibre-gl';
 import { Button } from '@/components/ui/Button';
+import type { Locale } from '@/i18n/routing';
 import type { LatLng } from '@/lib/map/cities';
+import { hasSatellite, localizeStyle, mapStyleUrl, type MapLook } from '@/lib/map/style';
 import { MapFrame } from './MapFrame';
 import { useMap } from './useMap';
 
@@ -34,10 +36,20 @@ export function PinPicker({
   const onChangeRef = useRef(onChange);
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState<'locationDenied' | 'locationFailed' | null>(null);
+  const locale = useLocale() as Locale;
+  const [look, setLook] = useState<MapLook>('streets');
 
   useEffect(() => {
     onChangeRef.current = onChange;
   });
+
+  // Satellite ↔ street map. The pin is a separate element, so it stays where it is.
+  function toggleLook() {
+    if (!map) return;
+    const next: MapLook = look === 'streets' ? 'satellite' : 'streets';
+    map.setStyle(mapStyleUrl(next), { transformStyle: (_previous, style) => localizeStyle(style, locale) });
+    setLook(next);
+  }
 
   // Tap the map → pin there.
   useEffect(() => {
@@ -124,6 +136,17 @@ export function PinPicker({
         >
           {locating ? t('locating') : t('useMyLocation')}
         </Button>
+        {hasSatellite() ? (
+          <Button
+            variant="ghost"
+            onClick={toggleLook}
+            disabled={!map}
+            aria-pressed={look === 'satellite'}
+            icon={look === 'streets' ? <Satellite aria-hidden className="size-5" /> : <MapIcon aria-hidden className="size-5" />}
+          >
+            {look === 'streets' ? t('satellite') : t('streetMap')}
+          </Button>
+        ) : null}
         {allowRemove && value ? (
           <Button variant="ghost" onClick={() => onChange(null)} icon={<Trash2 aria-hidden className="size-5" />}>
             {t('removePin')}

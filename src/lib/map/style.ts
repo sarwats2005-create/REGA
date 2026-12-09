@@ -2,14 +2,26 @@ import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 import type { Locale } from '@/i18n/routing';
 import { cleanEnv } from '@/lib/env';
 
-// Map look. With a MapTiler key (NEXT_PUBLIC_MAPTILER_KEY) we use MapTiler; without one we use
-// OpenFreeMap (free, no key), so the maps work from day one. Never Google Maps.
+// Map look (owner 2026-12-09). With a MapTiler key (NEXT_PUBLIC_MAPTILER_KEY): Streets Light, or
+// Streets Dark when the phone is in dark mode; "satellite" = photo with street names (home pin).
+// Without a key: OpenFreeMap (free, no key), so the maps still work. Never Google Maps.
 
-export function mapStyleUrl(): string {
+export type MapLook = 'streets' | 'satellite';
+
+function phoneIsDark(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+}
+
+export function mapStyleUrl(look: MapLook = 'streets', dark: boolean = phoneIsDark()): string {
   const key = cleanEnv(process.env.NEXT_PUBLIC_MAPTILER_KEY);
-  return key
-    ? `https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(key)}`
-    : 'https://tiles.openfreemap.org/styles/liberty';
+  if (!key) return 'https://tiles.openfreemap.org/styles/liberty';
+  const name = look === 'satellite' ? 'hybrid' : dark ? 'streets-v2-dark' : 'streets-v2-light';
+  return `https://api.maptiler.com/maps/${name}/style.json?key=${encodeURIComponent(key)}`;
+}
+
+/** True when a satellite view can be shown (needs the MapTiler key). */
+export function hasSatellite(): boolean {
+  return Boolean(cleanEnv(process.env.NEXT_PUBLIC_MAPTILER_KEY));
 }
 
 const get = (field: string): ExpressionSpecification => ['get', field];

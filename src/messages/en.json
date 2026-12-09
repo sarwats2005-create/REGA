@@ -497,6 +497,8 @@
     "useMyLocation": "Use my location",
     "locating": "Finding you…",
     "removePin": "Remove pin",
+    "satellite": "Satellite",
+    "streetMap": "Street map",
     "locationDenied": "Location is blocked. Allow location for this site in your phone settings, or tap the map.",
     "locationFailed": "Could not find your location. Go near a window or outside and try again, or tap the map.",
     "mapFailed": "The map could not load. Check your internet.",
