@@ -474,6 +474,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      login_links: {
+        Row: {
+          id: string;
+          school_id: string;
+          parent_id: string;
+          token_hash: string;
+          expires_at: string;
+          opened_at: string | null;
+          used_at: string | null;
+          tries: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          parent_id: string;
+          token_hash: string;
+          expires_at: string;
+          opened_at?: string | null;
+          used_at?: string | null;
+          tries?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          school_id?: string;
+          parent_id?: string;
+          token_hash?: string;
+          expires_at?: string;
+          opened_at?: string | null;
+          used_at?: string | null;
+          tries?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       students_admin: {
@@ -682,6 +721,27 @@ export type Database = {
       location_link_save: { Args: { p_token: string; p_lat: number; p_lng: number }; Returns: boolean };
       server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
       admin_mark_invited: { Args: { p_profile_id: string }; Returns: string };
+      server_login_link_info: {
+        Args: { p_token: string };
+        Returns: { parent_name: string; school_name: string; expires_at: string }[];
+      };
+      server_login_link_check: {
+        Args: { p_token: string; p_phone: string; p_consume: boolean };
+        Returns: { result: 'ok' | 'wrong_phone' | 'dead'; parent_id: string | null; phone: string | null; tries_left: number }[];
+      };
+      server_login_link_release: { Args: { p_token: string }; Returns: undefined };
+      server_login_link_opened: { Args: { p_token: string }; Returns: undefined };
+      cleanup_old_login_links: { Args: NoArgs; Returns: number };
+      admin_parent_logins: {
+        Args: NoArgs;
+        Returns: {
+          parent_id: string;
+          link_made_at: string | null;
+          link_opened_at: string | null;
+          joined_at: string | null;
+          last_login_at: string | null;
+        }[];
+      };
       admin_import_chunk: {
         Args: { p_batch_id: string; p_rows: Json };
         Returns: { row_no: number; status: ImportRowStatus; student_id: string | null; error: string | null }[];

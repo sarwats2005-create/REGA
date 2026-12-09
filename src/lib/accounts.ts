@@ -1,7 +1,8 @@
 import 'server-only';
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import type { ActionError } from '@/lib/actions/result';
 import { deriveDriverPassword, driverEmail } from '@/lib/auth/driver-credentials';
+import { deriveParentPassword, parentEmail, parentLockKey } from '@/lib/auth/parent-credentials';
 import { driverPinPepper } from '@/lib/env.server';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import type { AppLocale } from '@/types/database';
@@ -129,7 +130,7 @@ export async function setDriverLogin(input: {
   return OK_NULL;
 }
 
-// ── parents: phone + SMS code ───────────────────────────────────────
+// ── parents: one-time WhatsApp link, then phone + 4-digit PIN ───────
 /** What `ensureParentAccount` changed, so `undoParentAccount` can put it back. */
 export interface ParentAccount {
   id: string;
@@ -236,14 +237,36 @@ export async function setParentPhone(input: { userId: string; newPhone: string }
   const loginId = await findLogin(admin, null, input.newPhone);
   if (loginId && loginId !== input.userId) return fail('phoneTaken');
 
+  // The PIN is tied to the phone: a new phone gets a new hidden login and a random password,
+  // so the old PIN stops working. The parent sets a new PIN with a new link from the school.
   const { error } = await admin.auth.admin.updateUserById(input.userId, {
     phone: authPhone(input.newPhone),
     phone_confirm: true,
+    email: parentEmail(input.newPhone),
+    email_confirm: true,
+    password: randomBytes(32).toString('base64url'),
   });
-  if (error) return fail(error.code === 'phone_exists' ? 'phoneTaken' : 'generic');
+  if (error) return fail(error.code === 'phone_exists' || error.code === 'email_exists' ? 'phoneTaken' : 'generic');
   const { error: profileError } = await admin.from('profiles').update({ phone: input.newPhone }).eq('id', input.userId);
   if (profileError) return fail(profileError.code === '23505' ? 'phoneTaken' : 'generic');
   return OK_NULL;
+}
+
+/**
+ * The parent chose a PIN on their one-time link. Call ONLY after `server_login_link_check`
+ * said the link and the phone are right. The PIN becomes the password (never stored).
+ * A new PIN replaces the old one, so an old PIN stops working.
+ */
+export async function setParentPin(input: { userId: string; phone: string; pin: string }): Promise<AccountResult<{ email: string; password: string }>> {
+  const admin = createAdminSupabase();
+  const { data: profile } = await admin.from('profiles').select('role, active, phone').eq('id', input.userId).maybeSingle();
+  if (!profile || profile.role !== 'parent' || !profile.active || profile.phone !== input.phone) return fail('notAllowed');
+  const email = parentEmail(input.phone);
+  const password = deriveParentPassword(driverPinPepper(), input.phone, input.pin);
+  const { error } = await admin.auth.admin.updateUserById(input.userId, { email, email_confirm: true, password });
+  if (error) return fail(error.code === 'email_exists' ? 'phoneTaken' : 'generic');
+  await admin.from('login_attempts').delete().eq('phone', parentLockKey(input.phone));
+  return { ok: true, value: { email, password } };
 }
 
 // ── school admins: email + password (made by the platform owner) ────

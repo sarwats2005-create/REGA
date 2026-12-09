@@ -18,8 +18,10 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
   migrations applied there, row counts matched, privacy test passed on Frankfurt. Tokyo is kept as a fallback: owner pauses it
   after one quiet week (~2026-12-16) and deletes it after a month (~2027-01-09). Remind the owner.
 - Parent login plan (`docs/plan-2026-12-09-parent-login-link.md`): Phase A done 2026-12-09 (add student = parent first,
-  all-or-nothing save). Phases B (WhatsApp link + PIN login), C (accurate home pin), D (sync proof) wait for "go".
-- Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes.
+  all-or-nothing save). Phase B done 2026-12-09 (WhatsApp link + PIN login, migration 0019: owner applies it).
+  Phases C (accurate home pin), D (sync proof) wait for "go".
+- Still open (owner): apply 0019 + run the privacy test, phone test of the parent link + PIN and of parent alerts,
+  native-speaker check of ckb/ar/tr texts. (No SMS provider needed any more.)
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
   retries + "not saved" list, paused banner, Navigate warning, offline End trip on home, weak-GPS skip). Fix phase 3 done
@@ -146,7 +148,13 @@ reports/exports, hardware trackers.
 - Before saying a phase is done: `npm run check` and `npm run test:privacy` pass.
 
 ## Logins
-- Parent: phone + SMS code (`signInWithOtp`, `shouldCreateUser: false`). Test numbers in Supabase.
+- Parent (since 2026-12-09, no SMS): the admin makes a one-time link (`createLoginLink`, `login_links` keeps only the
+  SHA-256, 7 days, one use, 5 wrong phones = dead). Page `/[locale]/j/[token]` (server functions `server_login_link_*`,
+  service key only): phone must equal the saved number → parent picks a 4-digit PIN → `setParentPin` (accounts.ts) sets
+  hidden email `parentEmail(phone)` + password HMAC(pepper, `parent:phone:PIN`) → logged in. Later: phone + PIN via
+  `/api/auth/parent-login` (lock key `parent:<phone>` in `driver_login_try`). A new link replaces the PIN once used;
+  a changed phone gets a random password. The WhatsApp text never has a PIN or the phone. SMS code login is gone from
+  the screens; the privacy test still logs parents in with the Supabase test numbers (Phone provider stays ON).
 - Driver: phone + 4-digit PIN via `/api/auth/driver-login` → hidden email + HMAC(pepper, phone:PIN)
   password, 5 wrong tries = 15 min lock (`login_attempts`, counted atomically by `driver_login_try` BEFORE the PIN check).
 - Owner/admin: email + password. Self sign-up is OFF in Supabase; the server creates every account.

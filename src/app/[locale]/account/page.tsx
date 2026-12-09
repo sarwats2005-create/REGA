@@ -82,7 +82,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
         </Link>
       </Card>
 
-      <LogoutButton />
+      <LogoutButton askFirst={profile.role === 'parent'} />
       <p className="text-center text-sm text-muted">{t('account.version', { version: APP_VERSION })}</p>
     </AppShell>
   );

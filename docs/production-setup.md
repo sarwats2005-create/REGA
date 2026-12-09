@@ -40,22 +40,18 @@ If you ever add a MapTiler key, check that your MapTiler plan allows commercial 
 
 ---
 
-## 3. Real SMS codes for parents (T-11)
+## 3. Parent logins (no SMS needed since 2026-12-09)
 
-Parents log in with a code by SMS. Today only the test numbers work.
+Parents no longer get SMS codes (they cost about $0.50 each to Iraq). The school sends a one-time
+login link on WhatsApp; the parent chooses a 4-digit PIN. Cost: $0. No SMS company is needed.
 
-1. Make an account with an SMS company that Supabase supports and that can send to Iraq
-   (Supabase → **Authentication → Sign In / Providers → Phone** lists them, for example Twilio or Vonage).
-   Send one test SMS from their website to your own Iraqi number first.
-2. Put the company's keys into that Supabase **Phone** settings and save.
-3. Supabase → **Authentication → Rate Limits**: set "SMS per hour" high enough for your parents'
-   logins (most parents log in once and stay logged in), but not unlimited, so nobody can run up your bill.
-4. Only after step 1 of this list works: in the **live** project remove the **test phone numbers**
-   (Phone settings → test OTP list) and delete the test accounts (Test School A / B, their admins,
-   the test driver and test parents).
+1. Apply migration 0019 (`supabase/migrations/20261209001900_login_links.sql`) with `npm run db:push`.
+2. Keep Supabase → **Authentication → Sign In / Providers → Email** ON (parents log in with a hidden email
+   + their PIN; staff use email too). Keep **Phone** ON: the privacy test still uses the test numbers.
+3. Before the first real school: in the **live** project delete the test accounts (Test School A / B,
+   their admins, the test driver and test parents) and remove the test phone numbers.
 
-✅ Check: on https://rega-bus.vercel.app a parent number you added in the admin screen gets a real SMS code.
-✅ Check: the test number `+9647500000001` no longer logs in on the live site.
+✅ Check: make a login link for yourself (as a parent), open it on your phone, choose a PIN, log out, log in with phone + PIN.
 
 ---
 

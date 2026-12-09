@@ -1,6 +1,6 @@
 # Plan 2026-12-09: free parent login (WhatsApp link + PIN), parent-first adding, accurate home pin
 
-Status: owner said "go" 2026-12-09. **Phase A built** (2026-12-09); B, C, D wait for the next "go".
+Status: owner said "go" 2026-12-09. **Phase A built** (2026-12-09), **Phase B built** (2026-12-09); C, D wait for the next "go".
 
 Why: SMS codes to Iraq cost about $0.50 each (Twilio price page, 2026-12-09) and there is no SMS
 provider yet. This plan removes SMS completely. Cost: $0.
@@ -44,7 +44,18 @@ again (an existing parent that was turned back on gets its old values). No datab
   a phone of another school is refused (same rule as the import).
 - Parent page in admin: shows all their children, and "Add another child" (already there via `?parent=`).
 
-## Phase B: parent login without SMS
+## Phase B: parent login without SMS — DONE 2026-12-09
+
+Built: migration 0019 (`login_links`, `server_login_link_info/_opened/_check/_release`, `admin_parent_logins`,
+daily clean-up of old unused links), `src/lib/actions/login-link.ts`, page `/[locale]/j/[token]`,
+`/api/auth/parent-login` (phone + PIN, same lock as drivers under the key `parent:<phone>`),
+`src/lib/auth/parent-credentials.ts` (hidden email `p<digits>@parents.rega-bus.example.com`, password =
+HMAC(pepper, `parent:phone:PIN`)), `setParentPin` in `src/lib/accounts.ts`, InviteBox "Make login link",
+"Not logged in yet" in the parents list, Log out asks first for parents, privacy test section
+"Parent login link + PIN". Changes from the plan: the WhatsApp text has no phone number (the parent types it);
+"link opened" is counted by the page's script, so a WhatsApp preview does not count; using a link also stops
+the parent's other open links; a changed phone gets a random password (old PIN dead until a new link).
+
 
 First time:
 1. Admin opens a parent → **Invite** → the app makes a one-time login link (7 days, one use). The
