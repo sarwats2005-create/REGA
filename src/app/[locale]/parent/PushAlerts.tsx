@@ -8,10 +8,11 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { removePushSubscription, savePushSubscription } from '@/lib/actions/push';
 import { isIos, isStandalone } from '@/lib/pwa/install-store';
+import { cleanEnv } from '@/lib/env';
 
 type State = 'loading' | 'unsupported' | 'iphone' | 'blocked' | 'off' | 'on';
 
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? '';
+const VAPID_PUBLIC_KEY = cleanEnv(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) ?? '';
 
 function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
   const base64 = (base64url + '='.repeat((4 - (base64url.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');

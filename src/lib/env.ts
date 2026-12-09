@@ -1,7 +1,17 @@
 // Public settings (safe in the browser). Each NEXT_PUBLIC_ name must be written out in
 // full so Next.js can put its value into the browser code.
 
-function need(name: string, value: string | undefined): string {
+/**
+ * Removes invisible characters that sneak in when a value is copied (a BOM mark, zero-width spaces,
+ * spaces, new lines). A value pasted into Vercel with a BOM broke every login on 2026-12-09.
+ */
+export function cleanEnv(value: string | undefined): string | undefined {
+  const clean = value?.replace(/[\uFEFF\u200B-\u200D\u2060]/g, '').trim();
+  return clean || undefined;
+}
+
+function need(name: string, raw: string | undefined): string {
+  const value = cleanEnv(raw);
   if (!value) {
     throw new Error(`Missing ${name}. Copy .env.example to .env.local and fill it in (see README).`);
   }
@@ -17,5 +27,5 @@ export function supabaseAnonKey(): string {
 }
 
 export function siteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  return cleanEnv(process.env.NEXT_PUBLIC_SITE_URL) ?? 'http://localhost:3000';
 }
