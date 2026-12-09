@@ -1,11 +1,12 @@
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 import type { Locale } from '@/i18n/routing';
+import { cleanEnv } from '@/lib/env';
 
 // Map look. With a MapTiler key (NEXT_PUBLIC_MAPTILER_KEY) we use MapTiler; without one we use
 // OpenFreeMap (free, no key), so the maps work from day one. Never Google Maps.
 
 export function mapStyleUrl(): string {
-  const key = process.env.NEXT_PUBLIC_MAPTILER_KEY;
+  const key = cleanEnv(process.env.NEXT_PUBLIC_MAPTILER_KEY);
   return key
     ? `https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(key)}`
     : 'https://tiles.openfreemap.org/styles/liberty';

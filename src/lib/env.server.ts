@@ -1,8 +1,10 @@
 import 'server-only';
+import { cleanEnv } from './env';
 
 // Secret settings. This file can never be bundled into browser code.
 
-function need(name: string, value: string | undefined): string {
+function need(name: string, raw: string | undefined): string {
+  const value = cleanEnv(raw);
   if (!value) {
     throw new Error(`Missing ${name}. Add it to .env.local (and to Vercel → Settings → Environment Variables).`);
   }
@@ -15,7 +17,7 @@ export function serviceRoleKey(): string {
 
 /** OpenRouteService key (driving times). Optional: without it, ETAs are straight-line estimates. */
 export function orsApiKey(): string | null {
-  return process.env.ORS_API_KEY || null;
+  return cleanEnv(process.env.ORS_API_KEY) ?? null;
 }
 
 export interface VapidConfig {
@@ -26,14 +28,16 @@ export interface VapidConfig {
 
 /** Keys for phone alerts (Web Push). Optional: without them, no alerts are sent. */
 export function vapidConfig(): VapidConfig | null {
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT;
+  const publicKey = cleanEnv(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY);
+  const privateKey = cleanEnv(process.env.VAPID_PRIVATE_KEY);
+  const subject = cleanEnv(process.env.VAPID_SUBJECT);
   return publicKey && privateKey && subject ? { subject, publicKey, privateKey } : null;
 }
 
 export function driverPinPepper(): string {
-  const value = need('DRIVER_PIN_PEPPER', process.env.DRIVER_PIN_PEPPER);
+  // Not cleaned: the PIN key must stay exactly as it was, or every driver PIN stops working.
+  const value = process.env.DRIVER_PIN_PEPPER;
+  if (!value) throw new Error('Missing DRIVER_PIN_PEPPER. Add it to .env.local (and to Vercel).');
   if (value.length < 32) {
     throw new Error('DRIVER_PIN_PEPPER must be at least 32 characters long.');
   }
