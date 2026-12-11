@@ -20,7 +20,7 @@ import { localeFromParams } from '@/i18n/params';
 import { setParentActive } from '@/lib/actions/parents';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
-import { loadInvitedAt } from '@/lib/invite.server';
+import { loadInvitedAt, loadParentLogins } from '@/lib/invite.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { ParentForm } from '../ParentForm';
@@ -136,6 +136,7 @@ export default async function ParentPage({ params }: { params: Params }) {
           name={parent.full_name}
           phone={parent.phone}
           invitedAt={await loadInvitedAt(supabase, parent.id)}
+          logins={(await loadParentLogins(supabase)).get(parent.id) ?? null}
         />
       ) : null}
       <ParentForm

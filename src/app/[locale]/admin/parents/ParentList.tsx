@@ -17,6 +17,8 @@ export interface ParentRow {
   active: boolean;
   children: ParentChild[];
   avatar: string | null;
+  /** Set their PIN with the school's one-time link (can log in). */
+  joined: boolean;
 }
 
 export interface ParentChild {
@@ -25,7 +27,7 @@ export interface ParentChild {
   avatar: string | null;
 }
 
-type Filter = 'all' | 'noChild' | 'off';
+type Filter = 'all' | 'notJoined' | 'noChild' | 'off';
 
 /** Up to 3 small child faces, overlapping, then the number of children. */
 function ChildFaces({ items, label }: { items: ParentChild[]; label: string }) {
@@ -53,11 +55,13 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
   const active = parents.filter((p) => p.active);
   const counts: Record<Filter, number> = {
     all: active.length,
+    notJoined: active.filter((p) => !p.joined).length,
     noChild: active.filter((p) => p.children.length === 0).length,
     off: parents.length - active.length,
   };
   const chips: { key: Filter; label: string }[] = [
     { key: 'all', label: t('chipAll') },
+    ...(counts.notJoined > 0 ? [{ key: 'notJoined' as const, label: t('notJoined') }] : []),
     ...(counts.noChild > 0 ? [{ key: 'noChild' as const, label: t('noChildren') }] : []),
     ...(counts.off > 0 ? [{ key: 'off' as const, label: tc('off') }] : []),
   ];
@@ -66,6 +70,7 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
   const shown = parents.filter((p) => {
     if (filter === 'off' ? p.active : !p.active) return false;
     if (filter === 'noChild' && p.children.length > 0) return false;
+    if (filter === 'notJoined' && p.joined) return false;
     if (!q) return true;
     if (`${p.fullName} ${p.children.map((c) => c.name).join(' ')}`.toLowerCase().includes(q)) return true;
     return digits.length >= 3 && p.phone.replace(/\D/g, '').includes(digits.replace(/^0/, ''));
@@ -98,7 +103,12 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
                   href={`/admin/parents/${p.id}`}
                   lead={<Avatar kind="parent" id={p.id} avatar={p.avatar} />}
                   title={p.fullName || t('noName')}
-                  subtitle={<bdi className="num">{p.phone}</bdi>}
+                  subtitle={
+                    <>
+                      <bdi className="num">{p.phone}</bdi>
+                      {p.active && !p.joined ? <span className="text-warn"> · {t('notJoined')}</span> : null}
+                    </>
+                  }
                   end={
                     !p.active ? (
                       <Pill>{tc('off')}</Pill>
@@ -138,6 +148,7 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
                     </td>
                     <td className="text-muted">
                       <bdi className="num">{p.phone}</bdi>
+                      {p.active && !p.joined ? <span className="block text-sm text-warn">{t('notJoined')}</span> : null}
                     </td>
                     <td className={p.children.length ? 'text-muted' : 'text-warn'}>
                       {p.children.length ? (

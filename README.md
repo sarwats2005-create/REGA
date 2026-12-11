@@ -158,7 +158,7 @@ public/                  service worker, offline page, icons
 Step-by-step clicks for these: `docs/production-setup.md`.
 
 - [ ] Make the test project (above) and check `npm run test:privacy` passes there
-- [ ] Connect a real SMS provider for parent codes (Authentication → Phone) and raise the "SMS per hour" limit
+- [ ] Apply migration 0019 (parent login links) and test a parent link + PIN on your own phone (no SMS provider needed)
 - [ ] In the live project: remove the test phone numbers and delete the fake test data and test logins
 - [ ] Supabase **Pro** plan (backups; free projects pause) and one test restore; Vercel **Pro** (needed to sell)
 - [ ] A native speaker checks the Kurdish, Arabic and Turkish texts

@@ -5,6 +5,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { deriveDriverPassword, driverEmail } from '../src/lib/auth/driver-credentials';
+import { deriveParentPassword, parentEmail } from '../src/lib/auth/parent-credentials';
 import type { Database } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
 import { assertFakeDataOnly } from './lib/guard';
@@ -373,6 +374,7 @@ async function mainChecks(today: string): Promise<void> {
 
     // ════════════════ Invite opened date (migration 0018) ════════════════
     await invitedChecks({ adminA, adminB, parentA: parentA.client, parentAId: parentA.userId, driver, anon });
+    await loginLinkChecks({ adminA, adminB, parentA: parentA.client, parentAId: parentA.userId, driver, anon });
   } finally {
     if (tripId) await service.from('trips').delete().eq('id', tripId);
     await service.from('profiles').update({ consent_at: originalConsent }).eq('id', parentA.userId);
@@ -1303,5 +1305,126 @@ async function invitedChecks(who: { adminA: Client; adminB: Client; parentA: Cli
     check('Admin A cannot write the date without the function', (await at()) === null, adminDirect?.message);
   } finally {
     await service.from('profiles').update({ invited_at: before?.invited_at ?? null }).eq('id', parentAId);
+  }
+}
+
+// ════════════════ Migration 0019: parent login link (WhatsApp) + PIN ════════════════
+
+async function loginLinkChecks(who: { adminA: Client; adminB: Client; parentA: Client; parentAId: string; driver: Client; anon: Client }): Promise<void> {
+  const { adminA, adminB, parentA, parentAId, driver, anon } = who;
+  section('Parent login link + PIN (migration 0019)');
+  const { error: missing } = await service.from('login_links').select('id').limit(1);
+  if (missing) {
+    console.log(`  SKIP  login_links is not in this database yet (${missing.code ?? missing.message}). Apply migration 0019.`);
+    return;
+  }
+  const phoneA = need('TEST_PARENT_A_PHONE');
+  const phoneB = need('TEST_PARENT_B_PHONE');
+  const week = () => new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
+  const newToken = () => randomBytes(24).toString('base64url');
+  const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+  const makeLink = async (client: Client, token: string) =>
+    client.from('login_links').insert({ parent_id: parentAId, school_id: IDS.schoolA, token_hash: hash(token), expires_at: week() }).select('id');
+  const checkLink = async (token: string, phone: string, consume: boolean) =>
+    (await service.rpc('server_login_link_check', { p_token: token, p_phone: phone, p_consume: consume })).data?.[0];
+
+  try {
+    await service.from('login_links').delete().eq('parent_id', parentAId);
+
+    // Who may make and read links.
+    const token = newToken();
+    const { data: made, error: makeError } = await makeLink(adminA, token);
+    check('Admin A can make a login link for their parent', !makeError && (made ?? []).length === 1, makeError?.message);
+    const { data: madeB } = await makeLink(adminB, newToken());
+    check('Admin B cannot make a login link for School A’s parent', (madeB ?? []).length === 0);
+    const { data: seenB } = await adminB.from('login_links').select('id').eq('parent_id', parentAId);
+    check('Admin B cannot see School A’s login links', (seenB ?? []).length === 0);
+    for (const [name, client] of [
+      ['Parent A', parentA],
+      ['Driver', driver],
+      ['Logged-out visitor', anon],
+    ] as const) {
+      const { data: rows } = await client.from('login_links').select('id');
+      check(`${name} cannot read login links`, (rows ?? []).length === 0);
+      const { data: inserted } = await makeLink(client, newToken());
+      check(`${name} cannot make a login link`, (inserted ?? []).length === 0);
+      const { error: infoError } = await client.rpc('server_login_link_info', { p_token: token });
+      check(`${name} cannot call the link page function`, Boolean(infoError));
+      const { error: checkError } = await client.rpc('server_login_link_check', { p_token: token, p_phone: phoneA, p_consume: true });
+      check(`${name} cannot check or use a link`, Boolean(checkError));
+    }
+    const { data: parentStatus } = await parentA.rpc('admin_parent_logins');
+    check('Parent A gets no login list', (parentStatus ?? []).length === 0);
+
+    // What the link page shows: the parent's own name and school, nothing more.
+    const { data: info } = await service.rpc('server_login_link_info', { p_token: token });
+    const keys = Object.keys(info?.[0] ?? {}).sort().join(',');
+    check('The link page gets only parent name, school and end date (no child)', keys === 'expires_at,parent_name,school_name', keys);
+    const { data: noInfo } = await service.rpc('server_login_link_info', { p_token: newToken() });
+    check('A made-up link shows nothing', (noInfo ?? []).length === 0);
+
+    // Wrong numbers.
+    const wrong = await checkLink(token, phoneB, false);
+    check('Another parent’s number is refused, 4 tries left', wrong?.result === 'wrong_phone' && wrong.tries_left === 4 && wrong.parent_id === null, JSON.stringify(wrong));
+
+    // Right number, used once.
+    const right = await checkLink(token, phoneA, true);
+    check('The right number uses the link and names only that parent', right?.result === 'ok' && right.parent_id === parentAId, JSON.stringify(right));
+    const again = await checkLink(token, phoneA, true);
+    check('A used link does not work again', again?.result === 'dead');
+
+    // 5 wrong numbers kill a link.
+    const token5 = newToken();
+    await makeLink(adminA, token5);
+    let last = '';
+    for (let i = 0; i < 5; i += 1) last = (await checkLink(token5, phoneB, false))?.result ?? '';
+    check('The 5th wrong number kills the link', last === 'dead');
+    check('After 5 wrong numbers even the right number is refused', (await checkLink(token5, phoneA, true))?.result === 'dead');
+
+    // Expired link.
+    const tokenOld = newToken();
+    await service.from('login_links').insert({
+      parent_id: parentAId,
+      school_id: IDS.schoolA,
+      token_hash: hash(tokenOld),
+      created_at: new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString(),
+      expires_at: new Date(Date.now() - 3600 * 1000).toISOString(),
+    });
+    check('An expired link does not work', (await checkLink(tokenOld, phoneA, true))?.result === 'dead');
+
+    // Using a link stops the parent’s other open links.
+    const tokenX = newToken();
+    const tokenY = newToken();
+    await makeLink(adminA, tokenX);
+    await makeLink(adminA, tokenY);
+    await checkLink(tokenX, phoneA, true);
+    check('Using one link stops the parent’s other open links', (await checkLink(tokenY, phoneA, true))?.result === 'dead');
+
+    // Admin list: how far the parent got.
+    const { data: statusA } = await adminA.rpc('admin_parent_logins');
+    const rowA = (statusA ?? []).find((r) => r.parent_id === parentAId);
+    check('Admin A sees that Parent A chose a PIN', Boolean(rowA?.joined_at));
+    const { data: statusB } = await adminB.rpc('admin_parent_logins');
+    check('Admin B does not see School A’s parents', !(statusB ?? []).some((r) => r.parent_id === parentAId));
+
+    // The PIN login: only this parent, only the right PIN.
+    const pepper = need('DRIVER_PIN_PEPPER');
+    const { error: setError } = await service.auth.admin.updateUserById(parentAId, {
+      email: parentEmail(phoneA),
+      email_confirm: true,
+      password: deriveParentPassword(pepper, phoneA, '4826'),
+    });
+    if (setError) {
+      check('Test PIN set for Parent A', false, setError.message);
+    } else {
+      const tryLogin = async (email: string, password: string) =>
+        (await publicClient().auth.signInWithPassword({ email, password })).data.user?.id ?? null;
+      check('Parent A’s phone + PIN opens Parent A’s account', (await tryLogin(parentEmail(phoneA), deriveParentPassword(pepper, phoneA, '4826'))) === parentAId);
+      check('A wrong PIN does not open it', (await tryLogin(parentEmail(phoneA), deriveParentPassword(pepper, phoneA, '4827'))) === null);
+      check('Parent A’s PIN cannot open another parent’s account', (await tryLogin(parentEmail(phoneB), deriveParentPassword(pepper, phoneB, '4826'))) === null);
+      check('The PIN without the server key is not the password', (await tryLogin(parentEmail(phoneA), '4826')) === null);
+    }
+  } finally {
+    await service.from('login_links').delete().eq('parent_id', parentAId);
   }
 }

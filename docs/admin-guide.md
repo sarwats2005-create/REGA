@@ -54,8 +54,16 @@ Under **Students**, the **No home pin** filter shows who is still missing.
 ### Add parents
 1. Open **Parents** and tap **Add a parent**.
 2. Type the parent's **Mobile number** and name, then tick their children.
-3. The parent logs in with that number and a code sent by SMS.
+3. Open the parent, find **Invite**, and tap **Make login link**. Then tap **WhatsApp** (or Viber) and press Send.
+   The link works once, for 7 days. It never has a PIN in it.
+4. The parent opens the link, types their mobile number (it must be the number you saved; 5 wrong numbers
+   stop the link) and chooses their own 4-digit PIN. They are logged in at once.
    The first time, they read and accept the privacy notice.
+5. Later (new phone, after logging out) they log in with **mobile number + PIN**. 5 wrong PINs = 15 minutes wait.
+6. **Forgot the PIN?** Tap **Make a new login link** and send it. The old link and, once used, the old PIN stop working.
+7. The parent page shows how far they got: link made · link opened · PIN chosen · last login.
+   In the parents list, **Not logged in yet** shows who still needs a link.
+8. You changed a parent's mobile number? Their old PIN stops working: send them a new login link.
 
 ### Add a family
 Brothers and sisters share one parent login:

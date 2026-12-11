@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Shared by the login screen and /api/auth/driver-login, so both agree on the shape.
+// Shared by the login screen and /api/auth/driver-login + /api/auth/parent-login (phone + 4-digit PIN).
 
 export const PIN_PATTERN = /^\d{4}$/;
 
@@ -19,3 +19,8 @@ export const DriverLoginResponse = z.union([
 ]);
 
 export type DriverLoginResponse = z.infer<typeof DriverLoginResponse>;
+
+/** Parents log in the same way as drivers (phone + PIN), so they share the shapes. */
+export const PinLoginRequest = DriverLoginRequest;
+export const PinLoginResponse = DriverLoginResponse;
+export type PinLoginResponse = DriverLoginResponse;

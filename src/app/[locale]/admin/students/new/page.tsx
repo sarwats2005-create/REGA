@@ -29,13 +29,19 @@ export default async function NewStudentPage({
   const supabase = await createServerSupabase();
   const query = await searchParams;
   const parentParam = typeof query.parent === 'string' && UUID.test(query.parent) ? query.parent : null;
-  const { data: parentRows } = await supabase
-    .from('profiles')
-    .select('id, full_name, phone')
-    .eq('role', 'parent')
-    .eq('active', true)
-    .order('full_name');
-  const parents = (parentRows ?? []).map((p) => ({ id: p.id, fullName: p.full_name ?? '', phone: p.phone }));
+  const [{ data: parentRows }, { data: links }] = await Promise.all([
+    supabase.from('profiles').select('id, full_name, phone, avatar').eq('role', 'parent').eq('active', true).order('full_name'),
+    supabase.from('parent_links').select('parent_id'),
+  ]);
+  const childCount = new Map<string, number>();
+  for (const link of links ?? []) childCount.set(link.parent_id, (childCount.get(link.parent_id) ?? 0) + 1);
+  const parents = (parentRows ?? []).map((p) => ({
+    id: p.id,
+    fullName: p.full_name ?? '',
+    phone: p.phone,
+    avatar: p.avatar,
+    children: childCount.get(p.id) ?? 0,
+  }));
   const center = await schoolMapCenter(supabase, profile.school_id ?? '');
 
   return (

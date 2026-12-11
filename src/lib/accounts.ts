@@ -1,7 +1,8 @@
 import 'server-only';
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import type { ActionError } from '@/lib/actions/result';
 import { deriveDriverPassword, driverEmail } from '@/lib/auth/driver-credentials';
+import { deriveParentPassword, parentEmail, parentLockKey } from '@/lib/auth/parent-credentials';
 import { driverPinPepper } from '@/lib/env.server';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import type { AppLocale } from '@/types/database';
@@ -129,13 +130,24 @@ export async function setDriverLogin(input: {
   return OK_NULL;
 }
 
-// ── parents: phone + SMS code ───────────────────────────────────────
+// ── parents: one-time WhatsApp link, then phone + 4-digit PIN ───────
+/** What `ensureParentAccount` changed, so `undoParentAccount` can put it back. */
+export interface ParentAccount {
+  id: string;
+  /** A new parent profile was made just now. */
+  created: boolean;
+  /** ...and its login too (false when a login without a profile was reused). */
+  loginCreated: boolean;
+  /** An existing parent that was turned on or given a name: the values before. */
+  restore: { active: boolean; full_name: string } | null;
+}
+
 /** Finds the parent of this school with this phone, or creates them. Never takes a parent from another school. */
 export async function ensureParentAccount(input: {
   schoolId: string;
   fullName: string;
   phone: string;
-}): Promise<AccountResult<{ id: string; created: boolean }>> {
+}): Promise<AccountResult<ParentAccount>> {
   const admin = createAdminSupabase();
   const { data: existing } = await admin
     .from('profiles')
@@ -151,8 +163,12 @@ export async function ensureParentAccount(input: {
     if (patch.active !== undefined || patch.full_name !== undefined) {
       const { error } = await admin.from('profiles').update(patch).eq('id', existing.id);
       if (error) return fail('generic');
+      return {
+        ok: true,
+        value: { id: existing.id, created: false, loginCreated: false, restore: { active: existing.active, full_name: existing.full_name } },
+      };
     }
-    return { ok: true, value: { id: existing.id, created: false } };
+    return { ok: true, value: { id: existing.id, created: false, loginCreated: false, restore: null } };
   }
 
   let userId = await findLogin(admin, null, input.phone);
@@ -183,7 +199,29 @@ export async function ensureParentAccount(input: {
     if (created) await admin.auth.admin.deleteUser(userId);
     return fail(profileError.code === '23505' ? 'phoneTaken' : 'generic');
   }
-  return { ok: true, value: { id: userId, created } };
+  return { ok: true, value: { id: userId, created: true, loginCreated: created, restore: null } };
+}
+
+/**
+ * Puts back what `ensureParentAccount` did, when the next step (adding the child) failed:
+ * a parent made just now is deleted again (only while they have no child), a parent that
+ * was turned on or named gets the old values back. So "add student" saves all or nothing.
+ */
+export async function undoParentAccount(account: ParentAccount): Promise<void> {
+  const admin = createAdminSupabase();
+  if (account.created) {
+    const { count } = await admin
+      .from('parent_links')
+      .select('student_id', { count: 'exact', head: true })
+      .eq('parent_id', account.id);
+    if ((count ?? 0) > 0) return;
+    await admin.from('profiles').delete().eq('id', account.id).eq('role', 'parent');
+    if (account.loginCreated) await admin.auth.admin.deleteUser(account.id);
+    return;
+  }
+  if (account.restore) {
+    await admin.from('profiles').update(account.restore).eq('id', account.id).eq('role', 'parent');
+  }
 }
 
 export async function setParentPhone(input: { userId: string; newPhone: string }): Promise<AccountResult<null>> {
@@ -199,14 +237,36 @@ export async function setParentPhone(input: { userId: string; newPhone: string }
   const loginId = await findLogin(admin, null, input.newPhone);
   if (loginId && loginId !== input.userId) return fail('phoneTaken');
 
+  // The PIN is tied to the phone: a new phone gets a new hidden login and a random password,
+  // so the old PIN stops working. The parent sets a new PIN with a new link from the school.
   const { error } = await admin.auth.admin.updateUserById(input.userId, {
     phone: authPhone(input.newPhone),
     phone_confirm: true,
+    email: parentEmail(input.newPhone),
+    email_confirm: true,
+    password: randomBytes(32).toString('base64url'),
   });
-  if (error) return fail(error.code === 'phone_exists' ? 'phoneTaken' : 'generic');
+  if (error) return fail(error.code === 'phone_exists' || error.code === 'email_exists' ? 'phoneTaken' : 'generic');
   const { error: profileError } = await admin.from('profiles').update({ phone: input.newPhone }).eq('id', input.userId);
   if (profileError) return fail(profileError.code === '23505' ? 'phoneTaken' : 'generic');
   return OK_NULL;
+}
+
+/**
+ * The parent chose a PIN on their one-time link. Call ONLY after `server_login_link_check`
+ * said the link and the phone are right. The PIN becomes the password (never stored).
+ * A new PIN replaces the old one, so an old PIN stops working.
+ */
+export async function setParentPin(input: { userId: string; phone: string; pin: string }): Promise<AccountResult<{ email: string; password: string }>> {
+  const admin = createAdminSupabase();
+  const { data: profile } = await admin.from('profiles').select('role, active, phone').eq('id', input.userId).maybeSingle();
+  if (!profile || profile.role !== 'parent' || !profile.active || profile.phone !== input.phone) return fail('notAllowed');
+  const email = parentEmail(input.phone);
+  const password = deriveParentPassword(driverPinPepper(), input.phone, input.pin);
+  const { error } = await admin.auth.admin.updateUserById(input.userId, { email, email_confirm: true, password });
+  if (error) return fail(error.code === 'email_exists' ? 'phoneTaken' : 'generic');
+  await admin.from('login_attempts').delete().eq('phone', parentLockKey(input.phone));
+  return { ok: true, value: { email, password } };
 }
 
 // ── school admins: email + password (made by the platform owner) ────

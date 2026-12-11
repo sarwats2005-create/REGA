@@ -82,7 +82,7 @@ Import records (names, phone numbers) are deleted by the clean-up job after 30 d
 | Problem | First check | Fix |
 |---|---|---|
 | Nobody can open the app | Uptime email; open `/api/health` | `"ok":false` → Supabase status page / your Supabase plan (paused? over limit?). Page does not load at all → Vercel status / your Vercel plan. |
-| Parents get no SMS code | Supabase → Authentication → Logs; your SMS company's dashboard (credit left?) | Top up the SMS account; check the hourly SMS limit. |
+| A parent cannot log in | Admin → the parent → Invite: "PIN chosen"? Was it 5 wrong PINs? | Wait 15 min, or the school admin taps **Make a new login link** and sends it on WhatsApp. |
 | A driver is locked out | It was 5 wrong PINs | Wait 15 min, or the school admin opens **Drivers**, edits the driver and types a new PIN. |
 | Parents don't see the bus | School admin → **Today**: is the route **On the road**? "No GPS"? | Driver must keep the app open and the screen on; allow location (driver guide). |
 | Parents get no alerts | Did the parent tap **Turn on alerts** ("Phone alerts" card in the parent app)? On iPhone the app must be added to the Home Screen first. | **Turn off alerts**, then **Turn on alerts** again on that phone. |

@@ -44,7 +44,7 @@ export function ConsentForm() {
         {t('accept')}
       </Button>
       <p className="text-sm text-muted">{t('declineHint')}</p>
-      <LogoutButton />
+      <LogoutButton askFirst />
     </Card>
   );
 }

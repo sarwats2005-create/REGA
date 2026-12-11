@@ -25,7 +25,7 @@ test('login link opens the right tab', () => {
 test('no invite text in any language has a PIN', () => {
   for (const lang of ['en', 'ckb', 'ar', 'tr']) {
     const messages = JSON.parse(readFileSync(`src/messages/${lang}.json`, 'utf8')) as { invite: Record<string, string> };
-    for (const key of ['driverMessage', 'parentMessage']) {
+    for (const key of ['driverMessage', 'parentLinkMessage']) {
       const text = messages.invite[key] ?? '';
       assert.ok(text.length > 0, `${lang} invite.${key} missing`);
       assert.ok(!text.includes('{pin}'), `${lang} invite.${key} has {pin}`);

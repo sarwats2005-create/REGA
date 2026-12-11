@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
+import { loadParentLogins } from '@/lib/invite.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { ParentList, type ParentChild } from './ParentList';
@@ -31,7 +32,11 @@ export default async function ParentsPage({ params }: { params: Promise<{ locale
     supabase.from('parent_links').select('parent_id, student_id'),
     supabase.from('students_admin').select('id, full_name'),
   ]);
-  const [avatars, studentAvatars] = await Promise.all([loadAvatars(supabase, 'profiles'), loadAvatars(supabase, 'students')]);
+  const [avatars, studentAvatars, logins] = await Promise.all([
+    loadAvatars(supabase, 'profiles'),
+    loadAvatars(supabase, 'students'),
+    loadParentLogins(supabase),
+  ]);
   const studentName = new Map((students ?? []).map((s) => [s.id, s.full_name]));
   const children = new Map<string, ParentChild[]>();
   for (const link of links ?? []) {
@@ -73,6 +78,7 @@ export default async function ParentsPage({ params }: { params: Promise<{ locale
             active: p.active,
             children: children.get(p.id) ?? [],
             avatar: avatars.get(p.id) ?? null,
+            joined: Boolean(logins.get(p.id)?.joinedAt),
           }))}
         />
       )}

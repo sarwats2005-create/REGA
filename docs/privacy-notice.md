@@ -55,7 +55,6 @@ automatically before every change.
 | Vercel (runs the app) | Requests to the app | Servers in Frankfurt, Germany |
 | OpenRouteService (HeiGIT) | Bus position and stop locations **without names**, to estimate arrival times | Germany |
 | Google / Apple / your browser's push service | Alert text (your child's name and status) | Their servers |
-| [SMS COMPANY] | Parent mobile numbers and login codes | [COUNTRY] |
 | OpenFreeMap (map pictures) | Your device's internet address and which map area is shown | [Check their site] |
 
 We never sell data, never show ads, and never use the data for anything other than the school bus service.
@@ -71,7 +70,7 @@ We never sell data, never show ads, and never use the data for anything other th
 
 ## 6. Security
 
-Logins are protected (SMS code for parents, PIN with lock after 5 wrong tries for drivers, password for staff).
+Logins are protected (a one-time link from the school, then a PIN for parents and drivers with a lock after 5 wrong tries, password for staff).
 Data is sent encrypted (HTTPS). The live bus channel carries no locations: each parent's phone must ask the
 server, which checks permission every time.
 
