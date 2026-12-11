@@ -83,6 +83,11 @@ reports/exports, hardware trackers.
 - Parent: consent first (`/parent/consent`, `parent_give_consent()`; `consent_at` is not writable by clients). Without
   consent `parent_child_live` errors and `can_listen_trip` is false. The bus is hidden from a parent once their own child
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
+- Driver taps (owner 2026-12-11): "Picked up" / "Dropped off" is locked until the bus is within 150 m of the home
+  (`nearHome` in `src/lib/driver/geo.ts`, up to 50 m GPS error forgiven; no home pin or no GPS at all on the phone = not
+  locked). "Absent" needs a 3-second hold (`HoldButton`); there is no swipe card any more. Driver maps (`DriverMap`,
+  `NavMap`) pass `rotate` to `useMap`: two fingers zoom and turn 360°, compass back to north; parent/admin maps stay flat.
+  `useGps` works out heading/speed from movement when the phone gives none (`withMotion`).
 - In-app navigation (driver): "Start navigation" opens `NavScreen` (full screen, `NavMap`). Road route + turn steps come
   from `POST /api/trips/[tripId]/directions` (checks `driver_owns_running_trip`; ORS via `src/lib/trips/directions.ts`,
   90 s cache). Turn maths in `src/lib/driver/nav.ts`, voice in `src/lib/driver/voice.ts` (phone speech, mute saved).

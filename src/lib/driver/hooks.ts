@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
-import { readNavApp, subscribeNavApp, type NavApp } from './geo';
+import { readNavApp, subscribeNavApp, withMotion, type NavApp } from './geo';
 import { flush, readFailed, readQueue, type FailedTap, type QueueItem } from './queue';
 
 export interface Fix {
@@ -28,21 +28,28 @@ export function useGps(active: boolean): { fix: Fix | null; problem: GpsProblem 
 
   useEffect(() => {
     if (!active || !supported) return;
+    let anchor: Fix | null = null;
     const id = navigator.geolocation.watchPosition(
       (position) => {
         const c = position.coords;
-        setFix({
+        const raw: Fix = {
           lat: c.latitude,
           lng: c.longitude,
           accuracy: Number.isFinite(c.accuracy) ? c.accuracy : null,
           speed: c.speed !== null && Number.isFinite(c.speed) ? c.speed : null,
+          // A standing phone reports heading NaN; moving phones report 0–360.
           heading: c.heading !== null && Number.isFinite(c.heading) ? c.heading : null,
           at: position.timestamp,
-        });
+        };
+        // Heading and speed worked out from the movement when the phone does not give them.
+        const filled = withMotion(anchor, raw);
+        anchor = filled.anchor;
+        setFix(filled.fix);
         setProblem(null);
       },
       (error) => setProblem(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable'),
-      { enableHighAccuracy: true, maximumAge: 3000, timeout: 30_000 },
+      // maximumAge 0: never a cached point; the bus moves 10+ m a second.
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 30_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
   }, [active, supported]);

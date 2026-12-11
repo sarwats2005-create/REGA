@@ -17,9 +17,14 @@ export interface MapState {
 
 /**
  * Makes a MapLibre map inside `ref` once. The map code (~800 kB) loads only on screens
- * that show a map. Rotation and tilt are off: a flat map is easier for everyone.
+ * that show a map. Rotation and tilt are off by default (a flat map is easier for parents and admins);
+ * driver maps pass `rotate` so two fingers can turn the map all the way round (owner 2026-12-11).
+ * The compass button then turns it back to north.
  */
-export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center: LatLng; zoom: number }): MapState {
+export function useMap(
+  ref: RefObject<HTMLDivElement | null>,
+  initial: { center: LatLng; zoom: number; rotate?: boolean },
+): MapState {
   const locale = useLocale();
   const [state, setState] = useState<MapState>({ map: null, lib: null, failed: false });
 
@@ -43,13 +48,16 @@ export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center:
           center: [initial.center.lng, initial.center.lat],
           zoom: initial.zoom,
           attributionControl: { compact: true },
-          dragRotate: false,
+          dragRotate: Boolean(initial.rotate),
           pitchWithRotate: false,
           touchPitch: false,
           transformStyle: (_previous, next) => localizeStyle(next, locale),
         });
-        made.touchZoomRotate.disableRotation();
-        made.addControl(new lib.NavigationControl({ showCompass: false }), isRtl(locale) ? 'top-left' : 'top-right');
+        if (!initial.rotate) made.touchZoomRotate.disableRotation();
+        made.addControl(
+          new lib.NavigationControl({ showCompass: Boolean(initial.rotate), visualizePitch: false }),
+          isRtl(locale) ? 'top-left' : 'top-right',
+        );
         made.once('load', () => {
           // MapLibre opens the "compact" credits at first; on a 360 px phone that covers the map. Start folded (ⓘ).
           made.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');

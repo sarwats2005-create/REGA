@@ -39,10 +39,14 @@ export function NavMap({
 }) {
   const t = useTranslations('map');
   const containerRef = useRef<HTMLDivElement>(null);
-  const { map, lib, failed } = useMap(containerRef, { center: bus ?? stop ?? { lat: 36.19, lng: 44.01 }, zoom: 16 });
+  const { map, lib, failed } = useMap(containerRef, { center: bus ?? stop ?? { lat: 36.19, lng: 44.01 }, zoom: 16, rotate: true });
   const busMarker = useRef<Marker | null>(null);
   const stopMarker = useRef<Marker | null>(null);
   const bearing = useRef(0);
+  /** The zoom the driver chose with two fingers; following keeps it. */
+  const followZoom = useRef(17);
+  /** A finger is on the map: do not move the camera under it. */
+  const touching = useRef(false);
   const moveCb = useRef(onUserMove);
   useEffect(() => {
     moveCb.current = onUserMove;
@@ -68,14 +72,31 @@ export function NavMap({
         paint: { 'line-color': token('--blue', '#0250b0'), 'line-width': 7 },
       });
     }
+    // Pan or turn the map with a finger: stop following, so the driver can look around.
+    // Pinch zoom keeps following, at the new zoom (like phone map apps).
     const userMoved = (e: { originalEvent?: unknown }) => {
       if (e.originalEvent) moveCb.current();
     };
+    const userZoomed = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) followZoom.current = map.getZoom();
+    };
+    const box = map.getCanvasContainer();
+    const fingers = (e: TouchEvent) => {
+      touching.current = e.touches.length > 0;
+    };
     map.on('dragstart', userMoved);
-    map.on('zoomstart', userMoved);
+    map.on('rotatestart', userMoved);
+    map.on('zoom', userZoomed);
+    box.addEventListener('touchstart', fingers, { passive: true });
+    box.addEventListener('touchend', fingers, { passive: true });
+    box.addEventListener('touchcancel', fingers, { passive: true });
     return () => {
       map.off('dragstart', userMoved);
-      map.off('zoomstart', userMoved);
+      map.off('rotatestart', userMoved);
+      map.off('zoom', userZoomed);
+      box.removeEventListener('touchstart', fingers);
+      box.removeEventListener('touchend', fingers);
+      box.removeEventListener('touchcancel', fingers);
     };
   }, [map]);
 
@@ -115,7 +136,9 @@ export function NavMap({
     stopMarker.current = new lib.Marker({ element }).setLngLat([stop.lng, stop.lat]).addTo(map);
   }, [map, lib, stop]);
 
-  // Camera: follow (tilted, heading up) or overview (whole route, flat).
+  // Camera: follow (tilted, heading up) or overview (whole route, flat). Runs on each new GPS point.
+  const busLat = bus?.lat;
+  const busLng = bus?.lng;
   useEffect(() => {
     if (!map || !lib) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -125,17 +148,17 @@ export function NavMap({
       map.fitBounds(bounds, { padding: { top: 170, bottom: 280, left: 50, right: 50 }, pitch: 0, bearing: 0, duration: reduce ? 0 : 800 });
       return;
     }
-    if (follow && bus) {
+    if (follow && busLat !== undefined && busLng !== undefined && !touching.current) {
       map.easeTo({
-        center: [bus.lng, bus.lat],
+        center: [busLng, busLat],
         bearing: bearing.current,
         pitch: 55,
-        zoom: 17,
+        zoom: followZoom.current,
         padding: { top: 140, bottom: 300, left: 0, right: 0 },
         duration: reduce ? 0 : 900,
       });
     }
-  }, [map, lib, bus, follow, overview, line]);
+  }, [map, lib, busLat, busLng, follow, overview, line]);
 
   useEffect(
     () => () => {

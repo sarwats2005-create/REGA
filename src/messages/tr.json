@@ -245,7 +245,7 @@
     "gpsUnsupported": "Bu telefon konumunu paylaşamıyor. Başka bir telefon kullanın.",
     "offline": "İnternet yok. Dokunuşlarınız telefonda kayıtlı ({count} bekliyor) ve kendiliğinden gönderilecek.",
     "nextStop": "Durak {number} / {total}",
-    "distance": "Yaklaşık {km} km uzakta",
+    "away": "Yaklaşık {distance} uzakta",
     "distanceUnknown": "Mesafe için GPS bekleniyor",
     "noHomePin": "Ev işareti yok. Okuldan eklemesini isteyin.",
     "navigate": "{app} ile yol tarifi",
@@ -330,7 +330,16 @@
     "gpsWeakShort": "GPS zayıf",
     "doneCount": "{count} tamam",
     "upNext": "Sıradaki",
-    "allStops": "Tüm duraklar · Seferi bitir"
+    "allStops": "Tüm duraklar · Seferi bitir",
+    "hold": {
+      "hint": "3 sn basılı tut",
+      "keep": "Basılı tutun… {seconds}",
+      "tap": "Düğmeyi 3 saniye basılı tutun"
+    },
+    "near": {
+      "waiting": "GPS bekleniyor. Servis evin yakınındayken “{status}” düğmesine basabilirsiniz.",
+      "closer": "“{status}” için eve yaklaşın. Şu an {distance} uzakta."
+    }
   },
   "parent": {
     "title": "Çocuklarım",
@@ -510,7 +519,9 @@
     "yourHome": "Eviniz",
     "adminMapLabel": "Yoldaki okul servislerinin haritası",
     "live": "Canlı harita",
-    "fullScreen": "Tam ekran"
+    "fullScreen": "Tam ekran",
+    "findBus": "Servisi bul",
+    "allStops": "Tüm duraklar"
   },
   "password": {
     "title": "Şifre",

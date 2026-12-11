@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, CircleCheck, ListOrdered, Navigation, Square, UserCheck, UserX } from 'lucide-react';
+import { ChevronDown, CircleCheck, ListOrdered, Lock, MapPin, Navigation, Square, UserCheck, UserX } from 'lucide-react';
 import { DriverMap, type DriverMapStop } from '@/components/map/DriverMap';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
@@ -12,15 +12,15 @@ import { Pill } from '@/components/ui/Pill';
 import { Sheet } from '@/components/ui/Sheet';
 import { EmptyState } from '@/components/ui/States';
 import { useRouter } from '@/i18n/navigation';
-import { distanceKm, navigateUrl } from '@/lib/driver/geo';
+import { distanceKm, navigateUrl, nearHome } from '@/lib/driver/geo';
 import { useGps, useNavApp, useOnline, useOutbox, usePausedFor, useTicker, useWakeLock } from '@/lib/driver/hooks';
 import { cancel, clearFailed, enqueue, pendingFor, releaseWaiting } from '@/lib/driver/queue';
 import type { LatLng } from '@/lib/map/cities';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import type { RouteType, TripEventType } from '@/types/database';
 import { NavAppChoice } from '../../DriverRoutes';
+import { HoldButton } from './HoldButton';
 import { NavScreen } from './NavScreen';
-import { SwipeStop } from './SwipeStop';
 
 export interface TripStop {
   studentId: string;
@@ -253,6 +253,12 @@ export function DriverTrip({
     refresh();
   }
 
+  /** "420 m" close by (rounded to 10 m), "1.2 km" further away. */
+  const distanceLabel = (m: number) =>
+    m < 1000
+      ? t('nav.metres', { m: Math.max(10, Math.round(m / 10) * 10) })
+      : t('nav.km', { km: m < 10_000 ? (m / 1000).toFixed(1) : String(Math.round(m / 1000)) });
+
   const doneCount = stops.length - remaining.length;
   const upNext = remaining.filter((s) => s.studentId !== current?.studentId).slice(0, 2);
   /** Morning: the child gets ON at home. Afternoon: OFF at home. */
@@ -306,6 +312,21 @@ export function DriverTrip({
 
   const gpsWeak = !gpsLost && fix !== null && fix.accuracy !== null && fix.accuracy > MAX_ACCURACY_M;
 
+  // "Picked up" / "Dropped off" only near the home (owner 2026-12-11). No home pin: nothing to check.
+  // No GPS at all on this phone (blocked / not possible): not locked, or the trip could not be done;
+  // the red GPS notice already tells the driver and parents see no bus.
+  const metres = km !== null ? km * 1000 : null;
+  const noGpsAtAll = problem === 'denied' || problem === 'unsupported';
+  const doneStatus = t(`events.${DONE_TYPE}`);
+  const doneLocked =
+    !current || !target || noGpsAtAll
+      ? null
+      : metres === null || gpsLost
+        ? t('near.waiting', { status: doneStatus })
+        : nearHome(metres, fix?.accuracy ?? null)
+          ? null
+          : t('near.closer', { status: doneStatus, distance: distanceLabel(metres) });
+
   return (
     <>
       {problems}
@@ -357,30 +378,20 @@ export function DriverTrip({
           </div>
 
           {current ? (
-            <SwipeStop
-              behind={Math.min(2, remaining.length - 1)}
-              onRight={() => void mark(current, DONE_TYPE)}
-              onLeft={() => void mark(current, 'absent')}
-              rightLabel={t(`events.${DONE_TYPE}`)}
-              leftLabel={t('events.absent')}
-            >
-              <div className="flex items-start gap-3">
+            <div className="relative pt-3">
+              {remaining.length > 2 ? <div aria-hidden className="surface absolute inset-x-6 top-0 bottom-6 opacity-40" /> : null}
+              {remaining.length > 1 ? <div aria-hidden className="surface absolute inset-x-3 top-1.5 bottom-3 opacity-70" /> : null}
+              <div className="surface relative flex items-start gap-3 border-line-2 p-4">
                 <span className="stop-number size-12 text-[1.4rem]" data-tone="lime" aria-hidden>
                   {current.order}
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-[1.375rem] leading-snug font-semibold break-words">{current.name}</h2>
                   {current.note ? <p className="mt-0.5 text-sm text-muted">{current.note}</p> : null}
-                  <p className="mt-1 text-sm">
-                    {target
-                      ? km !== null
-                        ? t('distance', { km: km < 10 ? km.toFixed(1) : String(Math.round(km)) })
-                        : t('distanceUnknown')
-                      : t('noHomePin')}
-                  </p>
+                  <p className="mt-1 text-sm">{target ? (metres !== null ? t('away', { distance: distanceLabel(metres) }) : t('distanceUnknown')) : t('noHomePin')}</p>
                 </div>
               </div>
-            </SwipeStop>
+            </div>
           ) : (
             <EmptyState icon={<CircleCheck className="size-7" />} tone="green" title={t('allDone')} body={t('allDoneBody')} />
           )}
@@ -402,19 +413,40 @@ export function DriverTrip({
           ) : null}
 
           {current ? (
-            <div className="grid grid-cols-2 gap-3 [&_.btn]:px-3 [&_.btn>span]:whitespace-nowrap">
-              <Button variant="secondary" size="driver" onClick={() => void mark(current, 'absent')} icon={<UserX aria-hidden className="size-5" />}>
-                {t('events.absent')}
-              </Button>
-              <Button
-                variant="ok"
-                size="driver"
-                onClick={() => void mark(current, DONE_TYPE)}
-                icon={<UserCheck aria-hidden className="size-5 text-[var(--ok)]" />}
-              >
-                {t(`events.${DONE_TYPE}`)}
-              </Button>
-            </div>
+            <>
+              <div className="grid grid-cols-2 gap-3 [&_.btn]:px-3">
+                <HoldButton
+                  label={t('events.absent')}
+                  holdHint={t('hold.hint')}
+                  holdingLabel={(s) => t('hold.keep', { seconds: s })}
+                  tapHint={t('hold.tap')}
+                  icon={<UserX aria-hidden className="size-5" />}
+                  onConfirm={() => void mark(current, 'absent')}
+                />
+                <Button
+                  variant="ok"
+                  size="driver"
+                  disabled={doneLocked !== null}
+                  onClick={() => void mark(current, DONE_TYPE)}
+                  icon={
+                    doneLocked !== null ? (
+                      <Lock aria-hidden className="size-5" />
+                    ) : (
+                      <UserCheck aria-hidden className="size-5 text-[var(--ok)]" />
+                    )
+                  }
+                  className="[&>span]:whitespace-nowrap"
+                >
+                  {t(`events.${DONE_TYPE}`)}
+                </Button>
+              </div>
+              {doneLocked ? (
+                <p className="-mt-1 flex items-start gap-2 text-sm text-muted" role="status">
+                  <MapPin aria-hidden className="mt-0.5 size-4 flex-none" />
+                  {doneLocked}
+                </p>
+              ) : null}
+            </>
           ) : null}
         </section>
       </div>
@@ -510,6 +542,7 @@ export function DriverTrip({
           stop={{ id: current.studentId, name: current.name, order: current.order, lat: target.lat, lng: target.lng }}
           total={stops.length}
           doneLabel={t(`events.${DONE_TYPE}`)}
+          doneLocked={doneLocked}
           absentLabel={t('events.absent')}
           onDone={() => void mark(current, DONE_TYPE)}
           onAbsent={() => void mark(current, 'absent')}

@@ -9,6 +9,60 @@ export function distanceKm(a: LatLng, b: LatLng): number {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
+/** Compass direction (0 = north, 90 = east) from a to b, in degrees. */
+export function bearingDeg(a: LatLng, b: LatLng): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const y = Math.sin(rad(b.lng - a.lng)) * Math.cos(rad(b.lat));
+  const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lng - a.lng));
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/**
+ * The driver can mark a child picked up / dropped off only this close to the home (owner 2026-12-11).
+ * Big enough for a street with parked cars and a home pin a few houses off.
+ */
+export const NEAR_HOME_M = 150;
+/** GPS error we forgive on top of NEAR_HOME_M (a phone saying "±300 m" does not unlock everything). */
+const MAX_FORGIVEN_ERROR_M = 50;
+
+/** Is the bus close enough to the home? `accuracy` = the phone's own error estimate in metres. */
+export function nearHome(distanceM: number, accuracy: number | null): boolean {
+  const forgiven = Math.min(Math.max(accuracy ?? 0, 0), MAX_FORGIVEN_ERROR_M);
+  return distanceM - forgiven <= NEAR_HOME_M;
+}
+
+export interface MotionFix extends LatLng {
+  speed: number | null;
+  heading: number | null;
+  /** ms */
+  at: number;
+}
+
+/** The bus must move at least this far between two points before we trust the direction. */
+const MIN_MOVE_FOR_HEADING_M = 8;
+
+/** An anchor older than this is forgotten (the bus stood still, or GPS was gone). */
+const ANCHOR_MAX_AGE_MS = 30_000;
+
+/**
+ * Many Android phones give no heading or speed in the browser. Work them out from an anchor point
+ * (the last point the bus clearly moved away from), so the navigation arrow and the map turn with the
+ * road even when the bus crawls. Values the phone gives are kept. Returns the filled fix and the next anchor.
+ */
+export function withMotion<T extends MotionFix>(anchor: T | null, next: T): { fix: T; anchor: T } {
+  if (!anchor || next.at - anchor.at > ANCHOR_MAX_AGE_MS || next.at <= anchor.at) return { fix: next, anchor: next };
+  if (next.heading !== null && next.speed !== null) return { fix: next, anchor: next };
+  const metres = distanceKm(anchor, next) * 1000;
+  const seconds = (next.at - anchor.at) / 1000;
+  const moved = metres >= MIN_MOVE_FOR_HEADING_M;
+  const fix: T = {
+    ...next,
+    speed: next.speed ?? (moved ? metres / seconds : 0),
+    heading: next.heading ?? (moved ? bearingDeg(anchor, next) : anchor.heading),
+  };
+  return { fix, anchor: moved ? fix : anchor };
+}
+
 export type NavApp = 'google' | 'waze';
 export const NAV_APPS: NavApp[] = ['google', 'waze'];
 

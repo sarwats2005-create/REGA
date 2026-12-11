@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowLeft, ArrowRight, ArrowUp, CornerUpLeft, CornerUpRight, Flag, Locate, Map as MapIcon, RotateCcw, RotateCw, UserCheck, UserX, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, CornerUpLeft, CornerUpRight, Flag, Locate, Lock, Map as MapIcon, MapPin, RotateCcw, RotateCw, UserCheck, UserX, Volume2, VolumeX, X } from 'lucide-react';
 import { NavMap } from '@/components/map/NavMap';
 import { Button } from '@/components/ui/Button';
 import { progress, roundMetres, type NavRoute } from '@/lib/driver/nav';
 import { useVoice } from '@/lib/driver/voice';
 import type { LatLng } from '@/lib/map/cities';
 import { baghdadClock } from '@/lib/parent/status';
+import { HoldButton } from './HoldButton';
 
 /** Off the route line by more than this (twice in a row): ask for a new route. */
 const OFF_ROUTE_M = 60;
@@ -53,6 +54,7 @@ export function NavScreen({
   stop,
   total,
   doneLabel,
+  doneLocked,
   absentLabel,
   onDone,
   onAbsent,
@@ -66,6 +68,8 @@ export function NavScreen({
   stop: NavStop;
   total: number;
   doneLabel: string;
+  /** Why "Picked up" / "Dropped off" is locked (the bus is not near the home yet); null = allowed. */
+  doneLocked: string | null;
   absentLabel: string;
   onDone: () => void;
   onAbsent: () => void;
@@ -76,6 +80,7 @@ export function NavScreen({
   problem: string | null;
 }) {
   const t = useTranslations('driver.nav');
+  const td = useTranslations('driver');
   const locale = useLocale();
   const voice = useVoice(locale);
   const [route, setRoute] = useState<NavRoute | null>(null);
@@ -279,14 +284,32 @@ export function NavScreen({
             <X aria-hidden className="size-5" />
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Button variant="secondary" size="driver" onClick={onAbsent} icon={<UserX aria-hidden className="size-5" />}>
-            {absentLabel}
-          </Button>
-          <Button variant="ok" size="driver" onClick={onDone} icon={<UserCheck aria-hidden className="size-5 text-[var(--ok)]" />}>
+        <div className="grid grid-cols-2 gap-3 [&_.btn]:px-3">
+          <HoldButton
+            label={absentLabel}
+            holdHint={td('hold.hint')}
+            holdingLabel={(s) => td('hold.keep', { seconds: s })}
+            tapHint={td('hold.tap')}
+            icon={<UserX aria-hidden className="size-5" />}
+            onConfirm={onAbsent}
+          />
+          <Button
+            variant="ok"
+            size="driver"
+            disabled={doneLocked !== null}
+            onClick={onDone}
+            icon={doneLocked !== null ? <Lock aria-hidden className="size-5" /> : <UserCheck aria-hidden className="size-5 text-[var(--ok)]" />}
+            className="[&>span]:whitespace-nowrap"
+          >
             {doneLabel}
           </Button>
         </div>
+        {doneLocked ? (
+          <p className="-mt-1 flex items-start gap-2 text-sm text-muted" role="status">
+            <MapPin aria-hidden className="mt-0.5 size-4 flex-none" />
+            {doneLocked}
+          </p>
+        ) : null}
         <a href={externalHref} target="_blank" rel="noopener noreferrer" className="text-center text-xs text-muted underline underline-offset-4">
           {t('external', { app: externalLabel })}
         </a>

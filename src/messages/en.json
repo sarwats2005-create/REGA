@@ -245,7 +245,7 @@
     "gpsUnsupported": "This phone cannot share its location. Use another phone.",
     "offline": "No internet. Your taps are saved on the phone ({count} waiting) and will be sent by themselves.",
     "nextStop": "Stop {number} of {total}",
-    "distance": "About {km} km away",
+    "away": "About {distance} away",
     "distanceUnknown": "Waiting for GPS to show the distance",
     "noHomePin": "No home pin. Ask the school to add it.",
     "navigate": "Navigate with {app}",
@@ -330,7 +330,16 @@
     "gpsWeakShort": "Weak GPS",
     "doneCount": "{count} done",
     "upNext": "Up next",
-    "allStops": "All stops · End trip"
+    "allStops": "All stops · End trip",
+    "hold": {
+      "hint": "Hold 3 s",
+      "keep": "Keep holding… {seconds}",
+      "tap": "Hold the button for 3 seconds"
+    },
+    "near": {
+      "waiting": "Waiting for GPS. You can tap “{status}” when the bus is near the home.",
+      "closer": "Get closer to the home to tap “{status}”. Now {distance} away."
+    }
   },
   "parent": {
     "title": "My children",
@@ -510,7 +519,9 @@
     "yourHome": "Your home",
     "adminMapLabel": "Map of the school’s buses on the road",
     "live": "Live map",
-    "fullScreen": "Full screen"
+    "fullScreen": "Full screen",
+    "findBus": "Find the bus",
+    "allStops": "All stops"
   },
   "password": {
     "title": "Password",
