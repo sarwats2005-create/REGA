@@ -36,7 +36,9 @@
     "add": "Ekle",
     "unsaved": "Kaydedilmemiş değişiklikler",
     "undo": "Geri al",
-    "listSeparator": ", "
+    "listSeparator": ", ",
+    "logoutTitle": "Çıkış yapılsın mı?",
+    "logoutBody": "Geri dönmek için telefon numaranız ve PIN’iniz gerekir."
   },
   "roles": {
     "owner": "Platform sahibi",
@@ -54,7 +56,7 @@
     "roleParentHint": "Servisi ve ne zaman geleceğini görün",
     "roleDriverHint": "Seferinizi başlatın, durakları görün",
     "roleStaffHint": "Servisleri, güzergâhları ve öğrencileri yönetin",
-    "parentIntro": "Telefonunuza 6 haneli bir kod göndeririz. Şifre gerekmez.",
+    "parentIntro": "Telefon numaranızı ve seçtiğiniz 4 haneli PIN’i yazın.",
     "driverIntro": "Cep numaranızı ve okulun verdiği 4 haneli PIN'i yazın.",
     "staffIntro": "Size verilen e-posta ve şifreyi yazın.",
     "phone": "Cep telefonu",
@@ -90,7 +92,9 @@
       "tooManyRequests": "Çok fazla deneme. Bir dakika bekleyip tekrar deneyin.",
       "network": "İnternet yok. Bağlantınızı kontrol edip tekrar deneyin.",
       "generic": "Giriş yapılamadı. Tekrar deneyin."
-    }
+    },
+    "parentPinHint": "Katılırken seçtiğiniz 4 haneli PIN",
+    "parentForgot": "PIN’inizi mi unuttunuz? Okulunuzdan yeni bir giriş bağlantısı isteyin."
   },
   "home": {
     "welcome": "Hoş geldiniz, {name}",
@@ -489,7 +493,10 @@
     "csvBadQuote": "Bir tırnak işareti (\") kapanmamış. Dosyayı Excel'den yeniden CSV olarak kaydedin.",
     "csvBadHeader": "İlk satırda şablondaki sütun adları olmalı.",
     "csvSemicolon": "Dosya sütunlar arasında ; kullanıyor. Excel'de Farklı kaydet → \"CSV UTF-8 (Virgülle ayrılmış)\" seçin.",
-    "csvNotText": "Bu bir CSV UTF-8 dosyası değil. Excel'de Farklı kaydet → \"CSV UTF-8\" seçin."
+    "csvNotText": "Bu bir CSV UTF-8 dosyası değil. Excel'de Farklı kaydet → \"CSV UTF-8\" seçin.",
+    "joinPhoneWrong": "Bu, okulun sizin için kayıtlı numarası değil. {tries, plural, one {# deneme kaldı.} other {# deneme kaldı.}}",
+    "pinTooEasy": "Bu PIN tahmin edilmesi çok kolay. Başka 4 rakam seçin.",
+    "joinLoginLater": "PIN’iniz kaydedildi. Telefon numaranız ve PIN’inizle giriş yapın."
   },
   "share": {
     "copy": "Kopyala",
@@ -526,7 +533,11 @@
     "zoomIn": "Yakınlaştır",
     "zoomOut": "Uzaklaştır",
     "myLocation": "Konumum",
-    "byRoad": "Yolla {min} dk · {distance}"
+    "byRoad": "Yolla {min} dk · {distance}",
+    "accuracy": "Doğruluk: {meters} m",
+    "accuracyWeak": "Henüz kesin değil. Dışarı çıkın veya iğneyi kapınıza sürükleyin.",
+    "gpsTip": "Dışarıda, kapınızın yanında, telefon elinizde durun. Kıpırdamayın…",
+    "stopLocating": "Durdur"
   },
   "password": {
     "title": "Şifre",
@@ -610,7 +621,7 @@
     "noChildren": "Çocuk yok",
     "details": "Veli",
     "phone": "Cep telefonu",
-    "phoneHint": "Bu numara ve SMS koduyla giriş yapar.",
+    "phoneHint": "Bu numara ve kendi PIN’iyle giriş yapar.",
     "name": "Ad",
     "children": "Çocuklar",
     "childrenHint": "{count} çocuk seçildi.",
@@ -629,7 +640,8 @@
     "filterLabel": "Göster",
     "childrenCount": "{count} çocuk",
     "addChild": "Başka bir çocuk ekle",
-    "addFirstChild": "Çocuk ekle"
+    "addFirstChild": "Çocuk ekle",
+    "notJoined": "Katılmadı"
   },
   "buses": {
     "title": "Servisler",
@@ -762,7 +774,10 @@
     "accuracyGood": "Konumunuz bulundu (yaklaşık {meters} m).",
     "saving": "Kaydediliyor…",
     "save": "Evimi kaydet",
-    "privacy": "Bu konumu yalnızca çocuğunuzun okulu, sefer günü servis şoförü ve siz görebilirsiniz."
+    "privacy": "Bu konumu yalnızca çocuğunuzun okulu, sefer günü servis şoförü ve siz görebilirsiniz.",
+    "weakTitle": "Önce iğneyi evinizin üstüne taşıyın",
+    "weakBody": "Telefon konumunuzu yalnızca yaklaşık {meters} m hassasiyetle buldu. İğneyi kapınıza sürükleyin veya dışarıda tekrar deneyin.",
+    "saveAnyway": "Yine de kaydet"
   },
   "consent": {
     "title": "Gizlilik",
@@ -925,7 +940,7 @@
   "invite": {
     "title": "Davet",
     "hint": "WhatsApp veya Viber mesaj hazır açılır. Gönder'e siz basarsınız.",
-    "parentMessage": "Merhaba {name}. Okulunuz Rêga Bus kullanıyor: okul servisini canlı görebilirsiniz.\nAçın: {url}\nBu numarayla giriş yapın: {phone}\nSMS ile bir kod gelecek.",
+    "parentMessage": "Merhaba {name}. Okulunuz Rêga Bus kullanıyor: okul servisini canlı görebilirsiniz.\nKatılmak için bu bağlantıyı açın (sadece sizin için, bir kez çalışır, 7 gün geçerli):\n{url}",
     "driverMessage": "Merhaba {name}. Rêga Bus şoför girişiniz:\n{url}\nCep: {phone}\nPIN'inizi okul telefonla veya yüz yüze söyler.",
     "noName": "efendim",
     "whatsapp": "WhatsApp",
@@ -936,6 +951,37 @@
     "copyFailed": "Kopyalanamadı. Kopyalamak için metne basılı tutun.",
     "viberHint": "Mesaj kopyalandı. Viber'de yapıştırıp Gönder'e basın.",
     "opened": "Davet açıldı: {date}",
-    "notOpened": "Henüz davet açılmadı"
+    "notOpened": "Henüz davet açılmadı",
+    "makeLink": "Giriş bağlantısı oluştur",
+    "newLink": "Yeni bağlantı oluştur",
+    "making": "Oluşturuluyor…",
+    "linkHint": "Veli bağlantıyı açar, numarasını yazar ve kendi PIN’ini seçer. SMS yok.",
+    "linkExpires": "Bağlantı bir kez, {date} tarihine kadar çalışır. Yeni bağlantı eskisini durdurur.",
+    "statusJoined": "Katıldı (PIN belirlendi) {date}",
+    "statusOpened": "Bağlantı açıldı {date}, henüz katılmadı",
+    "statusNotJoined": "Henüz katılmadı",
+    "statusLastLogin": "Son giriş {date}"
+  },
+  "join": {
+    "title": "Rêga Bus’a katılın",
+    "hello": "Merhaba {name}",
+    "helloNoName": "Merhaba",
+    "phoneStep": "Telefon numaranız",
+    "phoneBody": "Okulun sizin için kayıtlı numarasını yazın.",
+    "next": "İleri",
+    "checking": "Kontrol ediliyor…",
+    "pinStep": "4 haneli bir PIN seçin",
+    "pinBody": "Tekrar giriş yapmak için gerekir. Kimseye söylemeyin, okula bile.",
+    "pin": "Yeni PIN",
+    "pinHint": "Kolayca hatırlayacağınız 4 rakam",
+    "pinAgain": "PIN’i tekrar yazın",
+    "pinMismatch": "İki PIN aynı değil.",
+    "finish": "PIN’i kaydet ve giriş yap",
+    "finishing": "Kaydediliyor…",
+    "invalidTitle": "Bu bağlantı artık çalışmıyor",
+    "invalidBody": "Daha önce kullanıldı, süresi doldu veya çok fazla yanlış numara yazıldı. Okuldan yeni bir bağlantı isteyin.",
+    "savedTitle": "PIN’iniz kaydedildi",
+    "savedBody": "Telefon numaranız ve PIN’inizle giriş yapın.",
+    "privacy": "Okulunuzun verileri gizlidir. Yalnızca kendi çocuklarınızı görürsünüz."
   }
 }

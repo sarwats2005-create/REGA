@@ -77,6 +77,10 @@ export type Database = {
           avatar: string | null;
           /** Migration 0018: when an admin last opened an invite (WhatsApp/Viber). Written only by admin_mark_invited. */
           invited_at: string | null;
+          /** Migration 0019: when the parent picked their PIN (joined). Written only by the server. */
+          pin_set_at: string | null;
+          /** Migration 0019: last PIN login. Written only by the server. */
+          last_login_at: string | null;
         };
         Insert: {
           id: string;
@@ -90,6 +94,8 @@ export type Database = {
           created_at?: string;
           avatar?: string | null;
           invited_at?: string | null;
+          pin_set_at?: string | null;
+          last_login_at?: string | null;
         };
         Update: {
           id?: string;
@@ -103,6 +109,8 @@ export type Database = {
           created_at?: string;
           avatar?: string | null;
           invited_at?: string | null;
+          pin_set_at?: string | null;
+          last_login_at?: string | null;
         };
         Relationships: [];
       };
@@ -474,6 +482,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      /** Migration 0019: one-time parent login links (only the SHA-256 of the token). */
+      login_links: {
+        Row: {
+          id: string;
+          school_id: string;
+          parent_id: string;
+          token_hash: string;
+          expires_at: string;
+          opened_at: string | null;
+          used_at: string | null;
+          tries: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          parent_id: string;
+          token_hash: string;
+          expires_at: string;
+          opened_at?: string | null;
+          used_at?: string | null;
+          tries?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          school_id?: string;
+          parent_id?: string;
+          token_hash?: string;
+          expires_at?: string;
+          opened_at?: string | null;
+          used_at?: string | null;
+          tries?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       students_admin: {
@@ -682,6 +730,12 @@ export type Database = {
       location_link_save: { Args: { p_token: string; p_lat: number; p_lng: number }; Returns: boolean };
       server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
       admin_mark_invited: { Args: { p_profile_id: string }; Returns: string };
+      server_login_link_info: {
+        Args: { p_token: string; p_mark: boolean };
+        Returns: { parent_name: string; school_name: string; expires_at: string }[];
+      };
+      server_login_link_check: { Args: { p_token: string; p_phone: string }; Returns: number };
+      server_login_link_use: { Args: { p_token: string; p_phone: string }; Returns: string | null };
       admin_import_chunk: {
         Args: { p_batch_id: string; p_rows: Json };
         Returns: { row_no: number; status: ImportRowStatus; student_id: string | null; error: string | null }[];

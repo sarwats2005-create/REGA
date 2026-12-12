@@ -16,3 +16,16 @@ export function driverEmail(e164Phone: string): string {
 export function deriveDriverPassword(pepper: string, e164Phone: string, pin: string): string {
   return createHmac('sha256', pepper).update(`${e164Phone}:${pin}`).digest('base64url');
 }
+
+// Parents (plan 2026-12-09, Phase B): the same idea. The parent's phone login gets the password
+// HMAC(pepper, "parent:" + phone + ":" + PIN), set only by the server when the parent uses a one-time link.
+// The PIN is tied to the phone: a new phone needs a new link.
+
+export function deriveParentPassword(pepper: string, e164Phone: string, pin: string): string {
+  return createHmac('sha256', pepper).update(`parent:${e164Phone}:${pin}`).digest('base64url');
+}
+
+/** Supabase keeps phone logins without the "+". */
+export function authPhone(e164Phone: string): string {
+  return e164Phone.replace(/^\+/, '');
+}

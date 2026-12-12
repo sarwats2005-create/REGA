@@ -15,6 +15,8 @@ export interface ParentRow {
   fullName: string;
   phone: string;
   active: boolean;
+  /** Picked a PIN on their one-time login link (Phase B). */
+  joined: boolean;
   children: ParentChild[];
   avatar: string | null;
 }
@@ -98,7 +100,12 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
                   href={`/admin/parents/${p.id}`}
                   lead={<Avatar kind="parent" id={p.id} avatar={p.avatar} />}
                   title={p.fullName || t('noName')}
-                  subtitle={<bdi className="num">{p.phone}</bdi>}
+                  subtitle={
+                    <>
+                      <bdi className="num">{p.phone}</bdi>
+                      {p.active && !p.joined ? <span className="text-warn"> · {t('notJoined')}</span> : null}
+                    </>
+                  }
                   end={
                     !p.active ? (
                       <Pill>{tc('off')}</Pill>
@@ -151,7 +158,7 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
                     </td>
                     <td className="w-24">
                       <span className="flex items-center justify-end gap-2">
-                        {!p.active ? <Pill>{tc('off')}</Pill> : null}
+                        {!p.active ? <Pill>{tc('off')}</Pill> : !p.joined ? <Pill tone="orange">{t('notJoined')}</Pill> : null}
                         <ArrowRight01 aria-hidden size={20} className="text-dove rtl:rotate-180" />
                       </span>
                     </td>

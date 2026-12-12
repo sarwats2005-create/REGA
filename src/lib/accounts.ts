@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomInt } from 'node:crypto';
 import type { ActionError } from '@/lib/actions/result';
-import { deriveDriverPassword, driverEmail } from '@/lib/auth/driver-credentials';
+import { authPhone, deriveDriverPassword, deriveParentPassword, driverEmail } from '@/lib/auth/driver-credentials';
 import { driverPinPepper } from '@/lib/env.server';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import type { AppLocale } from '@/types/database';
@@ -22,10 +22,6 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function generateTempPassword(): string {
   const group = () => Array.from({ length: 4 }, () => ALPHABET.charAt(randomInt(ALPHABET.length))).join('');
   return `${group()}-${group()}-${group()}`;
-}
-
-function authPhone(e164: string): string {
-  return e164.replace(/^\+/, '');
 }
 
 async function findLogin(admin: Admin, email: string | null, phone: string | null): Promise<string | null> {
@@ -129,7 +125,7 @@ export async function setDriverLogin(input: {
   return OK_NULL;
 }
 
-// ── parents: phone + SMS code ───────────────────────────────────────
+// ── parents: phone + PIN (set with a one-time link) ───────────────────────────────────────
 /** Finds the parent of this school with this phone, or creates them. Never takes a parent from another school. */
 export async function ensureParentAccount(input: {
   schoolId: string;
@@ -204,9 +200,56 @@ export async function setParentPhone(input: { userId: string; newPhone: string }
     phone_confirm: true,
   });
   if (error) return fail(error.code === 'phone_exists' ? 'phoneTaken' : 'generic');
-  const { error: profileError } = await admin.from('profiles').update({ phone: input.newPhone }).eq('id', input.userId);
+  // The PIN is tied to the phone, so the old PIN stops working: the parent needs a new link ("not joined").
+  const { error: profileError } = await admin
+    .from('profiles')
+    .update({ phone: input.newPhone, pin_set_at: null })
+    .eq('id', input.userId);
   if (profileError) return fail(profileError.code === '23505' ? 'phoneTaken' : 'generic');
   return OK_NULL;
+}
+
+/**
+ * Phase B: the parent opened their one-time link, typed the right phone and picked a PIN.
+ * Uses the link (once), then sets the PIN as the login's password. If that fails, the link is given back.
+ * A wrong phone counts as a try (5 kill the link): then `triesLeft` says how many are left.
+ */
+export async function setParentPinFromLink(input: {
+  token: string;
+  phone: string;
+  pin: string;
+}): Promise<AccountResult<{ userId: string } | { triesLeft: number }>> {
+  const admin = createAdminSupabase();
+  const { data: left, error: checkError } = await admin.rpc('server_login_link_check', {
+    p_token: input.token,
+    p_phone: input.phone,
+  });
+  if (checkError) return fail('linkInvalid');
+  if (left < 5) return { ok: true, value: { triesLeft: left } };
+
+  const startedAt = new Date(Date.now() - 1000).toISOString();
+  const { data: parentId, error: useError } = await admin.rpc('server_login_link_use', {
+    p_token: input.token,
+    p_phone: input.phone,
+  });
+  if (useError || !parentId) return fail('linkInvalid');
+
+  const { error } = await admin.auth.admin.updateUserById(parentId, {
+    phone: authPhone(input.phone),
+    phone_confirm: true,
+    password: deriveParentPassword(driverPinPepper(), input.phone, input.pin),
+  });
+  if (error) {
+    // Give this link back (only the one just used), so the parent can try again.
+    await admin.from('login_links').update({ used_at: null }).eq('parent_id', parentId).gte('used_at', startedAt);
+    return fail('generic');
+  }
+  const now = new Date().toISOString();
+  await Promise.all([
+    admin.from('profiles').update({ pin_set_at: now, last_login_at: now }).eq('id', parentId),
+    admin.from('login_attempts').delete().eq('phone', input.phone),
+  ]);
+  return { ok: true, value: { userId: parentId } };
 }
 
 // ── school admins: email + password (made by the platform owner) ────

@@ -36,7 +36,9 @@
     "add": "Add",
     "unsaved": "Unsaved changes",
     "undo": "Undo",
-    "listSeparator": ", "
+    "listSeparator": ", ",
+    "logoutTitle": "Log out?",
+    "logoutBody": "You need your mobile number and PIN to come back."
   },
   "roles": {
     "owner": "Platform owner",
@@ -54,7 +56,7 @@
     "roleParentHint": "See the bus and when it comes",
     "roleDriverHint": "Start your trip and see your stops",
     "roleStaffHint": "Manage buses, routes and students",
-    "parentIntro": "We send a 6-digit code to your phone. No password needed.",
+    "parentIntro": "Type your mobile number and the 4-digit PIN you picked.",
     "driverIntro": "Type your mobile number and the 4-digit PIN from your school.",
     "staffIntro": "Type the email and password you were given.",
     "phone": "Mobile number",
@@ -90,7 +92,9 @@
       "tooManyRequests": "Too many tries. Wait a minute and try again.",
       "network": "No internet. Check your connection and try again.",
       "generic": "Could not log in. Try again."
-    }
+    },
+    "parentPinHint": "The 4-digit PIN you picked when you joined",
+    "parentForgot": "Forgot your PIN? Ask your school for a new login link."
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -489,7 +493,10 @@
     "csvBadQuote": "A quote mark (\") is not closed. Save the file again from Excel as CSV.",
     "csvBadHeader": "The first row must have the column names of the template.",
     "csvSemicolon": "The file uses ; between columns. In Excel choose Save as → \"CSV UTF-8 (Comma delimited)\".",
-    "csvNotText": "This is not a CSV UTF-8 file. In Excel choose Save as → \"CSV UTF-8\"."
+    "csvNotText": "This is not a CSV UTF-8 file. In Excel choose Save as → \"CSV UTF-8\".",
+    "joinPhoneWrong": "This is not the number the school has for you. {tries, plural, one {# try left.} other {# tries left.}}",
+    "pinTooEasy": "This PIN is too easy to guess. Pick 4 other digits.",
+    "joinLoginLater": "Your PIN is saved. Log in with your mobile number and PIN."
   },
   "share": {
     "copy": "Copy",
@@ -526,7 +533,11 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "myLocation": "My location",
-    "byRoad": "{min} min · {distance} by road"
+    "byRoad": "{min} min · {distance} by road",
+    "accuracy": "Accuracy: {meters} m",
+    "accuracyWeak": "Not exact yet. Go outside or drag the pin onto your door.",
+    "gpsTip": "Stand outside, near your door, phone in your hand. Keep still…",
+    "stopLocating": "Stop"
   },
   "password": {
     "title": "Password",
@@ -610,7 +621,7 @@
     "noChildren": "No children",
     "details": "Parent",
     "phone": "Mobile number",
-    "phoneHint": "They log in with this number and a code by SMS.",
+    "phoneHint": "They log in with this number and their own PIN.",
     "name": "Name",
     "children": "Children",
     "childrenHint": "{count, plural, =0 {Tick the children of this parent.} one {# child ticked.} other {# children ticked.}}",
@@ -629,7 +640,8 @@
     "filterLabel": "Show",
     "childrenCount": "{count, plural, =0 {No children} one {# child} other {# children}}",
     "addChild": "Add another child",
-    "addFirstChild": "Add a child"
+    "addFirstChild": "Add a child",
+    "notJoined": "Not joined"
   },
   "buses": {
     "title": "Buses",
@@ -762,7 +774,10 @@
     "accuracyGood": "Found you (about {meters} m).",
     "saving": "Saving…",
     "save": "Save my home",
-    "privacy": "Only your child’s school, the bus driver on the trip day, and you can see this location."
+    "privacy": "Only your child’s school, the bus driver on the trip day, and you can see this location.",
+    "weakTitle": "Move the pin onto your house first",
+    "weakBody": "The phone found you only within about {meters} m. Drag the pin onto your door, or try again outside.",
+    "saveAnyway": "Save anyway"
   },
   "consent": {
     "title": "Privacy",
@@ -925,7 +940,7 @@
   "invite": {
     "title": "Invite",
     "hint": "Opens WhatsApp or Viber with the message ready. You press Send.",
-    "parentMessage": "Hello {name}. Your school uses Rêga Bus: you can see the school bus live.\nOpen: {url}\nLog in with this number: {phone}\nYou will get a code by SMS.",
+    "parentMessage": "Hello {name}. Your school uses Rêga Bus: you can see the school bus live.\nOpen this link to join (only for you, works once, for 7 days):\n{url}",
     "driverMessage": "Hello {name}. Your Rêga Bus driver login:\n{url}\nMobile: {phone}\nThe school tells you your PIN by phone or in person.",
     "noName": "there",
     "whatsapp": "WhatsApp",
@@ -936,6 +951,37 @@
     "copyFailed": "Could not copy. Press and hold the text to copy it.",
     "viberHint": "The message is copied. In Viber, paste it and press Send.",
     "opened": "Invite opened {date}",
-    "notOpened": "No invite opened yet"
+    "notOpened": "No invite opened yet",
+    "makeLink": "Make a login link",
+    "newLink": "Make a new link",
+    "making": "Making…",
+    "linkHint": "The parent opens the link, types their number and picks their own PIN. No SMS.",
+    "linkExpires": "The link works once, until {date}. A new link stops the old one.",
+    "statusJoined": "Joined (PIN set) {date}",
+    "statusOpened": "Link opened {date}, not joined yet",
+    "statusNotJoined": "Not joined yet",
+    "statusLastLogin": "Last login {date}"
+  },
+  "join": {
+    "title": "Join Rêga Bus",
+    "hello": "Hello {name}",
+    "helloNoName": "Hello",
+    "phoneStep": "Your mobile number",
+    "phoneBody": "Type the number the school has for you.",
+    "next": "Next",
+    "checking": "Checking…",
+    "pinStep": "Pick a 4-digit PIN",
+    "pinBody": "You need it to log in again. Do not tell anyone, not even the school.",
+    "pin": "New PIN",
+    "pinHint": "4 digits that are easy for you to remember",
+    "pinAgain": "Type the PIN again",
+    "pinMismatch": "The two PINs are not the same.",
+    "finish": "Save PIN and log in",
+    "finishing": "Saving…",
+    "invalidTitle": "This link no longer works",
+    "invalidBody": "It was already used, is too old, or had too many wrong numbers. Ask the school for a new link.",
+    "savedTitle": "Your PIN is saved",
+    "savedBody": "Log in with your mobile number and your PIN.",
+    "privacy": "Your school’s data is private. You see only your own children."
   }
 }

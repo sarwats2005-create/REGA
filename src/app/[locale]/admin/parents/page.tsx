@@ -27,7 +27,7 @@ export default async function ParentsPage({ params }: { params: Promise<{ locale
 
   const supabase = await createServerSupabase();
   const [{ data: parents, error }, { data: links }, { data: students }] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, phone, active').eq('role', 'parent').order('full_name'),
+    supabase.from('profiles').select('id, full_name, phone, active, pin_set_at').eq('role', 'parent').order('full_name'),
     supabase.from('parent_links').select('parent_id, student_id'),
     supabase.from('students_admin').select('id, full_name'),
   ]);
@@ -71,6 +71,7 @@ export default async function ParentsPage({ params }: { params: Promise<{ locale
             fullName: p.full_name,
             phone: p.phone ? formatPhone(p.phone) : '',
             active: p.active,
+            joined: p.pin_set_at !== null,
             children: children.get(p.id) ?? [],
             avatar: avatars.get(p.id) ?? null,
           }))}

@@ -83,6 +83,8 @@ reports/exports, hardware trackers.
 - Parent: consent first (`/parent/consent`, `parent_give_consent()`; `consent_at` is not writable by clients). Without
   consent `parent_child_live` errors and `can_listen_trip` is false. The bus is hidden from a parent once their own child
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
+- Home pin "Use my location" (Phase C): listens up to 30 s, keeps the best reading, stops at ≤ 20 m; meter green ≤ 20 /
+  orange ≤ 50 / red; a weak reading (> 50 m) not moved by hand asks "Move the pin onto your house first" before saving.
 - Driver taps (owner 2026-12-11): "Picked up" / "Dropped off" is locked until the bus is within 150 m of the home
   (`nearHome` in `src/lib/driver/geo.ts`, up to 50 m GPS error forgiven; no home pin or no GPS at all on the phone = not
   locked). "Absent" needs a 3-second hold (`HoldButton`); there is no swipe card any more.
@@ -154,7 +156,14 @@ reports/exports, hardware trackers.
 - Before saying a phase is done: `npm run check` and `npm run test:privacy` pass.
 
 ## Logins
-- Parent: phone + SMS code (`signInWithOtp`, `shouldCreateUser: false`). Test numbers in Supabase.
+- Parent (plan 2026-12-09, migration 0019, built 2026-12-12): NO SMS. The admin makes a one-time login link in the parent's
+  Invite box (`createParentLoginLink`, `login_links` keeps only the SHA-256, 7 days, one use, a new link kills the old one).
+  Page `/[locale]/join/[token]`: "Hello {name}" (no child names) → the phone the school saved (5 wrong phones kill the link)
+  → a 4-digit PIN typed twice. The PIN becomes the password HMAC(pepper, "parent:"+phone+":"+PIN), set ONLY in
+  `setParentPinFromLink` (accounts.ts). Link functions `server_login_link_*` are service_role only. After that: phone + PIN
+  via `/api/auth/parent-login` (same 5-tries lock as drivers, `driver_login_try`). A phone change clears `pin_set_at` (new link
+  needed). Admins see joined (`pin_set_at`) · link opened (marked from the phone's browser, so WhatsApp previews do not count)
+  · last login. Parents get "Are you sure?" before Log out. The privacy test still logs Parent A in with the Supabase test numbers.
 - Driver: phone + 4-digit PIN via `/api/auth/driver-login` → hidden email + HMAC(pepper, phone:PIN)
   password, 5 wrong tries = 15 min lock (`login_attempts`, counted atomically by `driver_login_try` BEFORE the PIN check).
 - Owner/admin: email + password. Self sign-up is OFF in Supabase; the server creates every account.

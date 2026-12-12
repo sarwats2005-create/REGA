@@ -36,6 +36,9 @@ export const ACTION_ERRORS = [
   'csvBadHeader',
   'csvSemicolon',
   'csvNotText',
+  'joinPhoneWrong',
+  'pinTooEasy',
+  'joinLoginLater',
 ] as const;
 
 export type ActionError = (typeof ACTION_ERRORS)[number];

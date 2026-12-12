@@ -1,6 +1,8 @@
 # Plan 2026-12-09: free parent login (WhatsApp link + PIN), parent-first adding, accurate home pin
 
-Status: **waiting for the owner's "go"**. Nothing below is built yet.
+Status: **built 2026-12-12** (Phase A earlier; B, C, D on 2026-12-12). Waiting for: migration 0019 on the live database,
+the privacy test, deploy, and a real phone test. There is no parent "home" screen of its own yet: Phase C covers the
+link page and the admin's pin picker.
 
 Why: SMS codes to Iraq cost about $0.50 each (Twilio price page, 2026-12-09) and there is no SMS
 provider yet. This plan removes SMS completely. Cost: $0.

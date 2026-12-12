@@ -22,9 +22,16 @@ export function LocationShare({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ActionFail | null>(null);
   const [done, setDone] = useState(false);
+  const [askWeak, setAskWeak] = useState(false);
 
-  async function save() {
+  async function save(anyway = false) {
     if (!point) return;
+    // A weak GPS reading (> 50 m) that the parent did not fix by hand: ask them to move the pin first.
+    if (!anyway && accuracy !== null && accuracy > 50) {
+      setAskWeak(true);
+      return;
+    }
+    setAskWeak(false);
     setBusy(true);
     setProblem(null);
     try {
@@ -56,15 +63,24 @@ export function LocationShare({ token }: { token: string }) {
           <li>{t('step3')}</li>
         </ol>
         <div className="mt-4">
-          <PinPicker value={point} onChange={setPoint} fallbackCenter={ERBIL} allowRemove={false} onAccuracy={setAccuracy} />
+          <PinPicker
+            value={point}
+            onChange={(next) => {
+              setPoint(next);
+              setAskWeak(false);
+            }} fallbackCenter={ERBIL} allowRemove={false} onAccuracy={setAccuracy} />
         </div>
-        {accuracy !== null ? (
-          <p className={`mt-3 text-sm font-semibold ${accuracy > 100 ? 'text-warn' : 'text-ok'}`}>
-            {accuracy > 100 ? t('accuracyLow', { meters: accuracy }) : t('accuracyGood', { meters: accuracy })}
-          </p>
-        ) : null}
       </Card>
       {problem ? <Notice tone="error">{errorText(problem)}</Notice> : null}
+      {askWeak && accuracy !== null ? (
+        <Notice tone="warn">
+          <span className="block font-semibold">{t('weakTitle')}</span>
+          <span className="block">{t('weakBody', { meters: accuracy })}</span>
+          <Button variant="ghost" size="sm" className="mt-2" onClick={() => void save(true)}>
+            {t('saveAnyway')}
+          </Button>
+        </Notice>
+      ) : null}
       <Button size="lg" block disabled={!point} loading={busy} onClick={() => void save()} icon={<House aria-hidden className="size-5" />}>
         {busy ? t('saving') : t('save')}
       </Button>
