@@ -8,7 +8,7 @@ import { authPhone, deriveDriverPassword, deriveParentPassword, driverEmail } fr
 import type { Database } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
 import { assertFakeDataOnly } from './lib/guard';
-import { EMAILS, IDS, PARENT_A_CHILDREN, PARENT_B1_PHONE, todayBaghdad } from './lib/test-data';
+import { EMAILS, IDS, PARENT_B1_PHONE, STUDENTS, todayBaghdad } from './lib/test-data';
 
 loadEnv();
 
@@ -93,7 +93,7 @@ async function makeTestRoute(driverPhone: string): Promise<void> {
     .single();
   if (error || !route) throw new Error(`Could not make the test route: ${error?.message}`);
   ROUTE_A = route.id;
-  const stops = [IDS.student1, IDS.student2, IDS.student3, IDS.student4].map((id, i) => ({
+  const stops = [S.student1, S.student2, S.student3, S.student4].map((id, i) => ({
     route_id: route.id,
     student_id: id,
     school_id: IDS.schoolA,
@@ -113,15 +113,57 @@ async function dropTestRoutes(): Promise<void> {
   await service.from('routes').delete().in('id', ids);
 }
 
+/**
+ * The test's own students (2026-12-12): the seeded students 1–4 on Test School A became real children in the app,
+ * so the test makes 4 throw-away fake students (1 + 2 → Test Parent A, 3 + 4 → Test Parent B) and deletes them at the end.
+ * Real children are never read or changed.
+ */
+const TEMP_STUDENT_PREFIX = 'Test Privacy Student ';
+const S = { student1: '', student2: '', student3: '', student4: '' };
+function PARENT_A_KIDS(): string[] {
+  return [S.student1, S.student2];
+}
+
+async function makeTestStudents(): Promise<void> {
+  await dropTestStudents();
+  const adminA = await loginStaff(EMAILS.adminA);
+  const parentAId = await parentIdByPhone(need('TEST_PARENT_A_PHONE'));
+  const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
+  for (const n of [1, 2, 3, 4] as const) {
+    const seed = STUDENTS[n - 1];
+    if (!seed) throw new Error(`No fake data for test student ${n}`);
+    const { data, error } = await adminA.rpc('admin_create_student', {
+      p_full_name: `${TEMP_STUDENT_PREFIX}${n}`,
+      p_grade: seed.grade,
+      p_address_note: seed.note,
+      p_lat: seed.home[1],
+      p_lng: seed.home[0],
+      p_parent_ids: [n <= 2 ? parentAId : parentBId],
+    });
+    if (error || !data) throw new Error(`Could not make test student ${n}: ${error?.message}`);
+    S[`student${n}`] = data;
+  }
+}
+
+/** Removes the test's own students (also left-overs of a run that crashed). Needs the test route gone first. */
+async function dropTestStudents(): Promise<void> {
+  const { data } = await service.from('students').select('id').eq('school_id', IDS.schoolA).like('full_name', `${TEMP_STUDENT_PREFIX}%`);
+  const ids = (data ?? []).map((r) => r.id);
+  if (ids.length > 0) await service.from('students').delete().in('id', ids);
+}
+
 async function main(): Promise<void> {
   console.log('Rêga Bus privacy test (fake test data only)');
   await assertFakeDataOnly(service, 'Privacy test');
   const today = todayBaghdad();
-  await makeTestRoute(process.env.SEED_DRIVER_PHONE ?? '+9647500000010');
   try {
+    await dropTestRoutes();
+    await makeTestStudents();
+    await makeTestRoute(process.env.SEED_DRIVER_PHONE ?? '+9647500000010');
     await mainChecks(today);
   } finally {
     await dropTestRoutes();
+    await dropTestStudents();
   }
   // Open live channels would keep the script running: stop here, after the clean-up.
   process.exit(process.exitCode ?? 0);
@@ -162,7 +204,7 @@ async function mainChecks(today: string): Promise<void> {
     // The truth, read with the service key: Parent A's 2 test children, plus any demo children (npm run demo).
     const { data: ownLinks } = await service.from('parent_links').select('student_id').eq('parent_id', parentA.userId);
     const ownIds = new Set((ownLinks ?? []).map((r) => r.student_id));
-    const hasTestChildren = PARENT_A_CHILDREN.every((id) => ownIds.has(id));
+    const hasTestChildren = PARENT_A_KIDS().every((id) => ownIds.has(id));
     {
       const { data } = await parentA.client.from('parent_links').select('parent_id, student_id');
       const rows = data ?? [];
@@ -179,7 +221,7 @@ async function mainChecks(today: string): Promise<void> {
       check('parent_children() returns only Parent A’s own children', !error && onlyOwn && ids.size === ownIds.size, error?.message ?? `got ${[...ids].join(', ')}`);
     }
     {
-      const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: IDS.student3 });
+      const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: S.student3 });
       check('Parent A cannot open Parent B’s child (student 3)', Boolean(error) && !data?.length, 'function returned data');
     }
     {
@@ -187,7 +229,7 @@ async function mainChecks(today: string): Promise<void> {
       check('Parent A cannot open a School B child', Boolean(error) && !data?.length, 'function returned data');
     }
     {
-      const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: IDS.student1 });
+      const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: S.student1 });
       const row = data?.[0];
       check('Parent A sees own child’s home pin', !error && row?.home_lat != null, error?.message);
       check('Parent A sees NO bus position when no trip is running', !error && row?.bus_lat == null, 'bus position was returned');
@@ -218,9 +260,9 @@ async function mainChecks(today: string): Promise<void> {
       check('Admin B sees no School A people', (data ?? []).every((r) => r.school_id === IDS.schoolB));
     }
     {
-      await adminB.from('students').update({ full_name: 'Changed by School B' }).eq('id', IDS.student1);
-      const { data: after } = await service.from('students').select('full_name').eq('id', IDS.student1).single();
-      check('Admin B cannot change a School A student', after?.full_name === 'Test Student 1', `name is now ${after?.full_name}`);
+      await adminB.from('students').update({ full_name: 'Changed by School B' }).eq('id', S.student1);
+      const { data: after } = await service.from('students').select('full_name').eq('id', S.student1).single();
+      check('Admin B cannot change a School A student', after?.full_name === 'Test Privacy Student 1', `name is now ${after?.full_name}`);
     }
     {
       const { error } = await adminB.from('students').insert({ school_id: IDS.schoolA, full_name: 'Sneaky child' });
@@ -262,7 +304,7 @@ async function mainChecks(today: string): Promise<void> {
     {
       // Phase 3: a tap sent twice (offline retry) is saved once; only the trip's driver can mark stops.
       const eventId = crypto.randomUUID();
-      const args = { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'picked_up' as const, p_event_id: eventId };
+      const args = { p_trip_id: tripId, p_student_id: S.student1, p_type: 'picked_up' as const, p_event_id: eventId };
       const first = await driver.rpc('driver_mark_stop', args);
       const again = await driver.rpc('driver_mark_stop', args);
       const { count } = await service.from('trip_events').select('*', { count: 'exact', head: true }).eq('id', eventId);
@@ -284,7 +326,7 @@ async function mainChecks(today: string): Promise<void> {
       check('Parent A cannot read the driver’s stop list', Boolean(error) || (data ?? []).length === 0, `got ${data?.length} stops`);
     }
     {
-      const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: IDS.student1 });
+      const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: S.student1 });
       check('Parent A sees the bus while the trip runs', !error && data?.[0]?.bus_lat != null, error?.message ?? 'no position');
     }
     await seesNothing(parentA.client, 'Parent A (during trip)', 'bus_positions');
@@ -308,7 +350,7 @@ async function mainChecks(today: string): Promise<void> {
     {
       const { error } = await driver.rpc('driver_end_trip', { p_trip_id: tripId });
       check('Driver can end the trip', !error, error?.message);
-      const { data } = await parentA.client.rpc('parent_child_live', { p_student_id: IDS.student1 });
+      const { data } = await parentA.client.rpc('parent_child_live', { p_student_id: S.student1 });
       check('Parent A sees NO bus position after the trip ends', data?.[0]?.bus_lat == null, 'bus position was returned');
       const { data: listen } = await parentA.client.rpc('can_listen_trip', { p_topic: `trip:${tripId}` });
       check('Parent A may no longer join the live channel', listen !== true);
@@ -414,7 +456,7 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     check('Admin B sees only School B in the overview', (overview ?? []).length === 1 && overview?.[0]?.id === IDS.schoolB);
   }
   {
-    const { data, error } = await adminA.from('students_admin').select('id, home_lat').eq('id', IDS.student1).maybeSingle();
+    const { data, error } = await adminA.from('students_admin').select('id, home_lat').eq('id', S.student1).maybeSingle();
     check('Admin A sees their own student’s home pin', !error && data?.home_lat != null, error?.message);
   }
 
@@ -475,7 +517,7 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
   }
 
   section('Stop order (Phase 2)');
-  const order = [IDS.student1, IDS.student2, IDS.student3, IDS.student4];
+  const order = [S.student1, S.student2, S.student3, S.student4];
   {
     const { error } = await adminB.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: [IDS.studentB1] });
     const { count } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', ROUTE_A);
@@ -490,7 +532,7 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
     check(`${name} cannot change route stops`, Boolean(error));
   }
   {
-    const { error } = await adminA.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: [IDS.student1, IDS.studentB1] });
+    const { error } = await adminA.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: [S.student1, IDS.studentB1] });
     check('Admin A cannot put a School B child on a route', Boolean(error));
     const { data, error: okError } = await adminA.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: order });
     check('Admin A can save their own route’s stop order', !okError && data === 4, okError?.message);
@@ -851,7 +893,7 @@ async function consentChecks(who: { parentA: { client: Client; userId: string };
   const consent = async () =>
     (await service.from('profiles').select('consent_at').eq('id', parentA.userId).single()).data?.consent_at ?? null;
   {
-    const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: IDS.student1 });
+    const { data, error } = await parentA.client.rpc('parent_child_live', { p_student_id: S.student1 });
     check('Before accepting, Parent A sees no home pin and no bus', Boolean(error) && !data?.length, 'function returned data');
   }
   {
@@ -908,20 +950,20 @@ async function liveChecks(who: {
   const markAbsent = (studentId: string) =>
     driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: studentId, p_type: 'absent' });
   try {
-    await markAbsent(IDS.student1);
+    await markAbsent(S.student1);
     {
-      const { data: one } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student1 });
-      const { data: two } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student2 });
+      const { data: one } = await parentA.rpc('parent_child_live', { p_student_id: S.student1 });
+      const { data: two } = await parentA.rpc('parent_child_live', { p_student_id: S.student2 });
       check('Child 1 marked absent: Parent A sees no bus on child 1’s map', one?.[0]?.last_event === 'absent' && one?.[0]?.bus_lat == null);
       check('Child 2 still waiting: Parent A still sees the bus on child 2’s map', two?.[0]?.bus_lat != null);
       const { data: may } = await parentA.rpc('can_listen_trip', { p_topic: topic });
       check('Parent A may still join the channel while child 2 waits', may === true);
     }
-    await markAbsent(IDS.student2);
+    await markAbsent(S.student2);
     {
       const { data: may } = await parentA.rpc('can_listen_trip', { p_topic: topic });
       check('Both children done: Parent A may no longer join the channel', may !== true);
-      const { data } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student2 });
+      const { data } = await parentA.rpc('parent_child_live', { p_student_id: S.student2 });
       check('Both children done: Parent A sees no bus position', data?.[0]?.bus_lat == null);
     }
   } finally {
@@ -964,11 +1006,11 @@ async function avatarChecks(who: {
       check('Parent A cannot change the driver’s avatar', data?.avatar !== 'd05');
     }
     {
-      await adminB.from('students').update({ avatar: 'k07' }).eq('id', IDS.student1);
-      const { data } = await service.from('students').select('avatar').eq('id', IDS.student1).single();
+      await adminB.from('students').update({ avatar: 'k07' }).eq('id', S.student1);
+      const { data } = await service.from('students').select('avatar').eq('id', S.student1).single();
       check('Admin B cannot change a School A student’s avatar', data?.avatar !== 'k07');
-      const { error } = await adminA.from('students').update({ avatar: 'k07' }).eq('id', IDS.student1);
-      const { data: after } = await service.from('students').select('avatar').eq('id', IDS.student1).single();
+      const { error } = await adminA.from('students').update({ avatar: 'k07' }).eq('id', S.student1);
+      const { data: after } = await service.from('students').select('avatar').eq('id', S.student1).single();
       check('Admin A can pick a School A student’s avatar (kids set)', !error && after?.avatar === 'k07', error?.message);
     }
     {
@@ -976,7 +1018,7 @@ async function avatarChecks(who: {
       check('The driver cannot read students (avatars included)', (data ?? []).length === 0);
     }
     {
-      const { data, error } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student1 });
+      const { data, error } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: S.student1 });
       check(
         'Trip running: Parent A sees ONLY an avatar key for their bus driver',
         !error && typeof data === 'string' && /^d(0[1-9]|1[0-2])$/.test(data),
@@ -984,21 +1026,21 @@ async function avatarChecks(who: {
       );
     }
     {
-      const { error } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student3 });
+      const { error } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: S.student3 });
       check('Parent A cannot ask about Parent B’s child’s driver', Boolean(error));
       const { error: other } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.studentB1 });
       check('Parent A cannot ask about a School B child’s driver', Boolean(other));
     }
     {
-      await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'absent' });
-      const { data } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: IDS.student1 });
+      await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: S.student1, p_type: 'absent' });
+      const { data } = await parentA.rpc('parent_bus_driver_avatar', { p_student_id: S.student1 });
       check('Child marked absent: Parent A no longer sees the driver’s avatar', data === null, String(data));
     }
   } finally {
     await service.from('trip_events').delete().eq('trip_id', tripId);
     await service.from('profiles').update({ avatar: null }).eq('id', parentAId);
     if (driverRow) await service.from('profiles').update({ avatar: null }).eq('id', driverRow.id);
-    await service.from('students').update({ avatar: null }).eq('id', IDS.student1);
+    await service.from('students').update({ avatar: null }).eq('id', S.student1);
   }
 }
 
@@ -1057,17 +1099,17 @@ async function alertChecks(who: {
     ] as const) {
       const state = await client.rpc('trip_tick_state', { p_trip_id: tripId });
       const claim = await client.rpc('trip_claim_eta', { p_trip_id: tripId, p_every_seconds: 30 });
-      const recipients = await client.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [IDS.student1] });
+      const recipients = await client.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [S.student1] });
       check(`${name} cannot use the server-only trip functions`, Boolean(state.error) && Boolean(claim.error) && Boolean(recipients.error));
     }
     await seesNothing(parentA, 'Parent A', 'push_log');
     {
       // Alerts about child 1 go only to child 1's parents; alerts about Parent B's child never to Parent A.
-      const { data: one } = await service.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [IDS.student1] });
-      const { data: three } = await service.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [IDS.student3] });
+      const { data: one } = await service.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [S.student1] });
+      const { data: three } = await service.rpc('trip_alert_recipients', { p_trip_id: tripId, p_student_ids: [S.student3] });
       // The truth, read with the service key: every parent linked to child 1 (Parent A, plus any extra
       // test parent the owner linked for a phone test).
-      const { data: links } = await service.from('parent_links').select('parent_id').eq('student_id', IDS.student1);
+      const { data: links } = await service.from('parent_links').select('parent_id').eq('student_id', S.student1);
       const childOneParents = new Set((links ?? []).map((r) => r.parent_id));
       check(
         'Alerts about child 1 go only to child 1’s own parents (Parent A included)',
@@ -1080,19 +1122,19 @@ async function alertChecks(who: {
     section('Arrival times (Phase 5)');
     const etaAt = new Date(Date.now() + 7 * 60_000).toISOString();
     await service.from('stop_etas').upsert([
-      { trip_id: tripId, student_id: IDS.student1, school_id: IDS.schoolA, eta_at: etaAt, approximate: false },
-      { trip_id: tripId, student_id: IDS.student3, school_id: IDS.schoolA, eta_at: etaAt, approximate: false },
+      { trip_id: tripId, student_id: S.student1, school_id: IDS.schoolA, eta_at: etaAt, approximate: false },
+      { trip_id: tripId, student_id: S.student3, school_id: IDS.schoolA, eta_at: etaAt, approximate: false },
     ]);
     {
-      const { data } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student1 });
+      const { data } = await parentA.rpc('parent_child_live', { p_student_id: S.student1 });
       check('Parent A sees the arrival time at their own home', data?.[0]?.eta_at != null);
-      const { data: other, error } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student3 });
+      const { data: other, error } = await parentA.rpc('parent_child_live', { p_student_id: S.student3 });
       check('Parent A cannot see the arrival time at Parent B’s home', Boolean(error) && !other?.length);
       await seesNothing(parentA, 'Parent A', 'stop_etas');
     }
-    await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'absent' });
+    await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: S.student1, p_type: 'absent' });
     {
-      const { data } = await parentA.rpc('parent_child_live', { p_student_id: IDS.student1 });
+      const { data } = await parentA.rpc('parent_child_live', { p_student_id: S.student1 });
       check('Child 1 absent: no arrival time shown any more', data?.[0]?.eta_at == null);
     }
   } finally {
@@ -1115,7 +1157,7 @@ async function todayDashboardChecks(who: {
   section('School admin Today dashboard (Phase 6)');
   const eventId = crypto.randomUUID();
   try {
-    await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.student1, p_type: 'picked_up', p_event_id: eventId });
+    await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: S.student1, p_type: 'picked_up', p_event_id: eventId });
     {
       const { data, error } = await adminA.rpc('admin_today');
       const row = (data ?? []).find((r) => r.route_id === ROUTE_A);
@@ -1127,7 +1169,7 @@ async function todayDashboardChecks(who: {
     }
     {
       const { data, error } = await adminA.rpc('admin_route_today', { p_route_id: ROUTE_A });
-      const first = (data ?? []).find((r) => r.student_id === IDS.student1);
+      const first = (data ?? []).find((r) => r.student_id === S.student1);
       check(
         'School A admin sees each child’s status on the route',
         !error && (data ?? []).length === 4 && first?.last_event === 'picked_up',
