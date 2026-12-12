@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
+import { NameField } from '@/components/ui/NameField';
 import { Notice } from '@/components/ui/Notice';
 import { useRouter } from '@/i18n/navigation';
 import { saveDriver } from '@/lib/actions/drivers';
@@ -107,15 +108,14 @@ export function DriverForm({ driver }: { driver?: DriverValues }) {
   return (
     <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <SectionCard icon={<PenLine className="size-4" />} title={t('details')}>
-        <Field
+        <NameField
           label={t('name')}
           value={fullName}
           error={err('fullName')}
-          onChange={(e) => {
+          onValue={(value) => {
             setSaved(false);
-            setFullName(e.target.value);
+            setFullName(value);
           }}
-          autoComplete="off"
         />
         <Field
           label={t('phone')}

@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import type { ActionError } from '@/lib/actions/result';
 import { authPhone, deriveDriverPassword, deriveParentPassword, driverEmail } from '@/lib/auth/driver-credentials';
 import { driverPinPepper } from '@/lib/env.server';
+import { cleanPersonName, personNameOk } from '@/lib/names';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import type { AppLocale } from '@/types/database';
 
@@ -132,6 +133,10 @@ export async function ensureParentAccount(input: {
   fullName: string;
   phone: string;
 }): Promise<AccountResult<{ id: string; created: boolean }>> {
+  // Name rule (migration 0020): UPPERCASE A–Z; an empty name is allowed for a parent.
+  const fullName = cleanPersonName(input.fullName);
+  if (fullName !== '' && !personNameOk(fullName)) return fail('nameInvalid');
+  input = { ...input, fullName };
   const admin = createAdminSupabase();
   const { data: existing } = await admin
     .from('profiles')

@@ -38,7 +38,10 @@
     "undo": "Geri al",
     "listSeparator": ", ",
     "logoutTitle": "Çıkış yapılsın mı?",
-    "logoutBody": "Geri dönmek için telefon numaranız ve PIN’iniz gerekir."
+    "logoutBody": "Geri dönmek için telefon numaranız ve PIN’iniz gerekir.",
+    "fixName": "Adı düzelt",
+    "fixNameHint": "Bu ad İngilizce büyük harflerle değil. İngilizce harflerle yeniden yazın.",
+    "nameRuleHint": "Yalnızca İngilizce büyük harfler (A–Z)."
   },
   "roles": {
     "owner": "Platform sahibi",
@@ -496,7 +499,12 @@
     "csvNotText": "Bu bir CSV UTF-8 dosyası değil. Excel'de Farklı kaydet → \"CSV UTF-8\" seçin.",
     "joinPhoneWrong": "Bu, okulun sizin için kayıtlı numarası değil. {tries, plural, one {# deneme kaldı.} other {# deneme kaldı.}}",
     "pinTooEasy": "Bu PIN tahmin edilmesi çok kolay. Başka 4 rakam seçin.",
-    "joinLoginLater": "PIN’iniz kaydedildi. Telefon numaranız ve PIN’inizle giriş yapın."
+    "joinLoginLater": "PIN’iniz kaydedildi. Telefon numaranız ve PIN’inizle giriş yapın.",
+    "nameInvalid": "Adı yalnızca İngilizce büyük harflerle (A–Z) ve boşlukla yazın.",
+    "genderRequired": "Erkek ya da kız seçin.",
+    "studentDuplicate": "Bu çocuk uygulamada zaten var (aynı ad, sınıf, cinsiyet ve veli adı).",
+    "childHasParent": "Bu çocuklardan biri başka bir veliye bağlı. Bir çocuğun yalnızca bir velisi olabilir.",
+    "passwordWrong": "Şifre yanlış. Kendi giriş şifrenizi yazın."
   },
   "share": {
     "copy": "Kopyala",
@@ -609,7 +617,22 @@
     "colHome": "Ev işareti",
     "colRoute": "Güzergâh",
     "noRoute": "Güzergâh yok",
-    "import": "Dosyadan içe aktar"
+    "import": "Dosyadan içe aktar",
+    "openExisting": "Kayıtlı öğrenciyi aç",
+    "gender": "Erkek veya kız",
+    "genders": {
+      "boy": "Erkek",
+      "girl": "Kız"
+    },
+    "genderMissing": "Erkek/kız seçilmemiş",
+    "chipFix": "Düzeltilmeli",
+    "changeParent": "Veliyi değiştir",
+    "setParent": "Veli seç",
+    "changeParentBody": "Her öğrencinin tek bir veli girişi vardır. Yeni veli bu çocuğu görür, eski veli görmez.",
+    "changeParentNone": "Bu okulda henüz başka veli yok. Önce veliyi ekleyin.",
+    "yourPassword": "Şifreniz",
+    "yourPasswordHint": "Sizin olduğunuzdan emin olmak için.",
+    "changeParentSave": "Veliyi değiştir"
   },
   "parents": {
     "title": "Veliler",
@@ -934,7 +957,12 @@
       "parent_mismatch": "Veli eşleştirilemedi",
       "name_missing": "Öğrenci adı boş",
       "save_failed": "Kaydedilemedi: tekrar deneyin",
-      "generic": "Eklenemedi: tekrar deneyin"
+      "generic": "Eklenemedi: tekrar deneyin",
+      "nameInvalid": "Ad İngilizce büyük harflerle olmalı (A–Z)",
+      "genderMissing": "Cinsiyet: boy veya girl yazın",
+      "name_invalid": "Ad İngilizce büyük harflerle olmalı (A–Z)",
+      "gender_missing": "Cinsiyet: boy veya girl yazın",
+      "student_duplicate": "Bu çocuk zaten kayıtlı"
     }
   },
   "invite": {

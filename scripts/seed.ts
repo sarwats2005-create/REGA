@@ -90,34 +90,39 @@ async function main(): Promise<void> {
 
   {
     const { error } = await admin.from('profiles').upsert([
-      { id: ownerId, school_id: null, full_name: 'Test Owner', role: 'owner', locale: 'ckb' },
-      { id: adminAId, school_id: IDS.schoolA, full_name: 'Test Admin A', role: 'admin', locale: 'ckb' },
-      { id: adminBId, school_id: IDS.schoolB, full_name: 'Test Admin B', role: 'admin', locale: 'ckb' },
-      { id: driverId, school_id: IDS.schoolA, full_name: 'Test Driver 1', phone: DRIVER_PHONE, role: 'driver', locale: 'ckb' },
-      { id: parentAId, school_id: IDS.schoolA, full_name: 'Test Parent A', phone: PARENT_A_PHONE, role: 'parent', locale: 'ckb' },
-      { id: parentBId, school_id: IDS.schoolA, full_name: 'Test Parent B', phone: PARENT_B_PHONE, role: 'parent', locale: 'ckb' },
-      { id: parentB1Id, school_id: IDS.schoolB, full_name: 'Test Parent B1', phone: PARENT_B1_PHONE, role: 'parent', locale: 'ckb' },
+      { id: ownerId, school_id: null, full_name: 'TEST OWNER', role: 'owner', locale: 'ckb' },
+      { id: adminAId, school_id: IDS.schoolA, full_name: 'TEST ADMIN A', role: 'admin', locale: 'ckb' },
+      { id: adminBId, school_id: IDS.schoolB, full_name: 'TEST ADMIN B', role: 'admin', locale: 'ckb' },
+      { id: driverId, school_id: IDS.schoolA, full_name: 'TEST DRIVER ONE', phone: DRIVER_PHONE, role: 'driver', locale: 'ckb' },
+      { id: parentAId, school_id: IDS.schoolA, full_name: 'TEST PARENT A', phone: PARENT_A_PHONE, role: 'parent', locale: 'ckb' },
+      { id: parentBId, school_id: IDS.schoolA, full_name: 'TEST PARENT B', phone: PARENT_B_PHONE, role: 'parent', locale: 'ckb' },
+      { id: parentB1Id, school_id: IDS.schoolB, full_name: 'TEST PARENT B ONE', phone: PARENT_B1_PHONE, role: 'parent', locale: 'ckb' },
     ]);
     if (error) fail('profiles', error);
   }
 
   // ── students with homes, each saved together with its parent (one database transaction) ──
   {
-    const parentsOf = (studentId: string): string[] => [
-      ...((PARENT_A_CHILDREN as readonly string[]).includes(studentId) ? [parentAId] : []),
-      ...((PARENT_B_CHILDREN as readonly string[]).includes(studentId) ? [parentBId] : []),
-      ...((PARENT_B1_CHILDREN as readonly string[]).includes(studentId) ? [parentB1Id] : []),
-    ];
+    // One parent per student (migration 0020).
+    const parentOf = (studentId: string): string | null =>
+      (PARENT_A_CHILDREN as readonly string[]).includes(studentId)
+        ? parentAId
+        : (PARENT_B_CHILDREN as readonly string[]).includes(studentId)
+          ? parentBId
+          : (PARENT_B1_CHILDREN as readonly string[]).includes(studentId)
+            ? parentB1Id
+            : null;
     for (const s of STUDENTS) {
       const { error } = await admin.rpc('server_upsert_student', {
         p_id: s.id,
         p_school_id: s.school,
         p_full_name: s.name,
         p_grade: s.grade,
+        p_gender: s.gender,
         p_address_note: s.note,
         p_lat: s.home[1],
         p_lng: s.home[0],
-        p_parent_ids: parentsOf(s.id),
+        p_parent_id: parentOf(s.id),
       });
       if (error) fail(`student ${s.name}`, error);
     }

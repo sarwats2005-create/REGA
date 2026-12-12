@@ -38,7 +38,10 @@
     "undo": "Undo",
     "listSeparator": ", ",
     "logoutTitle": "Log out?",
-    "logoutBody": "You need your mobile number and PIN to come back."
+    "logoutBody": "You need your mobile number and PIN to come back.",
+    "fixName": "Fix name",
+    "fixNameHint": "This name is not in English capitals. Type it again in English letters.",
+    "nameRuleHint": "English capital letters only (A–Z)."
   },
   "roles": {
     "owner": "Platform owner",
@@ -496,7 +499,12 @@
     "csvNotText": "This is not a CSV UTF-8 file. In Excel choose Save as → \"CSV UTF-8\".",
     "joinPhoneWrong": "This is not the number the school has for you. {tries, plural, one {# try left.} other {# tries left.}}",
     "pinTooEasy": "This PIN is too easy to guess. Pick 4 other digits.",
-    "joinLoginLater": "Your PIN is saved. Log in with your mobile number and PIN."
+    "joinLoginLater": "Your PIN is saved. Log in with your mobile number and PIN.",
+    "nameInvalid": "Write the name in English capital letters (A–Z) and spaces only.",
+    "genderRequired": "Choose boy or girl.",
+    "studentDuplicate": "This child is already in the app (same name, class, boy/girl and parent name).",
+    "childHasParent": "One of these children already belongs to another parent. A child can have only one parent.",
+    "passwordWrong": "That password is not right. Type your own login password."
   },
   "share": {
     "copy": "Copy",
@@ -609,7 +617,22 @@
     "colHome": "Home pin",
     "colRoute": "Route",
     "noRoute": "No route",
-    "import": "Import from a file"
+    "import": "Import from a file",
+    "openExisting": "Open the student already saved",
+    "gender": "Boy or girl",
+    "genders": {
+      "boy": "Boy",
+      "girl": "Girl"
+    },
+    "genderMissing": "Boy or girl missing",
+    "chipFix": "Needs fixing",
+    "changeParent": "Change parent",
+    "setParent": "Choose a parent",
+    "changeParentBody": "A student has one parent login. The new parent will see this child; the old parent will not.",
+    "changeParentNone": "No other parent in this school yet. Add the parent first.",
+    "yourPassword": "Your password",
+    "yourPasswordHint": "To be sure it is you.",
+    "changeParentSave": "Change parent"
   },
   "parents": {
     "title": "Parents",
@@ -934,7 +957,12 @@
       "parent_mismatch": "Parent could not be matched",
       "name_missing": "Student name is empty",
       "save_failed": "Could not be saved: try again",
-      "generic": "Could not be added: try again"
+      "generic": "Could not be added: try again",
+      "nameInvalid": "Name must be in English capital letters (A–Z)",
+      "genderMissing": "Gender: write boy or girl",
+      "name_invalid": "Name must be in English capital letters (A–Z)",
+      "gender_missing": "Gender: write boy or girl",
+      "student_duplicate": "This child is already here"
     }
   },
   "invite": {

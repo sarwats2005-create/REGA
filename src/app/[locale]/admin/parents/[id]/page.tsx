@@ -45,7 +45,7 @@ export default async function ParentPage({ params }: { params: Params }) {
   const supabase = await createServerSupabase();
   const [{ data: parent, error }, { data: links }, { data: students }, { data: loginLinks }] = await Promise.all([
     supabase.from('profiles').select('id, full_name, phone, active, role, pin_set_at, last_login_at').eq('id', id).maybeSingle(),
-    supabase.from('parent_links').select('student_id').eq('parent_id', id),
+    supabase.from('parent_links').select('student_id, parent_id'),
     supabase.from('students_admin').select('id, full_name, grade, active, home_lat').order('full_name'),
     supabase.from('login_links').select('opened_at, used_at').eq('parent_id', id).order('created_at', { ascending: false }).limit(1),
   ]);
@@ -57,7 +57,9 @@ export default async function ParentPage({ params }: { params: Params }) {
     );
   }
   if (!parent || parent.role !== 'parent') notFound();
-  const linked = new Set((links ?? []).map((l) => l.student_id));
+  const linked = new Set((links ?? []).filter((l) => l.parent_id === id).map((l) => l.student_id));
+  // One parent per child (owner 2026-12-12): a child of another parent is not offered here.
+  const hasOtherParent = new Set((links ?? []).filter((l) => l.parent_id !== id).map((l) => l.student_id));
   const [studentAvatars, profileAvatars] = await Promise.all([loadAvatars(supabase, 'students'), loadAvatars(supabase, 'profiles')]);
   const kids = (students ?? []).filter((s) => linked.has(s.id));
   // Each child's first active route name, for the line under the name.
@@ -161,7 +163,7 @@ export default async function ParentPage({ params }: { params: Params }) {
         }}
         // Active children, plus any turned-off child still linked (so it can be unticked).
         students={(students ?? [])
-          .filter((s) => s.active || linked.has(s.id))
+          .filter((s) => (s.active || linked.has(s.id)) && !hasOtherParent.has(s.id))
           .map((s) => ({ id: s.id, fullName: s.full_name, grade: s.grade, avatar: studentAvatars.get(s.id) ?? null }))}
       />
       <ConfirmButton

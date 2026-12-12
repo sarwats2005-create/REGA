@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field, SelectField } from '@/components/ui/Field';
+import { NameField } from '@/components/ui/NameField';
 import { Notice } from '@/components/ui/Notice';
 import { useRouter } from '@/i18n/navigation';
 import { localeNames, locales, type Locale } from '@/i18n/routing';
@@ -153,7 +154,7 @@ export function SchoolForm({ school }: { school?: SchoolValues }) {
         <Card>
           <CardHeader icon={<UserPlus className="size-5" />} tone="purple" title={t('firstAdmin')} hint={t('firstAdminHint')} />
           <div className="mt-4 flex flex-col gap-4">
-            <Field label={t('adminName')} value={adminName} error={err('adminName')} onChange={(e) => setAdminName(e.target.value)} autoComplete="off" />
+            <NameField label={t('adminName')} value={adminName} error={err('adminName')} onValue={setAdminName} />
             <Field
               label={t('adminEmail')}
               type="email"

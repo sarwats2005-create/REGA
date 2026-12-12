@@ -29,7 +29,13 @@ export default async function NewParentPage({
   const preselect = typeof student === 'string' && z.guid().safeParse(student).success ? student : undefined;
 
   const supabase = await createServerSupabase();
-  const { data: students } = await supabase.from('students_admin').select('id, full_name, grade').eq('active', true).order('full_name');
+  const [{ data: allStudents }, { data: links }] = await Promise.all([
+    supabase.from('students_admin').select('id, full_name, grade').eq('active', true).order('full_name'),
+    supabase.from('parent_links').select('student_id'),
+  ]);
+  // One parent per child (owner 2026-12-12): only children with no parent yet can be picked.
+  const taken = new Set((links ?? []).map((l) => l.student_id));
+  const students = allStudents?.filter((s) => !taken.has(s.id)) ?? [];
   const avatars = await loadAvatars(supabase, 'students');
   // Coming from a student's page: "Back" returns there.
   const back = preselect ? `/admin/students/${preselect}` : '/admin/parents';

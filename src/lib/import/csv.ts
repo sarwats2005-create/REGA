@@ -5,7 +5,17 @@
 export const CSV_MAX_BYTES = 1_000_000;
 export const CSV_MAX_ROWS = 2_000;
 
-export const CSV_COLUMNS = ['parent_phone', 'parent_name', 'student_name', 'grade', 'home_lat', 'home_lng', 'address_note', 'route_name'] as const;
+export const CSV_COLUMNS = [
+  'parent_phone',
+  'parent_name',
+  'student_name',
+  'gender',
+  'grade',
+  'home_lat',
+  'home_lng',
+  'address_note',
+  'route_name',
+] as const;
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
 /** Extra columns of the "problem rows" download: ignored, so that file can be fixed and uploaded again. */
 export const CSV_IGNORED = ['row', 'problem'] as const;

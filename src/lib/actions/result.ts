@@ -39,6 +39,11 @@ export const ACTION_ERRORS = [
   'joinPhoneWrong',
   'pinTooEasy',
   'joinLoginLater',
+  'nameInvalid',
+  'genderRequired',
+  'studentDuplicate',
+  'childHasParent',
+  'passwordWrong',
 ] as const;
 
 export type ActionError = (typeof ACTION_ERRORS)[number];
@@ -62,8 +67,16 @@ export function fail(error: ActionError, field?: string, values?: Record<string,
 }
 
 /** Turns a database error into a plain error name. */
-export function dbError(error: { code?: string; message?: string } | null | undefined): ActionFail {
+export function dbError(error: { code?: string; message?: string; details?: string } | null | undefined): ActionFail {
   const message = error?.message ?? '';
+  // Migration 0020. A duplicate carries the existing student's id, so the screen can open it.
+  if (message.includes('student_duplicate')) {
+    const existingId = /^[0-9a-f-]{36}$/i.test(error?.details ?? '') ? (error?.details ?? '') : '';
+    return fail('studentDuplicate', 'fullName', existingId ? { studentId: existingId } : undefined);
+  }
+  if (message.includes('name_invalid')) return fail('nameInvalid', 'fullName');
+  if (message.includes('gender_missing')) return fail('genderRequired', 'gender');
+  if (message.includes('parent_links_one_parent')) return fail('childHasParent', 'children');
   if (message.includes('bus_limit_reached')) return fail('busLimit');
   if (message.includes('too_many_stops')) return fail('tooManyStops');
   if (message.includes('student_needs_parent')) return fail('childNeedsParent');

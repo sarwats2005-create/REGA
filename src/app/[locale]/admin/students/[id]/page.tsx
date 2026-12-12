@@ -22,6 +22,8 @@ import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { personNameOk } from '@/lib/names';
+import { ChangeParentButton } from '../ChangeParentButton';
 import { LocationLinkCard } from '../LocationLinkCard';
 import { StudentForm } from '../StudentForm';
 
@@ -54,10 +56,12 @@ export default async function StudentPage({ params }: { params: Params }) {
   }
   if (!student) notFound();
 
-  const [{ data: links }, { data: stops }, center] = await Promise.all([
+  const [{ data: links }, { data: stops }, center, { data: schoolParents }] = await Promise.all([
     supabase.from('parent_links').select('parent_id').eq('student_id', id),
     supabase.from('route_stops').select('route_id, stop_order').eq('student_id', id),
     schoolMapCenter(supabase, profile.school_id ?? ''),
+    // For "Change parent": every active parent of this school (RLS shows only this school).
+    supabase.from('profiles').select('id, full_name, phone').eq('role', 'parent').eq('active', true).order('full_name'),
   ]);
   const parentIds = (links ?? []).map((l) => l.parent_id);
   const routeIds = (stops ?? []).map((s) => s.route_id);
@@ -100,6 +104,8 @@ export default async function StudentPage({ params }: { params: Params }) {
               <>
                 {home ? <Pill tone="green">{t('students.homeSet')}</Pill> : <Pill tone="orange">{t('students.noHome')}</Pill>}
                 <Pill tone={(parents ?? []).length ? 'gray' : 'orange'}>{t('students.parentsCount', { count: (parents ?? []).length })}</Pill>
+                {!student.gender ? <Pill tone="orange">{t('students.genderMissing')}</Pill> : null}
+                {!personNameOk(student.full_name) ? <Pill tone="orange">{t('common.fixName')}</Pill> : null}
               </>
             }
           />
@@ -108,6 +114,7 @@ export default async function StudentPage({ params }: { params: Params }) {
               id: student.id,
               fullName: student.full_name,
               grade: student.grade,
+              gender: student.gender,
               addressNote: student.address_note,
               home,
             }}
@@ -139,6 +146,13 @@ export default async function StudentPage({ params }: { params: Params }) {
               ))}
             </ul>
             {student.active ? (
+              <ChangeParentButton
+                studentId={student.id}
+                currentParentId={parentIds[0] ?? null}
+                parents={(schoolParents ?? []).map((p) => ({ id: p.id, fullName: p.full_name, phone: p.phone }))}
+              />
+            ) : null}
+            {student.active && parentIds.length === 0 ? (
               <Link href={`/admin/parents/new?student=${student.id}`} className="add-row">
                 <UserPlus aria-hidden className="size-5" />
                 {t('students.addParent')}

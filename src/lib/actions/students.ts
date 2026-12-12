@@ -1,13 +1,14 @@
 'use server';
 
 import { createHash, randomBytes } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 import { refresh } from 'next/cache';
 import { getFormatter } from 'next-intl/server';
 import { z } from 'zod';
 import { ensureParentAccount } from '@/lib/accounts';
 import { getAdminContext } from '@/lib/auth/guards';
 import { dbError, fail, ok, type ActionResult } from '@/lib/actions/result';
-import { siteUrl } from '@/lib/env';
+import { siteUrl, supabaseAnonKey, supabaseUrl } from '@/lib/env';
 import { toE164 } from '@/lib/phone';
 import { firstIssue, StudentInput } from '@/lib/validation';
 
@@ -34,7 +35,7 @@ export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id:
     return fail(issue.error, issue.field);
   }
   const input = parsed.data;
-  const base = { full_name: input.fullName, grade: input.grade, address_note: input.addressNote };
+  const base = { full_name: input.fullName, grade: input.grade, gender: input.gender, address_note: input.addressNote };
   const now = new Date().toISOString();
 
   if (input.id) {
@@ -67,11 +68,24 @@ export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id:
 
   // New student: a parent is required. Check/create the parent first, so a wrong number stops everything.
   let parentId: string | null = null;
+  let parentName = input.parentName ?? '';
   if (input.parentId) {
-    const { data: parent } = await ctx.supabase.from('profiles').select('id, role').eq('id', input.parentId).maybeSingle();
+    const { data: parent } = await ctx.supabase.from('profiles').select('id, role, full_name').eq('id', input.parentId).maybeSingle();
     if (!parent || parent.role !== 'parent') return fail('notAllowed', 'parentPhone');
     parentId = parent.id;
-  } else {
+    parentName = parent.full_name;
+  }
+  // Same child already here? Say so before any new parent login is made (the database checks again).
+  const { data: existing } = await ctx.supabase.rpc('student_duplicate_of', {
+    p_school_id: ctx.schoolId,
+    p_full_name: input.fullName,
+    p_grade: input.grade,
+    p_gender: input.gender,
+    p_parent_name: parentName,
+    p_except: null,
+  });
+  if (existing) return fail('studentDuplicate', 'fullName', { studentId: existing });
+  if (!parentId) {
     const phone = toE164(input.parentPhone ?? '');
     if (!phone) return fail('phoneInvalid', 'parentPhone');
     const parent = await ensureParentAccount({ schoolId: ctx.schoolId, fullName: input.parentName ?? '', phone });
@@ -82,14 +96,52 @@ export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id:
   const { data, error } = await ctx.supabase.rpc('admin_create_student', {
     p_full_name: input.fullName,
     p_grade: input.grade,
+    p_gender: input.gender,
     p_address_note: input.addressNote,
     p_lat: input.home?.lat ?? null,
     p_lng: input.home?.lng ?? null,
-    p_parent_ids: [parentId],
+    p_parent_id: parentId,
   });
   if (error || !data) return dbError(error);
   refresh();
   return ok({ id: data });
+}
+
+/**
+ * Moves a student to another parent of the same school (owner 2026-12-12: a student has ONE parent,
+ * and changing it needs the admin's own password). The password is checked on a throw-away login
+ * that keeps no session and never touches the admin's own login.
+ */
+export async function changeStudentParent(raw: {
+  studentId: string;
+  parentId: string;
+  password: string;
+}): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return fail('notAllowed');
+  const parsed = z
+    .object({ studentId: z.guid(), parentId: z.guid(), password: z.string().min(1).max(200) })
+    .safeParse(raw);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.path[0] === 'password' ? 'passwordWrong' : 'notAllowed', 'password');
+  const input = parsed.data;
+
+  const { data: me } = await ctx.supabase.auth.getUser();
+  const email = me.user?.email;
+  if (!email || me.user?.id !== ctx.profile.id) return fail('notAllowed');
+  const check = createClient(supabaseUrl(), supabaseAnonKey(), {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { data: signedIn, error: wrong } = await check.auth.signInWithPassword({ email, password: input.password });
+  if (wrong || signedIn.user?.id !== ctx.profile.id) return fail('passwordWrong', 'password');
+  await check.auth.signOut({ scope: 'local' });
+
+  const { error } = await ctx.supabase.rpc('admin_change_student_parent', {
+    p_student_id: input.studentId,
+    p_parent_id: input.parentId,
+  });
+  if (error) return dbError(error);
+  refresh();
+  return ok(null);
 }
 
 export async function setStudentActive(studentId: string, active: boolean): Promise<ActionResult> {

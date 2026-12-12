@@ -32,12 +32,13 @@ const STEP_MS = 5000;
 const WAIT_AT_STOP_MS = 20_000;
 const TICK_MS = 15_000;
 
-// Made-up names (first name + father's name), not real children.
+// Made-up names (first name + father's name), not real children. UPPERCASE English letters only
+// (name rule, migration 0020). Even places are boys, odd places girls.
 const NAMES = [
-  'ئاراس کەریم', 'ڕێزان عومەر', 'هێمن ئەحمەد', 'لاڤین سەردار', 'دیار جەمال',
-  'ژینۆ ڕەزا', 'کاروان فەرهاد', 'شیلان ئازاد', 'ئاکار حەسەن', 'ڤیان سالار',
-  'ڕۆژگار نەوزاد', 'هەڵاڵە کامەران', 'ئەیاز شێرزاد', 'دانیا بەختیار', 'سەروەر ئیدریس',
-  'ڕاستی هاوڕێ', 'ئاوێر کۆسرەت', 'نیان بێستون', 'زانا قادر', 'تارا ڕێبوار',
+  'ARAS KARIM', 'REZAN OMAR', 'HEMIN AHMAD', 'LAVIN SARDAR', 'DIYAR JAMAL',
+  'ZHINO REZA', 'KARWAN FARHAD', 'SHILAN AZAD', 'AKAR HASAN', 'VIAN SALAR',
+  'ROZHGAR NAWZAD', 'HALALA KAMARAN', 'AYAZ SHERZAD', 'DANIA BAKHTYAR', 'SARWAR IDRIS',
+  'RASTI HAWRE', 'AWER KOSRAT', 'NIAN BESTON', 'ZANA QADIR', 'TARA REBWAR',
 ];
 const NOTES = [
   'دەرگای شین', 'نزیک نانەواخانە', 'خانووی گۆشە', 'تەنیشت مزگەوت', 'باڵەخانەی سپی، نهۆمی دووەم',
@@ -139,6 +140,7 @@ async function setup(line: LngLat[], cumulative: number[]): Promise<number[]> {
       lat,
       lng,
       note: NOTES[i % NOTES.length] ?? '',
+      gender: i % 2 === 0 ? ('boy' as const) : ('girl' as const),
       parent: PARENT_A_STOPS.includes(i + 1) ? parentId : otherParentId,
     };
   });
@@ -151,10 +153,11 @@ async function setup(line: LngLat[], cumulative: number[]): Promise<number[]> {
       p_school_id: IDS.schoolA,
       p_full_name: s.name,
       p_grade: s.grade,
+      p_gender: s.gender,
       p_address_note: s.note,
       p_lat: s.lat,
       p_lng: s.lng,
-      p_parent_ids: [s.parent],
+      p_parent_id: s.parent,
     });
     if (error) throw new Error(`Setup failed (${s.name}): ${error.message}`);
   }

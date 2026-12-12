@@ -13,6 +13,8 @@ export type AppLocale = 'ckb' | 'ar' | 'en' | 'tr';
 export type ImportBatchStatus = 'ready' | 'running' | 'done';
 export type ImportRowStatus = 'pending' | 'done' | 'skipped' | 'failed';
 export type HomeSetBy = 'admin' | 'parent';
+export type Gender = 'boy' | 'girl';
+export const GENDERS = ['boy', 'girl'] as const satisfies readonly Gender[];
 
 type NoArgs = Record<PropertyKey, never>;
 
@@ -127,6 +129,8 @@ export type Database = {
           home_set_at: string | null;
           home_set_by: HomeSetBy | null;
           avatar: string | null;
+          /** Migration 0020: required for new students; null only on old ones until an admin picks it. */
+          gender: Gender | null;
         };
         Insert: {
           id?: string;
@@ -140,6 +144,7 @@ export type Database = {
           home_set_at?: string | null;
           home_set_by?: HomeSetBy | null;
           avatar?: string | null;
+          gender?: Gender | null;
         };
         Update: {
           id?: string;
@@ -153,6 +158,7 @@ export type Database = {
           home_set_at?: string | null;
           home_set_by?: HomeSetBy | null;
           avatar?: string | null;
+          gender?: Gender | null;
         };
         Relationships: [];
       };
@@ -423,6 +429,7 @@ export type Database = {
           error: string | null;
           parent_id: string | null;
           student_id: string | null;
+          gender: Gender | null;
         };
         Insert: {
           batch_id: string;
@@ -431,6 +438,7 @@ export type Database = {
           parent_phone?: string | null;
           parent_name?: string;
           full_name?: string;
+          gender?: Gender | null;
           grade?: string;
           address_note?: string;
           lat?: number | null;
@@ -537,6 +545,7 @@ export type Database = {
           home_lng: number | null;
           home_set_at: string | null;
           home_set_by: HomeSetBy | null;
+          gender: Gender | null;
         };
         Relationships: [];
       };
@@ -744,23 +753,42 @@ export type Database = {
         Args: {
           p_full_name: string;
           p_grade: string;
+          p_gender: Gender;
           p_address_note: string;
           p_lat: number | null;
           p_lng: number | null;
-          p_parent_ids: string[];
+          p_parent_id: string;
         };
         Returns: string;
       };
+      admin_change_student_parent: {
+        Args: { p_student_id: string; p_parent_id: string };
+        Returns: undefined;
+      };
+      student_duplicate_of: {
+        Args: {
+          p_school_id: string;
+          p_full_name: string;
+          p_grade: string;
+          p_gender: Gender | null;
+          p_parent_name: string;
+          p_except: string | null;
+        };
+        Returns: string | null;
+      };
+      clean_person_name: { Args: { p_name: string }; Returns: string };
+      person_name_ok: { Args: { p_name: string }; Returns: boolean };
       server_upsert_student: {
         Args: {
           p_id: string;
           p_school_id: string;
           p_full_name: string;
           p_grade: string;
+          p_gender: Gender;
           p_address_note: string;
           p_lat: number | null;
           p_lng: number | null;
-          p_parent_ids: string[];
+          p_parent_id: string | null;
         };
         Returns: string;
       };

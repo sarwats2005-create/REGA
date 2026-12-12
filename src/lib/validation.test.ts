@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { firstIssue, StudentInput } from './validation';
 
-const base = { fullName: 'Test Student 1', grade: '3', addressNote: '', home: null };
+const base = { fullName: 'TEST STUDENT ONE', grade: '3', gender: 'boy' as const, addressNote: '', home: null };
 const uuid = '11111111-1111-4111-8111-111111111111';
 
 test('a new student without a parent fails with parentRequired', () => {

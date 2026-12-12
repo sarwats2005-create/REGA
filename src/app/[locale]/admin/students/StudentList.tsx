@@ -16,6 +16,8 @@ export interface StudentRow {
   grade: string;
   active: boolean;
   hasHome: boolean;
+  /** Something to fix (owner 2026-12-12): a name not in English capitals, or no Boy/Girl yet. */
+  fix: 'name' | 'gender' | null;
   /** Linked parents: name (may be empty) and the phone, ready to show. */
   parents: StudentParent[];
   routes: string[];
@@ -27,7 +29,7 @@ export interface StudentParent {
   phone: string;
 }
 
-type Filter = 'all' | 'noHome' | 'noParent' | 'off';
+type Filter = 'all' | 'fix' | 'noHome' | 'noParent' | 'off';
 
 /** Students: search + Add on one line, filter chips, then one card of rows (phone) or a table (computer). */
 export function StudentList({ students }: { students: StudentRow[] }) {
@@ -39,6 +41,7 @@ export function StudentList({ students }: { students: StudentRow[] }) {
   const active = students.filter((s) => s.active);
   const counts: Record<Filter, number> = {
     all: active.length,
+    fix: active.filter((s) => s.fix).length,
     noHome: active.filter((s) => !s.hasHome).length,
     noParent: active.filter((s) => s.parents.length === 0).length,
     off: students.length - active.length,
@@ -47,6 +50,7 @@ export function StudentList({ students }: { students: StudentRow[] }) {
   const digits = q.replace(/\D/g, '');
   const shown = students.filter((s) => {
     if (filter === 'off' ? s.active : !s.active) return false;
+    if (filter === 'fix' && !s.fix) return false;
     if (filter === 'noHome' && s.hasHome) return false;
     if (filter === 'noParent' && s.parents.length > 0) return false;
     if (!q) return true;
@@ -56,6 +60,7 @@ export function StudentList({ students }: { students: StudentRow[] }) {
 
   const chips: { key: Filter; label: string }[] = [
     { key: 'all', label: t('chipAll') },
+    ...(counts.fix > 0 ? [{ key: 'fix' as const, label: t('chipFix') }] : []),
     ...(counts.noHome > 0 ? [{ key: 'noHome' as const, label: t('noHome') }] : []),
     ...(counts.noParent > 0 ? [{ key: 'noParent' as const, label: t('chipNoParent') }] : []),
     ...(counts.off > 0 ? [{ key: 'off' as const, label: tc('off') }] : []),
@@ -77,6 +82,10 @@ export function StudentList({ students }: { students: StudentRow[] }) {
   const status = (s: StudentRow) =>
     !s.active ? (
       <Pill>{tc('off')}</Pill>
+    ) : s.fix === 'name' ? (
+      <Pill tone="orange">{tc('fixName')}</Pill>
+    ) : s.fix === 'gender' ? (
+      <Pill tone="orange">{t('genderMissing')}</Pill>
     ) : s.parents.length === 0 ? (
       <Pill tone="orange">{t('chipNoParent')}</Pill>
     ) : !s.hasHome ? (
@@ -140,6 +149,7 @@ export function StudentList({ students }: { students: StudentRow[] }) {
                         <Link href={`/admin/students/${s.id}`} className="row-link font-medium">
                           {s.fullName}
                         </Link>
+                        {s.active && s.fix ? <Pill tone="orange">{s.fix === 'name' ? tc('fixName') : t('genderMissing')}</Pill> : null}
                       </span>
                     </td>
                     <td className="text-muted">{s.grade || '—'}</td>

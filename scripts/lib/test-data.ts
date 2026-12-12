@@ -20,14 +20,20 @@ export const EMAILS = {
   adminB: 'admin.b@example.com',
 } as const;
 
-/** Homes in Erbil (School A) and Sulaymaniyah (School B). [lng, lat] */
+/**
+ * Homes in Erbil (School A) and Sulaymaniyah (School B). [lng, lat]
+ * Names follow the name rule (migration 0020): UPPERCASE A–Z and spaces, so numbers are written as words.
+ */
 export const STUDENTS = [
-  { id: IDS.student1, school: IDS.schoolA, name: 'Test Student 1', grade: '3', home: [44.0105, 36.2012], note: 'Test home 1 · blue gate' },
-  { id: IDS.student2, school: IDS.schoolA, name: 'Test Student 2', grade: '5', home: [44.0221, 36.1965], note: 'Test home 2 · next to the bakery' },
-  { id: IDS.student3, school: IDS.schoolA, name: 'Test Student 3', grade: '2', home: [44.0318, 36.1893], note: 'Test home 3 · white building, 2nd floor' },
-  { id: IDS.student4, school: IDS.schoolA, name: 'Test Student 4', grade: '4', home: [44.015, 36.182], note: 'Test home 4 · corner house' },
-  { id: IDS.studentB1, school: IDS.schoolB, name: 'Test Student B1', grade: '1', home: [45.437, 35.5613], note: 'School B test home' },
+  { id: IDS.student1, school: IDS.schoolA, name: 'TEST STUDENT ONE', grade: '3', gender: 'boy', home: [44.0105, 36.2012], note: 'Test home 1 · blue gate' },
+  { id: IDS.student2, school: IDS.schoolA, name: 'TEST STUDENT TWO', grade: '5', gender: 'girl', home: [44.0221, 36.1965], note: 'Test home 2 · next to the bakery' },
+  { id: IDS.student3, school: IDS.schoolA, name: 'TEST STUDENT THREE', grade: '2', gender: 'boy', home: [44.0318, 36.1893], note: 'Test home 3 · white building, 2nd floor' },
+  { id: IDS.student4, school: IDS.schoolA, name: 'TEST STUDENT FOUR', grade: '4', gender: 'girl', home: [44.015, 36.182], note: 'Test home 4 · corner house' },
+  { id: IDS.studentB1, school: IDS.schoolB, name: 'TEST STUDENT B ONE', grade: '1', gender: 'boy', home: [45.437, 35.5613], note: 'School B test home' },
 ] as const;
+
+/** Numbers as words, for fake names that need a number (names may not hold digits). */
+export const NUMBER_WORDS = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'] as const;
 
 /** Parent A → students 1 and 2.  Parent B → students 3 and 4.  Parent B1 (School B) → student B1. */
 export const PARENT_A_CHILDREN = [IDS.student1, IDS.student2] as const;

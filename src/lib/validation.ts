@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { PIN_PATTERN } from '@/lib/auth/driver-login-contract';
 import type { ActionError } from '@/lib/actions/result';
+import { cleanPersonName, personNameOk } from '@/lib/names';
+import { GENDERS } from '@/types/database';
 
 // Shapes of what the forms send. Used on the server (always) and in forms (for quick hints).
 // Plain-language errors come from FIELD_ERRORS, so the user sees "Type a name", not "too_small".
@@ -15,18 +17,37 @@ const text = (max: number) => z.string().trim().max(max);
 const name = (max: number) => z.string().trim().min(1).max(max);
 const point = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 
+/**
+ * A person's name (owner 2026-12-12): cleaned to UPPERCASE A–Z + single spaces, anything else refused
+ * with 'nameInvalid'. `required: false` allows an empty name (a parent added by phone only).
+ */
+const personName = (required = true) =>
+  z
+    .string()
+    .max(120)
+    .transform(cleanPersonName)
+    .superRefine((value, ctx) => {
+      if (value === '') {
+        if (required) ctx.addIssue({ code: 'custom', message: 'nameRequired' });
+      } else if (!personNameOk(value)) {
+        ctx.addIssue({ code: 'custom', message: 'nameInvalid' });
+      }
+    });
+
 export const StudentInput = z
   .object({
   id: id.nullable(),
-  fullName: name(120),
+  fullName: personName(),
   grade: text(20),
+  /** Required for every student, old ones included (owner 2026-12-12). */
+  gender: z.enum(GENDERS),
   addressNote: text(300),
   home: point.nullable(),
   /** Only on "add student": an existing parent of this school... */
   parentId: id.nullable().optional(),
   /** ...or a new parent (phone + name) to create. A new student needs one of the two. */
   parentPhone: text(40).optional(),
-  parentName: text(120).optional(),
+  parentName: personName(false).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.id === null && !value.parentId && !value.parentPhone) {
@@ -37,7 +58,7 @@ export type StudentInput = z.infer<typeof StudentInput>;
 
 export const ParentInput = z.object({
   id: id.nullable(),
-  fullName: text(120),
+  fullName: personName(false),
   phone: z.string().trim().min(1).max(40),
   studentIds: z.array(id).max(20),
 });
@@ -52,7 +73,7 @@ export type BusInput = z.infer<typeof BusInput>;
 
 export const DriverInput = z.object({
   id: id.nullable(),
-  fullName: name(120),
+  fullName: personName(),
   phone: z.string().trim().min(1).max(40),
   /** Required for a new driver or a new phone number; empty = keep the PIN. */
   pin: z.union([z.string().regex(PIN_PATTERN), z.literal('')]),
@@ -87,7 +108,7 @@ export type SchoolInput = z.infer<typeof SchoolInput>;
 
 export const StaffInput = z.object({
   schoolId: id,
-  fullName: name(120),
+  fullName: personName(),
   email: z.email().max(200),
 });
 export type StaffInput = z.infer<typeof StaffInput>;
@@ -116,6 +137,7 @@ const FIELD_ERRORS: Record<string, ActionError> = {
   startTime: 'timeInvalid',
   busLimit: 'busLimitInvalid',
   password: 'passwordShort',
+  gender: 'genderRequired',
   home: 'locationInvalid',
   lat: 'locationInvalid',
   lng: 'locationInvalid',
@@ -126,5 +148,8 @@ export function firstIssue(error: z.ZodError): { error: ActionError; field?: str
   const issue = error.issues[0];
   if (issue?.code === 'custom' && issue.message === 'parentRequired') return { error: 'parentRequired', field: 'parentPhone' };
   const field = typeof issue?.path[0] === 'string' ? issue.path[0] : undefined;
+  if (issue?.code === 'custom' && (issue.message === 'nameInvalid' || issue.message === 'nameRequired')) {
+    return { error: issue.message, field };
+  }
   return { error: (field && FIELD_ERRORS[field]) || 'generic', field };
 }

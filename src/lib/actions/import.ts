@@ -11,7 +11,7 @@ import { toE164 } from '@/lib/phone';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import { isMissingTable, readAll } from '@/lib/import/load.server';
 import type { ImportCheck, ImportProgress, ImportRowView } from '@/lib/import/types';
-import type { ImportRowStatus } from '@/types/database';
+import { GENDERS, type ImportRowStatus } from '@/types/database';
 
 // School admin: import parents and students from a CSV file (Phase D).
 // The server always reads and checks the file itself; it never trusts a plan sent by the page.
@@ -35,6 +35,7 @@ function view(row: PlannedRow): ImportRowView {
     parentPhone: row.parentPhone ?? '',
     parentName: row.parentName,
     fullName: row.fullName,
+    gender: row.genderText,
     grade: row.grade,
     addressNote: row.addressNote,
     lat: row.lat,
@@ -49,7 +50,6 @@ async function loadExisting(ctx: AdminContext, phones: string[]): Promise<Existi
   // Other schools are invisible to the admin, so a number taken elsewhere is looked up with the
   // service key. Only "same school or not" leaves this function, never the other school.
   const service = createAdminSupabase();
-  const parentPhoneById = new Map<string, string>();
   for (let i = 0; i < phones.length; i += 150) {
     const { data, error } = await service
       .from('profiles')
@@ -61,19 +61,21 @@ async function loadExisting(ctx: AdminContext, phones: string[]): Promise<Existi
       if (!p.phone) continue;
       const sameSchool = p.school_id === ctx.schoolId;
       existing.parentsByPhone.set(p.phone, { name: sameSchool ? (p.full_name ?? '') : '', sameSchool });
-      if (sameSchool) parentPhoneById.set(p.id, p.phone);
     }
   }
 
-  const [links, students] = await Promise.all([
+  // Every child of this school with its (one) parent's name: the owner's duplicate rule is
+  // name + grade + gender + parent name. An old child with no gender yet matches both.
+  const [links, students, parents] = await Promise.all([
     readAll((from, to) => ctx.supabase.from('parent_links').select('parent_id, student_id').range(from, to)),
-    readAll((from, to) => ctx.supabase.from('students').select('id, full_name').range(from, to)),
+    readAll((from, to) => ctx.supabase.from('students').select('id, full_name, grade, gender').range(from, to)),
+    readAll((from, to) => ctx.supabase.from('profiles').select('id, full_name').eq('role', 'parent').range(from, to)),
   ]);
-  const nameById = new Map(students.map((s) => [s.id, s.full_name]));
-  for (const link of links) {
-    const phone = parentPhoneById.get(link.parent_id);
-    const name = nameById.get(link.student_id);
-    if (phone && name) existing.studentKeys.add(studentKey(phone, name));
+  const parentNameById = new Map(parents.map((p) => [p.id, p.full_name]));
+  const parentNameOf = new Map(links.map((l) => [l.student_id, parentNameById.get(l.parent_id) ?? '']));
+  for (const s of students) {
+    const parentName = parentNameOf.get(s.id) ?? '';
+    for (const gender of s.gender ? [s.gender] : GENDERS) existing.studentKeys.add(studentKey(s.full_name, s.grade, gender, parentName));
   }
 
   const { data: routes, error } = await ctx.supabase.from('routes').select('id, name').eq('active', true);
@@ -153,6 +155,7 @@ export async function startImport(rawText: string): Promise<ActionResult<{ batch
     parent_phone: r.parentPhone,
     parent_name: r.parentName.slice(0, 120),
     full_name: r.fullName.slice(0, 120),
+    gender: r.gender,
     grade: r.grade.slice(0, 20),
     address_note: r.addressNote.slice(0, 300),
     lat: r.lat,

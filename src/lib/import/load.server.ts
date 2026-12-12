@@ -33,7 +33,7 @@ export async function loadImportResult(supabase: Db, batchId: string): Promise<I
   const rows = await readAll((from, to) =>
     supabase
       .from('import_rows')
-      .select('row_no, status, error, parent_phone, parent_name, full_name, grade, address_note, lat, lng, route_id, parent_id')
+      .select('row_no, status, error, parent_phone, parent_name, full_name, gender, grade, address_note, lat, lng, route_id, parent_id')
       .eq('batch_id', batchId)
       .order('row_no')
       .range(from, to),
@@ -62,6 +62,7 @@ export async function loadImportResult(supabase: Db, batchId: string): Promise<I
         parentPhone: r.parent_phone ?? '',
         parentName: r.parent_name,
         fullName: r.full_name,
+        gender: r.gender ?? '',
         grade: r.grade,
         addressNote: r.address_note,
         lat: r.lat,

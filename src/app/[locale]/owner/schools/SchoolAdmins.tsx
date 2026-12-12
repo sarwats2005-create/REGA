@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { ConfirmButton } from '@/components/ui/ConfirmButton';
 import { Field } from '@/components/ui/Field';
+import { NameField } from '@/components/ui/NameField';
 import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
 import { Sheet } from '@/components/ui/Sheet';
@@ -142,7 +143,7 @@ export function SchoolAdmins({ schoolId, admins }: { schoolId: string; admins: A
           </div>
         ) : (
           <form onSubmit={add} noValidate className="flex flex-col gap-4">
-            <Field label={t('adminName')} value={name} error={fieldError(problem, 'fullName', errorText)} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+            <NameField label={t('adminName')} value={name} error={fieldError(problem, 'fullName', errorText)} onValue={setName} />
             <Field
               label={t('adminEmail')}
               type="email"

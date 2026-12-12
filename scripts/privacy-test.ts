@@ -8,7 +8,7 @@ import { authPhone, deriveDriverPassword, deriveParentPassword, driverEmail } fr
 import type { Database } from '../src/types/database';
 import { loadEnv, need } from './lib/env';
 import { assertFakeDataOnly } from './lib/guard';
-import { EMAILS, IDS, PARENT_B1_PHONE, STUDENTS, todayBaghdad } from './lib/test-data';
+import { EMAILS, IDS, NUMBER_WORDS, PARENT_B1_PHONE, STUDENTS, todayBaghdad } from './lib/test-data';
 
 loadEnv();
 
@@ -118,7 +118,8 @@ async function dropTestRoutes(): Promise<void> {
  * so the test makes 4 throw-away fake students (1 + 2 → Test Parent A, 3 + 4 → Test Parent B) and deletes them at the end.
  * Real children are never read or changed.
  */
-const TEMP_STUDENT_PREFIX = 'Test Privacy Student ';
+const TEMP_STUDENT_PREFIX = 'TEST PRIVACY STUDENT ';
+const tempStudentName = (n: 1 | 2 | 3 | 4) => `${TEMP_STUDENT_PREFIX}${NUMBER_WORDS[n]}`;
 const S = { student1: '', student2: '', student3: '', student4: '' };
 function PARENT_A_KIDS(): string[] {
   return [S.student1, S.student2];
@@ -133,12 +134,13 @@ async function makeTestStudents(): Promise<void> {
     const seed = STUDENTS[n - 1];
     if (!seed) throw new Error(`No fake data for test student ${n}`);
     const { data, error } = await adminA.rpc('admin_create_student', {
-      p_full_name: `${TEMP_STUDENT_PREFIX}${n}`,
+      p_full_name: tempStudentName(n),
       p_grade: seed.grade,
+      p_gender: seed.gender,
       p_address_note: seed.note,
       p_lat: seed.home[1],
       p_lng: seed.home[0],
-      p_parent_ids: [n <= 2 ? parentAId : parentBId],
+      p_parent_id: n <= 2 ? parentAId : parentBId,
     });
     if (error || !data) throw new Error(`Could not make test student ${n}: ${error?.message}`);
     S[`student${n}`] = data;
@@ -260,9 +262,9 @@ async function mainChecks(today: string): Promise<void> {
       check('Admin B sees no School A people', (data ?? []).every((r) => r.school_id === IDS.schoolB));
     }
     {
-      await adminB.from('students').update({ full_name: 'Changed by School B' }).eq('id', S.student1);
+      await adminB.from('students').update({ full_name: 'CHANGED BY SCHOOL B' }).eq('id', S.student1);
       const { data: after } = await service.from('students').select('full_name').eq('id', S.student1).single();
-      check('Admin B cannot change a School A student', after?.full_name === 'Test Privacy Student 1', `name is now ${after?.full_name}`);
+      check('Admin B cannot change a School A student', after?.full_name === tempStudentName(1), `name is now ${after?.full_name}`);
     }
     {
       const { error } = await adminB.from('students').insert({ school_id: IDS.schoolA, full_name: 'Sneaky child' });
@@ -545,12 +547,13 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
   // (every student needs a parent), so Parent A's own children stay the same.
   const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
   const { data: tempId, error: tempError } = await adminA.rpc('admin_create_student', {
-    p_full_name: 'Test Student Link',
+    p_full_name: 'TEST STUDENT LINK',
     p_grade: '1',
+    p_gender: 'girl',
     p_address_note: '',
     p_lat: null,
     p_lng: null,
-    p_parent_ids: [parentBId],
+    p_parent_id: parentBId,
   });
   if (tempError || !tempId) throw new Error(`Could not make the link test student: ${tempError?.message}`);
   const temp = { id: tempId };
@@ -636,12 +639,13 @@ async function homeSyncChecks(who: { tripId: string; adminA: Client; adminB: Cli
   section('Home location: one point, the right people (Phase C)');
   const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
   const { data: tempId, error: tempError } = await adminA.rpc('admin_create_student', {
-    p_full_name: 'Test Student Home Sync',
+    p_full_name: 'TEST STUDENT HOME SYNC',
     p_grade: '1',
+    p_gender: 'boy',
     p_address_note: '',
     p_lat: 36.2,
     p_lng: 44.0,
-    p_parent_ids: [parentBId],
+    p_parent_id: parentBId,
   });
   if (tempError || !tempId) throw new Error(`Could not make the home test student: ${tempError?.message}`);
   const yesterday = new Date(Date.now() - 86400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
@@ -715,18 +719,25 @@ async function parentIdByPhone(phone: string): Promise<string> {
 
 // ════════════════ Migration 0014: a student needs a parent ════════════════
 
-/** Every temporary student name the parent-first checks may create (also if the migration is missing and an insert wrongly works). */
+/**
+ * Every temporary student name the parent-first and 0020 checks may create (also if a migration is missing
+ * and an insert wrongly works). UPPERCASE A–Z only: that is how the database stores names (migration 0020).
+ */
 const PARENT_FIRST_TEMP_NAMES = [
-  'Test Student No Parent',
-  'Test Student Wrong School Parent',
-  'Test Student Other School',
-  'Test Student Empty Parents',
-  'Test Student Bad Home',
-  'Test Student By Parent A',
-  'Test Student By Driver',
-  'Test Student By Logged-out visitor',
-  'Test Student Server Only',
-  'Test Student Parent First',
+  'TEST STUDENT NO PARENT',
+  'TEST STUDENT WRONG SCHOOL PARENT',
+  'TEST STUDENT OTHER SCHOOL',
+  'TEST STUDENT EMPTY PARENTS',
+  'TEST STUDENT BAD HOME',
+  'TEST STUDENT BY PARENT A',
+  'TEST STUDENT BY DRIVER',
+  'TEST STUDENT BY LOGGED OUT VISITOR',
+  'TEST STUDENT SERVER ONLY',
+  'TEST STUDENT PARENT FIRST',
+  'TEST STUDENT NO GENDER',
+  'TEST STUDENT OTHER PARENT',
+  'TEST STUDENT RENAME',
+  'TEST STUDENT LOWER',
 ];
 
 async function parentFirstChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
@@ -744,18 +755,20 @@ async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; par
   const schoolBParentId = await parentIdByPhone(PARENT_B1_PHONE);
   const countByName = async (name: string) =>
     (await service.from('students').select('*', { count: 'exact', head: true }).eq('full_name', name)).count ?? -1;
-  const args = (name: string, parents: string[]) => ({
+  const args = (name: string, parent: string | null) => ({
     p_full_name: name,
     p_grade: '1',
+    p_gender: 'boy' as const,
     p_address_note: 'Test home',
     p_lat: 36.2,
     p_lng: 44.0,
-    p_parent_ids: parents,
+    // A wrong call (no parent) is sent on purpose by one check below.
+    p_parent_id: parent as string,
   });
 
   {
-    const name = 'Test Student No Parent';
-    const { error } = await adminA.from('students').insert({ school_id: IDS.schoolA, full_name: name });
+    const name = 'TEST STUDENT NO PARENT';
+    const { error } = await adminA.from('students').insert({ school_id: IDS.schoolA, full_name: name, gender: 'boy' });
     check(
       'Admin A cannot add a student without a parent (plain insert)',
       Boolean(error?.message.includes('student_needs_parent')) && (await countByName(name)) === 0,
@@ -763,45 +776,46 @@ async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; par
     );
   }
   {
-    const name = 'Test Student Wrong School Parent';
-    const { error } = await adminA.rpc('admin_create_student', args(name, [schoolBParentId]));
+    const name = 'TEST STUDENT WRONG SCHOOL PARENT';
+    const { error } = await adminA.rpc('admin_create_student', args(name, schoolBParentId));
     check('Admin A cannot link a School B parent to a new student', Boolean(error) && (await countByName(name)) === 0, error?.message);
   }
   {
-    const name = 'Test Student Other School';
-    const { error } = await adminB.rpc('admin_create_student', args(name, [parentAId]));
+    const name = 'TEST STUDENT OTHER SCHOOL';
+    const { error } = await adminB.rpc('admin_create_student', args(name, parentAId));
     check('Admin B cannot add a student with a School A parent', Boolean(error) && (await countByName(name)) === 0, error?.message);
   }
   {
-    const { error } = await adminA.rpc('admin_create_student', args('Test Student Empty Parents', []));
-    check('Admin A cannot add a student with an empty parent list', Boolean(error?.message.includes('student_needs_parent')), error?.message);
-    const { error: home } = await adminA.rpc('admin_create_student', { ...args('Test Student Bad Home', [parentAId]), p_lat: 91 });
+    const { error } = await adminA.rpc('admin_create_student', args('TEST STUDENT EMPTY PARENTS', null));
+    check('Admin A cannot add a student without a parent', Boolean(error?.message.includes('student_needs_parent')), error?.message);
+    const { error: home } = await adminA.rpc('admin_create_student', { ...args('TEST STUDENT BAD HOME', parentAId), p_lat: 91 });
     check('A home outside the world is refused', Boolean(home?.message.includes('home_invalid')), home?.message);
   }
   for (const [name, client] of [
-    ['Parent A', parentA],
-    ['Driver', driver],
-    ['Logged-out visitor', anon],
+    ['PARENT A', parentA],
+    ['DRIVER', driver],
+    ['LOGGED OUT VISITOR', anon],
   ] as const) {
-    const child = `Test Student By ${name}`;
-    const { error } = await client.rpc('admin_create_student', args(child, [parentAId]));
+    const child = `TEST STUDENT BY ${name}`;
+    const { error } = await client.rpc('admin_create_student', args(child, parentAId));
     check(`${name} cannot add students (admin_create_student)`, Boolean(error) && (await countByName(child)) === 0, error?.message);
   }
   {
     const { error } = await adminA.rpc('server_upsert_student', {
       p_id: '00000000-0000-4000-d000-0000000000ff',
       p_school_id: IDS.schoolA,
-      p_full_name: 'Test Student Server Only',
+      p_full_name: 'TEST STUDENT SERVER ONLY',
       p_grade: '1',
+      p_gender: 'boy',
       p_address_note: '',
       p_lat: null,
       p_lng: null,
-      p_parent_ids: [parentAId],
+      p_parent_id: parentAId,
     });
-    check('School admins cannot call the server-only student function', Boolean(error) && (await countByName('Test Student Server Only')) === 0);
+    check('School admins cannot call the server-only student function', Boolean(error) && (await countByName('TEST STUDENT SERVER ONLY')) === 0);
   }
 
-  const { data: newId, error: createError } = await adminA.rpc('admin_create_student', args('Test Student Parent First', [parentAId]));
+  const { data: newId, error: createError } = await adminA.rpc('admin_create_student', args('TEST STUDENT PARENT FIRST', parentAId));
   check('Admin A can add a student together with their parent', !createError && Boolean(newId), createError?.message);
   if (!newId) return;
   try {
@@ -827,6 +841,7 @@ async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; par
         error?.message ?? `links now ${count}`,
       );
     }
+    await onlyOneParentChecks({ adminA, adminB, parentA, studentId: newId, parentAId, schoolBParentId, countByName, args });
     {
       const { error } = await adminA.from('students').delete().eq('id', newId);
       const { count } = await service.from('students').select('*', { count: 'exact', head: true }).eq('id', newId);
@@ -834,6 +849,145 @@ async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; par
     }
   } finally {
     await service.from('students').delete().eq('id', newId);
+  }
+}
+
+// ════════════════ Migration 0020: one parent, no duplicates, UPPERCASE names, gender ════════════════
+
+type CreateArgs = {
+  p_full_name: string;
+  p_grade: string;
+  p_gender: 'boy' | 'girl';
+  p_address_note: string;
+  p_lat: number;
+  p_lng: number;
+  p_parent_id: string;
+};
+
+async function onlyOneParentChecks(c: {
+  adminA: Client;
+  adminB: Client;
+  parentA: Client;
+  studentId: string;
+  parentAId: string;
+  schoolBParentId: string;
+  countByName: (name: string) => Promise<number>;
+  args: (name: string, parent: string | null) => CreateArgs;
+}): Promise<void> {
+  const { adminA, adminB, parentA, studentId, parentAId, schoolBParentId, countByName, args } = c;
+  section('One parent per student, no duplicates, names, gender (migration 0020)');
+  const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
+  const linksOf = async (id: string) => (await service.from('parent_links').select('parent_id').eq('student_id', id)).data ?? [];
+
+  // ── one parent ──
+  {
+    const { error } = await adminA.from('parent_links').insert({ parent_id: parentBId, student_id: studentId, school_id: IDS.schoolA });
+    const links = await linksOf(studentId);
+    check(
+      'A student cannot get a second parent (Parent B added to a Parent A child)',
+      Boolean(error?.message.includes('parent_links_one_parent')) && links.length === 1 && links[0]?.parent_id === parentAId,
+      error?.message ?? `links now ${links.length}`,
+    );
+  }
+
+  // ── duplicates ──
+  {
+    const { error } = await adminA.rpc('admin_create_student', args('TEST STUDENT PARENT FIRST', parentAId));
+    check(
+      'The same child cannot be added twice (same name, class, gender, parent) → the existing child is named',
+      Boolean(error?.message.includes('student_duplicate')) && error?.details === studentId && (await countByName('TEST STUDENT PARENT FIRST')) === 1,
+      `${error?.message} / ${error?.details}`,
+    );
+    const { error: lower } = await adminA.rpc('admin_create_student', args('  test   student parent-first ', parentAId));
+    check(
+      '…also when typed in small letters, with extra spaces or a hyphen',
+      Boolean(lower?.message.includes('student_duplicate')) && (await countByName('TEST STUDENT PARENT FIRST')) === 1,
+      lower?.message,
+    );
+  }
+  {
+    // Same name and class, but another parent with another name = another child: allowed.
+    const { data: otherId, error } = await adminA.rpc('admin_create_student', args('TEST STUDENT PARENT FIRST', parentBId));
+    check('A child with the same name but a differently named parent is allowed', !error && Boolean(otherId), error?.message);
+    if (otherId) await service.from('students').delete().eq('id', otherId);
+    const { data: girlId, error: girlError } = await adminA.rpc('admin_create_student', {
+      ...args('TEST STUDENT PARENT FIRST', parentAId),
+      p_gender: 'girl',
+    });
+    check('…and so is the same name with the other gender', !girlError && Boolean(girlId), girlError?.message);
+    if (girlId) await service.from('students').delete().eq('id', girlId);
+  }
+  {
+    // Renaming a second child into the first one is a duplicate too.
+    const { data: renameId } = await adminA.rpc('admin_create_student', args('TEST STUDENT RENAME', parentAId));
+    if (renameId) {
+      const { error } = await adminA.from('students').update({ full_name: 'TEST STUDENT PARENT FIRST' }).eq('id', renameId);
+      const { data: row } = await service.from('students').select('full_name').eq('id', renameId).single();
+      check(
+        'Renaming another child into an existing one is refused',
+        Boolean(error?.message.includes('student_duplicate')) && row?.full_name === 'TEST STUDENT RENAME',
+        error?.message ?? `name is now ${row?.full_name}`,
+      );
+      await service.from('students').delete().eq('id', renameId);
+    } else {
+      check('Renaming another child into an existing one is refused', false, 'could not make the second child');
+    }
+  }
+
+  // ── names ──
+  {
+    const { data: row } = await service.from('students').select('full_name').eq('id', studentId).single();
+    check('Names are stored in UPPERCASE', row?.full_name === 'TEST STUDENT PARENT FIRST', row?.full_name);
+    const { data: lowerId, error } = await adminA.rpc('admin_create_student', args('test  student lower', parentAId));
+    const { data: lowerRow } = lowerId ? await service.from('students').select('full_name').eq('id', lowerId).single() : { data: null };
+    check('Small letters are turned into UPPERCASE by the database', !error && lowerRow?.full_name === 'TEST STUDENT LOWER', error?.message ?? lowerRow?.full_name);
+    if (lowerId) await service.from('students').delete().eq('id', lowerId);
+    for (const [label, bad] of [
+      ['digits', 'TEST STUDENT 9'],
+      ['Kurdish letters', 'ئەحمەد کەریم'],
+      ['an empty name', '   '],
+    ] as const) {
+      const before = await service.from('students').select('*', { count: 'exact', head: true }).eq('school_id', IDS.schoolA);
+      const { error: nameError } = await adminA.rpc('admin_create_student', args(bad, parentAId));
+      const after = await service.from('students').select('*', { count: 'exact', head: true }).eq('school_id', IDS.schoolA);
+      check(`A student name with ${label} is refused`, Boolean(nameError?.message.includes('name_invalid')) && before.count === after.count, nameError?.message);
+    }
+    const { data: parentBefore } = await service.from('profiles').select('full_name').eq('id', parentAId).single();
+    const { error: profileError } = await adminA.from('profiles').update({ full_name: 'تێست' }).eq('id', parentAId);
+    const { data: parentRow } = await service.from('profiles').select('full_name').eq('id', parentAId).single();
+    check(
+      'A parent name in Kurdish letters is refused too',
+      Boolean(profileError?.message.includes('name_invalid')) && parentRow?.full_name === parentBefore?.full_name,
+      profileError?.message ?? parentRow?.full_name,
+    );
+  }
+
+  // ── gender ──
+  {
+    const { error } = await adminA.rpc('admin_create_student', {
+      ...args('TEST STUDENT NO GENDER', parentAId),
+      p_gender: null as unknown as 'boy',
+    });
+    check('A new student needs a gender', Boolean(error?.message.includes('gender_missing')) && (await countByName('TEST STUDENT NO GENDER')) === 0, error?.message);
+    const { error: clearError } = await adminA.from('students').update({ gender: null }).eq('id', studentId);
+    const { data: row } = await service.from('students').select('gender').eq('id', studentId).single();
+    check('A gender cannot be cleared once set', Boolean(clearError?.message.includes('gender_missing')) && row?.gender === 'boy', clearError?.message ?? String(row?.gender));
+  }
+
+  // ── change parent (the app asks for the admin's password first; the database checks the school) ──
+  {
+    const { error: parentTry } = await parentA.rpc('admin_change_student_parent', { p_student_id: studentId, p_parent_id: parentAId });
+    check('A parent cannot move a child to another parent', Boolean(parentTry));
+    const { error: bTry } = await adminB.rpc('admin_change_student_parent', { p_student_id: studentId, p_parent_id: schoolBParentId });
+    check('Admin B cannot move a School A child', Boolean(bTry) && (await linksOf(studentId))[0]?.parent_id === parentAId, bTry?.message);
+    const { error: crossTry } = await adminA.rpc('admin_change_student_parent', { p_student_id: studentId, p_parent_id: schoolBParentId });
+    check('Admin A cannot give a child to a School B parent', Boolean(crossTry) && (await linksOf(studentId))[0]?.parent_id === parentAId, crossTry?.message);
+
+    const { error } = await adminA.rpc('admin_change_student_parent', { p_student_id: studentId, p_parent_id: parentBId });
+    const links = await linksOf(studentId);
+    check('Admin A can move the child to Parent B (still exactly one parent)', !error && links.length === 1 && links[0]?.parent_id === parentBId, error?.message ?? JSON.stringify(links));
+    const { data: kids } = await parentA.rpc('parent_children');
+    check('…and Parent A no longer sees that child', !(kids ?? []).some((k) => k.student_id === studentId));
   }
 }
 
@@ -1203,7 +1357,12 @@ main().catch((error: unknown) => {
 
 // ════════════════ Migration 0017: import from a file ════════════════
 
-const IMPORT_TEMP_NAMES = ['Test Student Import 1', 'Test Student Import 2', 'Test Student Import Wrong Parent'];
+const IMPORT_TEMP_NAMES = [
+  'TEST STUDENT IMPORT ONE',
+  'TEST STUDENT IMPORT TWO',
+  'TEST STUDENT IMPORT WRONG PARENT',
+  'TEST STUDENT IMPORT NO GENDER',
+];
 
 async function importChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
   section('Import from a file (migration 0017)');
@@ -1245,10 +1404,24 @@ async function importChecksInner(
   if (!batch) return null;
   remember(batch.id);
 
-  const row = (rowNo: number, fullName: string) => ({ batch_id: batch.id, row_no: rowNo, parent_phone: parentAPhone, parent_name: 'Test Parent A', full_name: fullName });
+  const row = (rowNo: number, fullName: string, gender: 'boy' | 'girl' | null = 'boy') => ({
+    batch_id: batch.id,
+    row_no: rowNo,
+    parent_phone: parentAPhone,
+    parent_name: 'TEST PARENT A',
+    full_name: fullName,
+    gender,
+  });
   const { error: rowsError } = await adminA
     .from('import_rows')
-    .insert([row(1, 'Test Student Import 1'), row(2, 'Test Student Import 2'), row(3, 'Test Student Import Wrong Parent'), row(4, 'test student import 1')]);
+    .insert([
+      row(1, 'TEST STUDENT IMPORT ONE'),
+      row(2, 'TEST STUDENT IMPORT TWO', 'girl'),
+      row(3, 'TEST STUDENT IMPORT WRONG PARENT'),
+      row(4, 'test student import one'),
+      row(6, 'TEST STUDENT IMPORT 3'),
+      row(7, 'TEST STUDENT IMPORT NO GENDER', null),
+    ]);
   check('Admin A can add rows to their own import', !rowsError, rowsError?.message);
 
   const { data: routeB } = await service
@@ -1257,7 +1430,7 @@ async function importChecksInner(
     .select('id')
     .single();
   try {
-    const { error: routeError } = await adminA.from('import_rows').insert({ ...row(5, 'Test Student Import 2'), route_id: routeB?.id ?? null });
+    const { error: routeError } = await adminA.from('import_rows').insert({ ...row(5, 'TEST STUDENT IMPORT TWO'), route_id: routeB?.id ?? null });
     check('An import row cannot point at another school’s route', Boolean(routeB) && Boolean(routeError));
   } finally {
     if (routeB) await service.from('routes').delete().eq('id', routeB.id);
@@ -1269,7 +1442,7 @@ async function importChecksInner(
   check('Admin B cannot see School A’s import or its rows', (bBatches ?? []).length === 0 && (bRows ?? []).length === 0);
   const { data: bUpdate } = await adminB.from('import_batches').update({ status: 'done' }).eq('id', batch.id).select('id');
   check('Admin B cannot change School A’s import', (bUpdate ?? []).length === 0);
-  const { error: bInsert } = await adminB.from('import_rows').insert(row(9, 'Test Student Import 2'));
+  const { error: bInsert } = await adminB.from('import_rows').insert(row(9, 'TEST STUDENT IMPORT TWO'));
   check('Admin B cannot add rows to School A’s import', Boolean(bInsert));
   const { error: bChunk } = await adminB.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 1, parent_id: parentAId }] });
   check('Admin B cannot run School A’s import', Boolean(bChunk));
@@ -1288,8 +1461,27 @@ async function importChecksInner(
   const { data: wrong } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 3, parent_id: schoolBParentId }] });
   check(
     'A row with a parent of another school is not added',
-    wrong?.[0]?.status === 'failed' && wrong[0].error === 'parent_mismatch' && (await count('Test Student Import Wrong Parent')) === 0,
+    wrong?.[0]?.status === 'failed' && wrong[0].error === 'parent_mismatch' && (await count('TEST STUDENT IMPORT WRONG PARENT')) === 0,
     JSON.stringify(wrong),
+  );
+
+  // Migration 0020: a bad name and a missing gender fail only their own row.
+  const { data: bad } = await adminA.rpc('admin_import_chunk', {
+    p_batch_id: batch.id,
+    p_rows: [
+      { row_no: 6, parent_id: parentAId },
+      { row_no: 7, parent_id: parentAId },
+    ],
+  });
+  check(
+    'An import row with digits in the name fails with "name_invalid"',
+    bad?.find((r) => r.row_no === 6)?.error === 'name_invalid',
+    JSON.stringify(bad),
+  );
+  check(
+    'An import row without boy/girl fails with "gender_missing"',
+    bad?.find((r) => r.row_no === 7)?.error === 'gender_missing' && (await count('TEST STUDENT IMPORT NO GENDER')) === 0,
+    JSON.stringify(bad),
   );
 
   // Run the same rows twice (double click / reload): added once.
@@ -1302,14 +1494,14 @@ async function importChecksInner(
   const { data: again } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: items });
   check(
     'Running the same rows again adds nothing',
-    (await count('Test Student Import 1')) === 1 && (await count('Test Student Import 2')) === 1 && (again ?? []).every((r) => r.status === 'done'),
+    (await count('TEST STUDENT IMPORT ONE')) === 1 && (await count('TEST STUDENT IMPORT TWO')) === 1 && (again ?? []).every((r) => r.status === 'done'),
   );
-  const { data: links } = await service.from('parent_links').select('parent_id, students!inner(full_name)').eq('students.full_name', 'Test Student Import 1');
+  const { data: links } = await service.from('parent_links').select('parent_id, students!inner(full_name)').eq('students.full_name', 'TEST STUDENT IMPORT ONE');
   check('The added child is linked to its parent', (links ?? []).length === 1 && links?.[0]?.parent_id === parentAId);
 
-  // The same child again (other spelling): skipped, not a second student.
+  // The same child again (small letters): skipped, not a second student.
   const { data: dup } = await adminA.rpc('admin_import_chunk', { p_batch_id: batch.id, p_rows: [{ row_no: 4, parent_id: parentAId }] });
-  check('The same child written again is skipped', dup?.[0]?.status === 'skipped' && (await count('test student import 1')) === 0);
+  check('The same child written again is skipped', dup?.[0]?.status === 'skipped' && (await count('TEST STUDENT IMPORT ONE')) === 1);
 
   const { data: done } = await service.from('import_batches').select('status').eq('id', batch.id).single();
   check('The import is marked done when no rows are left', done?.status === 'done');
@@ -1392,7 +1584,7 @@ async function loginLinkChecks(who: { adminA: Client; adminB: Client; parentA: C
   try {
     const { error: profileError } = await service
       .from('profiles')
-      .insert({ id: parentId, school_id: IDS.schoolA, full_name: 'Test Link Parent', phone: PHONE, role: 'parent' });
+      .insert({ id: parentId, school_id: IDS.schoolA, full_name: 'TEST LINK PARENT', phone: PHONE, role: 'parent' });
     if (profileError) throw new Error(`test link parent profile: ${profileError.message}`);
 
     // ── who may make and read links ──
@@ -1435,7 +1627,7 @@ async function loginLinkChecks(who: { adminA: Client; adminB: Client; parentA: C
       const { data, error } = await service.rpc('server_login_link_info', { p_token: t1, p_mark: false });
       const keys = Object.keys(data?.[0] ?? {}).sort().join(',');
       check('The link shows only the parent name and school (no child)', !error && keys === 'expires_at,parent_name,school_name', error?.message ?? keys);
-      check('…with this parent’s own name', data?.[0]?.parent_name === 'Test Link Parent');
+      check('…with this parent’s own name', data?.[0]?.parent_name === 'TEST LINK PARENT');
       const { data: fake } = await service.rpc('server_login_link_info', { p_token: token(), p_mark: false });
       check('A made-up link shows nothing', (fake ?? []).length === 0);
       const { data: opened } = await service.from('login_links').select('opened_at').eq('token_hash', hashToken(t1)).single();
@@ -1515,9 +1707,9 @@ async function loginLinkChecks(who: { adminA: Client; adminB: Client; parentA: C
       check('A parent cannot write their own “joined” / “last login” dates', me?.pin_set_at === null && me?.last_login_at === null);
 
       // Sync (Phase D): the admin renames the parent → the parent sees the new name.
-      await adminA.from('profiles').update({ full_name: 'Test Link Parent Renamed' }).eq('id', parentId);
+      await adminA.from('profiles').update({ full_name: 'TEST LINK PARENT RENAMED' }).eq('id', parentId);
       const { data: mine } = await parentClient.from('profiles').select('full_name').eq('id', parentId).single();
-      check('Admin A renames the parent → the parent sees the new name', mine?.full_name === 'Test Link Parent Renamed', mine?.full_name);
+      check('Admin A renames the parent → the parent sees the new name', mine?.full_name === 'TEST LINK PARENT RENAMED', mine?.full_name);
       await parentClient.auth.signOut();
     }
 

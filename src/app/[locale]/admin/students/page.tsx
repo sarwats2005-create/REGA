@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
+import { personNameOk } from '@/lib/names';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { StudentList, type StudentParent } from './StudentList';
@@ -27,7 +28,7 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
 
   const supabase = await createServerSupabase();
   const [{ data: students, error }, { data: links }, { data: stops }, { data: routes }, { data: parentRows }] = await Promise.all([
-    supabase.from('students_admin').select('id, full_name, grade, active, home_lat').order('full_name'),
+    supabase.from('students_admin').select('id, full_name, grade, gender, active, home_lat').order('full_name'),
     supabase.from('parent_links').select('student_id, parent_id'),
     supabase.from('route_stops').select('student_id, route_id'),
     supabase.from('routes').select('id, name').eq('active', true),
@@ -79,6 +80,8 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
               grade: s.grade,
               active: s.active,
               hasHome: s.home_lat !== null,
+              // Owner 2026-12-12: old names in another script, or no Boy/Girl yet, need a fix.
+              fix: !personNameOk(s.full_name) ? 'name' : !s.gender ? 'gender' : null,
               parents: studentParents.get(s.id) ?? [],
               routes: studentRoutes.get(s.id) ?? [],
               avatar: avatars.get(s.id) ?? null,

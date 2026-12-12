@@ -8,6 +8,7 @@ import { SaveBar } from '@/components/admin/SaveBar';
 import { SectionCard } from '@/components/admin/SectionCard';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
+import { NameField } from '@/components/ui/NameField';
 import { Notice } from '@/components/ui/Notice';
 import { useRouter } from '@/i18n/navigation';
 import { saveParent } from '@/lib/actions/parents';
@@ -101,15 +102,14 @@ export function ParentForm({ parent, students, preselect }: { parent?: ParentVal
   return (
     <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <SectionCard icon={<PenLine className="size-4" />} title={t('details')}>
-        <Field
+        <NameField
           label={t('name')}
           value={fullName}
           error={err('fullName')}
-          onChange={(e) => {
+          onValue={(value) => {
             setSaved(false);
-            setFullName(e.target.value);
+            setFullName(value);
           }}
-          autoComplete="off"
         />
         <Field
           label={t('phone')}

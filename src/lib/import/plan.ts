@@ -1,10 +1,22 @@
 // Checks every row of an import file BEFORE anything is saved. Pure: the server passes in what
 // already exists (parents, children, routes), so this is tested without a database.
+import { cleanPersonName, personNameOk } from '@/lib/names';
 import { normalizeDigits, toE164 } from '@/lib/phone';
+import type { Gender } from '@/types/database';
 import type { CsvRecord } from './csv';
 
 /** What the check found for one row. Only "add" rows are saved. */
-export type RowError = 'phoneInvalid' | 'phoneTaken' | 'nameMissing' | 'parentNameMissing' | 'homeInvalid' | 'routeUnknown' | 'tooLong' | 'review';
+export type RowError =
+  | 'phoneInvalid'
+  | 'phoneTaken'
+  | 'nameMissing'
+  | 'nameInvalid'
+  | 'genderMissing'
+  | 'parentNameMissing'
+  | 'homeInvalid'
+  | 'routeUnknown'
+  | 'tooLong'
+  | 'review';
 
 export type PlannedRow = {
   rowNo: number;
@@ -14,6 +26,9 @@ export type PlannedRow = {
   parentPhone: string | null;
   parentName: string;
   fullName: string;
+  gender: Gender | null;
+  /** The gender cell as written, for the problem-rows download. */
+  genderText: string;
   grade: string;
   addressNote: string;
   lat: number | null;
@@ -41,7 +56,7 @@ export type ImportPlan = { rows: PlannedRow[]; totals: PlanTotals };
 export type ExistingData = {
   /** Parents by E.164 phone. sameSchool false = a parent of another school (never reused). */
   parentsByPhone: Map<string, { name: string; sameSchool: boolean }>;
-  /** studentKey(phone, name) of every child already linked to that parent in this school. */
+  /** studentKey(...) of every child already in this school (see studentKey). */
   studentKeys: Set<string>;
   /** Active routes of this school by routeKey(name). */
   routes: Map<string, string>;
@@ -52,11 +67,42 @@ export function nameKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-export function studentKey(phone: string, name: string): string {
-  return `${phone}|${nameKey(name)}`;
+/**
+ * The owner's duplicate rule (2026-12-12): the same child = same full name + same grade + same
+ * gender + same parent name (capitals, spaces, hyphens and dots ignored). Same as the database.
+ */
+export function studentKey(fullName: string, grade: string, gender: Gender, parentName: string): string {
+  return [nameKey(cleanPersonName(fullName)), grade.trim().toUpperCase(), gender, nameKey(cleanPersonName(parentName))].join('|');
 }
 
 export const routeKey = nameKey;
+
+const GENDER_WORDS: Record<string, Gender> = {
+  boy: 'boy',
+  male: 'boy',
+  m: 'boy',
+  b: 'boy',
+  girl: 'girl',
+  female: 'girl',
+  f: 'girl',
+  g: 'girl',
+  // Kurdish (Sorani), Arabic, Turkish
+  'کوڕ': 'boy',
+  'کچ': 'girl',
+  'ولد': 'boy',
+  'ذكر': 'boy',
+  'بنت': 'girl',
+  'أنثى': 'girl',
+  'انثى': 'girl',
+  erkek: 'boy',
+  'kız': 'girl',
+  kiz: 'girl',
+};
+
+/** boy / girl, and the same words in Kurdish, Arabic and Turkish. Anything else = null. */
+export function readGender(value: string): Gender | null {
+  return GENDER_WORDS[value.trim().toLowerCase()] ?? null;
+}
 
 function readNumber(value: string): number | null {
   const cleaned = normalizeDigits(value).trim().replace('٫', '.');
@@ -74,15 +120,21 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
     const lng = readNumber(r.home_lng);
     const parent = phone ? existing.parentsByPhone.get(phone) : undefined;
     const routeId = r.route_name ? (existing.routes.get(routeKey(r.route_name)) ?? null) : null;
+    // Name rule (owner 2026-12-12): stored in UPPERCASE English letters.
+    const fullName = cleanPersonName(r.student_name);
+    const givenParentName = cleanPersonName(r.parent_name);
+    const gender = readGender(r.gender);
 
     let error: RowError | null = null;
     if (!phone) error = 'phoneInvalid';
     else if (parent && !parent.sameSchool) error = 'phoneTaken';
-    else if (!r.student_name) error = 'nameMissing';
-    else if (!r.parent_name && !parent?.name) error = 'parentNameMissing';
+    else if (!fullName) error = 'nameMissing';
+    else if (!givenParentName && !parent?.name) error = 'parentNameMissing';
+    else if (!personNameOk(fullName) || (givenParentName !== '' && !personNameOk(givenParentName))) error = 'nameInvalid';
+    else if (!gender) error = 'genderMissing';
     else if (
-      r.parent_name.length > LIMITS.parentName ||
-      r.student_name.length > LIMITS.fullName ||
+      givenParentName.length > LIMITS.parentName ||
+      fullName.length > LIMITS.fullName ||
       r.grade.length > LIMITS.grade ||
       r.address_note.length > LIMITS.addressNote
     )
@@ -103,8 +155,10 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
       status: error ? 'problem' : 'add',
       error,
       parentPhone: phone,
-      parentName: r.parent_name || parent?.name || '',
-      fullName: r.student_name,
+      parentName: givenParentName || parent?.name || '',
+      fullName: error === 'nameInvalid' ? r.student_name : fullName,
+      gender,
+      genderText: r.gender,
       grade: r.grade,
       addressNote: r.address_note,
       lat: validHome ? lat : null,
@@ -120,10 +174,10 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
   for (const row of rows) {
     if (!row.parentPhone || row.error === 'phoneTaken' || row.error === 'phoneInvalid') continue;
     const names = namesByPhone.get(row.parentPhone) ?? new Set<string>();
-    const given = records.find((r) => r.rowNo === row.rowNo)?.parent_name ?? '';
+    const given = cleanPersonName(records.find((r) => r.rowNo === row.rowNo)?.parent_name ?? '');
     if (given) names.add(nameKey(given));
     const known = existing.parentsByPhone.get(row.parentPhone);
-    if (known?.sameSchool && known.name) names.add(nameKey(known.name));
+    if (known?.sameSchool && known.name) names.add(nameKey(cleanPersonName(known.name)));
     namesByPhone.set(row.parentPhone, names);
   }
   for (const row of rows) {
@@ -139,8 +193,8 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
   // The same child twice (in the file, or already in the app): keep the first, skip the rest.
   const seen = new Set(existing.studentKeys);
   for (const row of rows) {
-    if (row.status !== 'add' || !row.parentPhone) continue;
-    const key = studentKey(row.parentPhone, row.fullName);
+    if (row.status !== 'add' || !row.gender) continue;
+    const key = studentKey(row.fullName, row.grade, row.gender, row.parentName);
     if (seen.has(key)) row.status = 'duplicate';
     else seen.add(key);
   }

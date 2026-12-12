@@ -8,6 +8,8 @@ export type ImportRowView = {
   parentPhone: string;
   parentName: string;
   fullName: string;
+  /** The gender cell as written in the file (or the saved boy/girl). */
+  gender: string;
   grade: string;
   addressNote: string;
   lat: number | null;
