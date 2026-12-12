@@ -60,10 +60,18 @@ const kept = new Map<string, { at: number; route: RoadRoute | null }>();
 /** Rounds a point to about 100 m, so nearby requests share one answer. */
 const cell = (p: LatLng) => `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
 
-export async function roadRoute(from: LatLng, to: LatLng, withSteps: boolean): Promise<RoadRoute | null> {
+export function roadRoute(from: LatLng, to: LatLng, withSteps: boolean): Promise<RoadRoute | null> {
+  return roadThrough([from, to], withSteps);
+}
+
+/** OpenRouteService takes at most this many points in one route. */
+export const MAX_ROAD_POINTS = 50;
+
+/** Road route through the points in order (first = start, last = end). */
+export async function roadThrough(points: LatLng[], withSteps: boolean): Promise<RoadRoute | null> {
   const key = orsApiKey();
-  if (!key) return null;
-  const id = `${withSteps ? 's' : 'l'}:${cell(from)}>${cell(to)}`;
+  if (!key || points.length < 2 || points.length > MAX_ROAD_POINTS) return null;
+  const id = `${withSteps ? 's' : 'l'}:${points.map(cell).join('>')}`;
   const hit = kept.get(id);
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.route;
 
@@ -73,12 +81,9 @@ export async function roadRoute(from: LatLng, to: LatLng, withSteps: boolean): P
       method: 'POST',
       headers: { Authorization: key, 'Content-Type': 'application/json', Accept: 'application/geo+json' },
       body: JSON.stringify({
-        coordinates: [
-          [from.lng, from.lat],
-          [to.lng, to.lat],
-        ],
+        coordinates: points.map((p) => [p.lng, p.lat]),
         instructions: withSteps,
-        radiuses: [1000, 1000],
+        radiuses: points.map(() => 1000),
         units: 'm',
       }),
       signal: AbortSignal.timeout(8000),

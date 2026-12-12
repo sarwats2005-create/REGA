@@ -24,6 +24,30 @@ export function hasSatellite(): boolean {
   return Boolean(cleanEnv(process.env.NEXT_PUBLIC_MAPTILER_KEY));
 }
 
+/** Our own sources and layers (route lines, road lines, "my location") all start with this. */
+export const OWN_PREFIX = 'rega-';
+
+/**
+ * When the map changes look (street ↔ satellite, light ↔ dark), MapLibre loads a new style and would drop
+ * our own lines. Copy our sources and layers (ids starting with `rega-`) from the old style into the new one.
+ * A layer whose source is missing in the new style (e.g. 3D buildings on satellite) is left out.
+ */
+export function carryOwnLayers(previous: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification {
+  if (!previous) return next;
+  const sources = { ...next.sources };
+  for (const [id, source] of Object.entries(previous.sources)) {
+    if (id.startsWith(OWN_PREFIX) && !(id in sources)) sources[id] = source;
+  }
+  const have = new Set(next.layers.map((layer) => layer.id));
+  const carried = previous.layers.filter(
+    (layer) =>
+      layer.id.startsWith(OWN_PREFIX) &&
+      !have.has(layer.id) &&
+      (!('source' in layer) || (typeof layer.source === 'string' && layer.source in sources)),
+  );
+  return { ...next, sources, layers: [...next.layers, ...carried] };
+}
+
 const get = (field: string): ExpressionSpecification => ['get', field];
 
 // Place names in the app's language when the map has them, else the local name.

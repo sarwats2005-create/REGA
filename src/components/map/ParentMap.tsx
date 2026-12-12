@@ -7,8 +7,12 @@ import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import { distanceKm } from '@/lib/driver/geo';
 import type { LatLng } from '@/lib/map/cities';
 import { BUS_SVG, HOME_SVG } from './icons';
+import { MapControls } from './MapControls';
 import { MapFrame } from './MapFrame';
 import { useMap } from './useMap';
+import { useMyLocation } from './useMyLocation';
+
+const ROAD = 'rega-parent-road';
 
 /** How long the bus takes to glide to a new position. Positions arrive about every 5 s. */
 const GLIDE_MS = 2500;
@@ -35,7 +39,7 @@ function frame(map: MapLibreMap, Bounds: LngLatBoundsClass, points: LatLng[]): v
 /** Raised 3D buildings, if the map style has building shapes but no 3D layer of its own. */
 function addBuildings3d(map: MapLibreMap): void {
   const layers = map.getStyle().layers;
-  if (layers.some((layer) => layer.type === 'fill-extrusion')) return;
+  if (map.getLayer('rega-buildings-3d') || layers.some((layer) => layer.type === 'fill-extrusion')) return;
   const flat = layers.find((layer) => 'source-layer' in layer && layer['source-layer'] === 'building');
   if (!flat || !('source' in flat) || typeof flat.source !== 'string') return;
   const silver = getComputedStyle(document.documentElement).getPropertyValue('--silver').trim() || '#c6d0dd';
@@ -69,6 +73,7 @@ export function ParentMap({
   follow = false,
   road = null,
   onUserMove,
+  onFollowBus,
 }: {
   home: LatLng | null;
   bus: LatLng | null;
@@ -86,21 +91,25 @@ export function ParentMap({
   road?: [number, number][] | null;
   /** The parent dragged the map (stop following). */
   onUserMove?: () => void;
+  /** The "show the bus" map button was pressed (start following). */
+  onFollowBus?: () => void;
 }) {
   const t = useTranslations('map');
   const containerRef = useRef<HTMLDivElement>(null);
-  const { map, lib, failed } = useMap(containerRef, { center: bus ?? home ?? fallbackCenter, zoom: bus || home ? 15 : 12 });
+  const { map, lib, failed, look, setLook, styleKey } = useMap(containerRef, { center: bus ?? home ?? fallbackCenter, zoom: bus || home ? 15 : 12 });
   const homeMarker = useRef<Marker | null>(null);
   const busMarker = useRef<Marker | null>(null);
   /** Where the bus is drawn right now (part-way through a glide). */
   const drawn = useRef<LatLng | null>(null);
   const glide = useRef(0);
   const framedFor = useRef<string | null>(null);
+  // The parent's own phone (blue dot), shown only on this phone: never sent anywhere.
+  const me = useMyLocation(map, lib, styleKey);
 
-  // 3D buildings, once.
+  // 3D buildings (again after a change of look; satellite has no building shapes).
   useEffect(() => {
     if (map) addBuildings3d(map);
-  }, [map]);
+  }, [map, styleKey]);
 
   // Own home pin.
   useEffect(() => {
@@ -116,22 +125,22 @@ export function ParentMap({
     homeMarker.current = new lib.Marker({ element }).setLngLat([home.lng, home.lat]).addTo(map);
   }, [map, lib, home, t]);
 
-  // Road line from the bus to the home.
+  // Road line from the bus to the home (layers again after a change of look).
   useEffect(() => {
-    if (!map) return;
-    if (!map.getSource('parent-road')) {
-      const blue = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#0250b0';
-      map.addSource('parent-road', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'parent-road-casing', type: 'line', source: 'parent-road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 14, 'line-opacity': 0.22 } });
-      map.addLayer({ id: 'parent-road-line', type: 'line', source: 'parent-road', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 5 } });
-    }
-    const source = map.getSource('parent-road') as GeoJSONSource | undefined;
-    source?.setData(
+    if (!map || map.getSource(ROAD)) return;
+    const blue = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#0250b0';
+    map.addSource(ROAD, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: `${ROAD}-casing`, type: 'line', source: ROAD, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 14, 'line-opacity': 0.22 } });
+    map.addLayer({ id: `${ROAD}-line`, type: 'line', source: ROAD, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': blue, 'line-width': 5 } });
+  }, [map, styleKey]);
+
+  useEffect(() => {
+    (map?.getSource(ROAD) as GeoJSONSource | undefined)?.setData(
       road && road.length > 1
         ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: road } }
         : { type: 'FeatureCollection', features: [] },
     );
-  }, [map, road]);
+  }, [map, road, styleKey]);
 
   // Going full screen (or back): the map must measure its new size.
   useEffect(() => {
@@ -236,5 +245,23 @@ export function ParentMap({
     [],
   );
 
-  return <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('parentMapLabel')} tall hero={hero} full={full} />;
+  function showBus() {
+    if (!map || !bus) return;
+    onFollowBus?.();
+    map.easeTo({ center: [bus.lng, bus.lat], zoom: Math.max(map.getZoom(), 16), pitch: TILT, duration: moveMs(700) });
+  }
+
+  return (
+    <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('parentMapLabel')} tall hero={hero} full={full}>
+      {map ? (
+        <MapControls
+          map={map}
+          look={look}
+          setLook={setLook}
+          bus={bus ? { onPress: showBus, label: t('bus'), following: follow } : null}
+          locate={{ state: me.state, onPress: me.locate, label: t('myLocation') }}
+        />
+      ) : null}
+    </MapFrame>
+  );
 }

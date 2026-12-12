@@ -1934,6 +1934,136 @@
   .map-stop-next {
     outline: 4px solid var(--lime);
   }
+  .map-stop {
+    cursor: pointer;
+  }
+
+  /* The driver's bus: a small arrow round the badge points where the bus drives (owner 2026-12-12). */
+  .map-bus {
+    position: relative;
+  }
+  .map-bus-arrow {
+    position: absolute;
+    inset: -0.9rem;
+    pointer-events: none;
+    transform: rotate(var(--heading, 0deg));
+    transition: transform 0.4s ease;
+  }
+  .map-bus-arrow::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: 0;
+    block-size: 0;
+    border-inline: 0.5rem solid transparent;
+    border-block-end: 0.7rem solid var(--ink);
+  }
+
+  /* Map buttons (MapControls): one column at the map's end side, like phone map apps. */
+  .map-ctrls {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: 0.75rem;
+    inset-block-start: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+  .map-ctrls > * {
+    pointer-events: auto;
+  }
+  .map-ctrl {
+    inline-size: 3rem;
+    block-size: 3rem;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    color: var(--ink);
+    background: var(--s1);
+    border: 1px solid var(--line2);
+    box-shadow: 0 2px 8px -3px rgb(0 0 0 / 0.25);
+    transition: transform var(--dur-fast) var(--ease-drawer);
+  }
+  .map-ctrl:active {
+    transform: scale(0.94);
+  }
+  .map-ctrl[aria-pressed='true'] {
+    border-color: color-mix(in srgb, #1a73e8 55%, var(--line2));
+  }
+  .map-ctrl-pair {
+    display: flex;
+    flex-direction: column;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--s1);
+    border: 1px solid var(--line2);
+    box-shadow: 0 2px 8px -3px rgb(0 0 0 / 0.25);
+  }
+  .map-ctrl-pair .map-ctrl {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .map-ctrl-pair .map-ctrl + .map-ctrl {
+    border-block-start: 1px solid var(--line);
+  }
+  .map-ctrl-note {
+    max-inline-size: 15rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--bg);
+    background: var(--ink);
+  }
+  /* Short maps (a phone held sideways, a small card): the map / satellite button waits for full screen,
+     so the button column never runs into the chips at the bottom. */
+  .map-box {
+    container-type: size;
+  }
+  @container (max-height: 21rem) {
+    .map-ctrl-extra {
+      display: none;
+    }
+  }
+  /* Full-screen maps have a top bar: the buttons sit under it. */
+  .map-box-full .map-ctrls {
+    inset-block-start: calc(env(safe-area-inset-top, 0px) + 4.5rem);
+  }
+
+  /* "My location": the blue dot (Google blue, like every map app), with a cone when moving. */
+  .map-me {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    position: relative;
+    pointer-events: none;
+  }
+  .map-me-dot {
+    position: absolute;
+    inset: 0.6rem;
+    border-radius: 999px;
+    background: #1a73e8;
+    border: 3px solid #fff;
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+  }
+  .map-me-cone {
+    display: none;
+    position: absolute;
+    inset-block-start: -0.6rem;
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: 0;
+    block-size: 0;
+    border-inline: 0.85rem solid transparent;
+    border-block-end: 1.6rem solid color-mix(in srgb, #1a73e8 35%, transparent);
+  }
+  .map-me-heading .map-me-cone {
+    display: block;
+  }
 
   .skip-link {
     position: absolute;
@@ -2132,4 +2262,36 @@
 .map-box-full .maplibregl-ctrl-top-right,
 .map-box-full .maplibregl-ctrl-top-left {
   top: calc(env(safe-area-inset-top, 0px) + 4.5rem);
+}
+/* Maps with their own buttons on top (admin live map): MapControls sit under them too. */
+.map-tools .map-ctrls {
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+}
+
+/* Scale bar (metres / km), small and quiet like phone map apps. */
+.map-box .maplibregl-ctrl-scale {
+  margin: 0 0.75rem 0.5rem;
+  padding: 0 0.25rem;
+  font-size: 0.6875rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--s1) 80%, transparent);
+  border-color: var(--ink);
+}
+
+/* Stop pop-up (tap on a stop): a small card in the theme. */
+.map-box .maplibregl-popup-content {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--s1);
+  border: 1px solid var(--line2);
+  box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.3);
+}
+.map-box .maplibregl-popup-tip {
+  display: none;
+}
+.map-box .maplibregl-popup-close-button {
+  display: none;
 }

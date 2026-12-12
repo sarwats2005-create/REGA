@@ -521,7 +521,12 @@
     "live": "خريطة مباشرة",
     "fullScreen": "ملء الشاشة",
     "findBus": "أين الحافلة",
-    "allStops": "كل المحطات"
+    "allStops": "كل المحطات",
+    "compass": "أدر الخريطة نحو الشمال",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير",
+    "myLocation": "موقعي",
+    "byRoad": "{min} د · {distance} عبر الطريق"
   },
   "password": {
     "title": "كلمة المرور",

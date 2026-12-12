@@ -521,7 +521,12 @@
     "live": "Live map",
     "fullScreen": "Full screen",
     "findBus": "Find the bus",
-    "allStops": "All stops"
+    "allStops": "All stops",
+    "compass": "Turn the map to north",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "myLocation": "My location",
+    "byRoad": "{min} min · {distance} by road"
   },
   "password": {
     "title": "Password",

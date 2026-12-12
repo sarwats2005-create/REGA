@@ -8,8 +8,10 @@ import { useTranslations } from 'next-intl';
 import type { Marker } from 'maplibre-gl';
 import type { LatLng } from '@/lib/map/cities';
 import { BUS_SVG } from './icons';
+import { MapControls } from './MapControls';
 import { MapFrame } from './MapFrame';
 import { useMap } from './useMap';
+import { useMyLocation } from './useMyLocation';
 
 export interface AdminBus extends LatLng {
   /** Route id. */
@@ -36,7 +38,8 @@ export function AdminLiveMap({
   const tc = useTranslations('common');
   const [full, setFull] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { map, lib, failed } = useMap(containerRef, { center: buses[0] ?? fallbackCenter, zoom: buses.length ? 13 : 12 });
+  const { map, lib, failed, look, setLook, styleKey } = useMap(containerRef, { center: buses[0] ?? fallbackCenter, zoom: buses.length ? 13 : 12 });
+  const me = useMyLocation(map, lib, styleKey);
   const markers = useRef(new Map<string, Marker>());
   const framedFor = useRef<string | null>(null);
 
@@ -135,6 +138,9 @@ export function AdminLiveMap({
       full={full}
       className="map-tools min-w-0 h-full min-h-[20rem] lg:min-h-[27rem]"
     >
+      {map ? (
+        <MapControls map={map} look={look} setLook={setLook} locate={{ state: me.state, onPress: me.locate, label: t('myLocation') }} />
+      ) : null}
       {buses.length > 0 ? (
         <span className="pill pointer-events-none absolute start-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2] mt-2.5" data-tone="lime">
           <span aria-hidden className="size-2 rounded-full bg-current" />

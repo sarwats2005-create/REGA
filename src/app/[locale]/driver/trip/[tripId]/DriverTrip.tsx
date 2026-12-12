@@ -351,7 +351,7 @@ export function DriverTrip({
 
       <div className="flex flex-col">
         <div className="relative">
-          <DriverMap bus={here} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} />
+          <DriverMap tripId={tripId} bus={fix ? { lat: fix.lat, lng: fix.lng, heading: fix.heading } : null} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} />
           <span
             className="pointer-events-none absolute start-3 top-3 z-[1] flex h-10 items-center gap-2 rounded-full bg-[var(--on-lime)] px-3.5 text-sm font-medium text-white"
             role="status"

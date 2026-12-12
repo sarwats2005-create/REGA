@@ -39,7 +39,7 @@ export function NavMap({
 }) {
   const t = useTranslations('map');
   const containerRef = useRef<HTMLDivElement>(null);
-  const { map, lib, failed } = useMap(containerRef, { center: bus ?? stop ?? { lat: 36.19, lng: 44.01 }, zoom: 16, rotate: true });
+  const { map, lib, failed, styleKey } = useMap(containerRef, { center: bus ?? stop ?? { lat: 36.19, lng: 44.01 }, zoom: 16 });
   const busMarker = useRef<Marker | null>(null);
   const stopMarker = useRef<Marker | null>(null);
   const bearing = useRef(0);
@@ -52,26 +52,28 @@ export function NavMap({
     moveCb.current = onUserMove;
   }, [onUserMove]);
 
-  // Route line layers, once.
+  // Route line layers (again after the phone switches light / dark).
+  useEffect(() => {
+    if (!map || map.getSource('rega-nav-route')) return;
+    map.addSource('rega-nav-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({
+      id: 'rega-nav-route-casing',
+      type: 'line',
+      source: 'rega-nav-route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': token('--blue', '#0250b0'), 'line-width': 16, 'line-opacity': 0.25 },
+    });
+    map.addLayer({
+      id: 'rega-nav-route-line',
+      type: 'line',
+      source: 'rega-nav-route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': token('--blue', '#0250b0'), 'line-width': 7 },
+    });
+  }, [map, styleKey]);
+
   useEffect(() => {
     if (!map) return;
-    if (!map.getSource('nav-route')) {
-      map.addSource('nav-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({
-        id: 'nav-route-casing',
-        type: 'line',
-        source: 'nav-route',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': token('--blue', '#0250b0'), 'line-width': 16, 'line-opacity': 0.25 },
-      });
-      map.addLayer({
-        id: 'nav-route-line',
-        type: 'line',
-        source: 'nav-route',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': token('--blue', '#0250b0'), 'line-width': 7 },
-      });
-    }
     // Pan or turn the map with a finger: stop following, so the driver can look around.
     // Pinch zoom keeps following, at the new zoom (like phone map apps).
     const userMoved = (e: { originalEvent?: unknown }) => {
@@ -101,13 +103,13 @@ export function NavMap({
   }, [map]);
 
   useEffect(() => {
-    const source = map?.getSource('nav-route') as GeoJSONSource | undefined;
+    const source = map?.getSource('rega-nav-route') as GeoJSONSource | undefined;
     source?.setData(
       line && line.length > 1
         ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }
         : { type: 'FeatureCollection', features: [] },
     );
-  }, [map, line]);
+  }, [map, line, styleKey]);
 
   // The bus: an orange arrow pointing up (the map turns, not the arrow).
   useEffect(() => {

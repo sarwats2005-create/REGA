@@ -521,7 +521,12 @@
     "live": "Canlı harita",
     "fullScreen": "Tam ekran",
     "findBus": "Servisi bul",
-    "allStops": "Tüm duraklar"
+    "allStops": "Tüm duraklar",
+    "compass": "Haritayı kuzeye çevir",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "myLocation": "Konumum",
+    "byRoad": "Yolla {min} dk · {distance}"
   },
   "password": {
     "title": "Şifre",

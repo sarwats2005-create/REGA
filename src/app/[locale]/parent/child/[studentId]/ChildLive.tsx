@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CircleCheck, Clock, Expand, Locate, UserRoundX, X } from 'lucide-react';
+import { CircleCheck, Clock, Expand, UserRoundX, X } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { Avatar } from '@/components/admin/Avatar';
@@ -239,6 +239,7 @@ export function ChildLive({
             follow={full && follow}
             road={roadLine}
             onUserMove={() => setFollow(false)}
+            onFollowBus={() => setFollow(true)}
           />
           {!full ? (
             <button
@@ -277,12 +278,6 @@ export function ChildLive({
               </div>
             </div>
             <div className="pointer-events-auto flex flex-col items-end gap-3">
-              {!follow && bus ? (
-                <button type="button" onClick={() => setFollow(true)} className="btn btn-secondary btn-sm shadow-[var(--shadow-card)]">
-                  <Locate aria-hidden className="size-4" />
-                  <span>{t('live.followBus')}</span>
-                </button>
-              ) : null}
               <div className="surface w-full p-4 shadow-[var(--shadow-card)]">
                 <p className="text-sm">{detail ?? headline}</p>
                 {road && coming ? (

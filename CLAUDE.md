@@ -85,8 +85,13 @@ reports/exports, hardware trackers.
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
 - Driver taps (owner 2026-12-11): "Picked up" / "Dropped off" is locked until the bus is within 150 m of the home
   (`nearHome` in `src/lib/driver/geo.ts`, up to 50 m GPS error forgiven; no home pin or no GPS at all on the phone = not
-  locked). "Absent" needs a 3-second hold (`HoldButton`); there is no swipe card any more. Driver maps (`DriverMap`,
-  `NavMap`) pass `rotate` to `useMap`: two fingers zoom and turn 360°, compass back to north; parent/admin maps stay flat.
+  locked). "Absent" needs a 3-second hold (`HoldButton`); there is no swipe card any more.
+- Maps (owner 2026-12-12, "like Google Maps"): EVERY map has all gestures (drag, pinch, two-finger turn 360° + tilt, double tap)
+  and `MapControls` (compass when turned, zoom +/−, street/satellite, `locate` = my location (`useMyLocation`, blue dot,
+  never sent anywhere) or "Find the bus" on the driver map; `bus` = show the bus on parent maps) + a metric scale.
+  Our own map sources/layers MUST start with `rega-` (`carryOwnLayers` keeps them across a change of look) and effects that
+  add them re-run on `styleKey`. Road lines: driver → next stop via `/api/trips/[tripId]/directions` (once a minute after 300 m),
+  admin route via `routeRoadLine` (student ids only, RLS). A tap on a stop shows its name (popup).
   `useGps` works out heading/speed from movement when the phone gives none (`withMotion`).
 - In-app navigation (driver): "Start navigation" opens `NavScreen` (full screen, `NavMap`). Road route + turn steps come
   from `POST /api/trips/[tripId]/directions` (checks `driver_owns_running_trip`; ORS via `src/lib/trips/directions.ts`,
@@ -122,7 +127,7 @@ reports/exports, hardware trackers.
 - All text in `src/messages/*.json` (all 4 files, same keys; `npm run lint` checks). No hard-coded words.
 - Only logical directions: `ms- me- ps- pe- start- end- text-start`; `npm run lint` fails on left/right.
 - Mobile first at 360 px; touch targets ≥ 48 px (driver buttons ≥ 56 px); icon + word, never icon alone (one exception, owner
-  2026-12-07: the phone bottom tab bar shows the word only on the open tab, the words stay for screen readers). No emojis as icons.
+  2026-12-07: the phone bottom tab bar shows the word only on the open tab, the words stay for screen readers; owner 2026-12-12: round map buttons in `MapControls` are icons with spoken names, like every map app). No emojis as icons.
 - Look: design system v3 "Court" (`docs/design-system.md`, owner palette 2026-12-06): Elite Blue #0250B0 = primary
   (one `.bg-hero` + one `.btn-primary` per screen, white text), Volt Lime #D0FF41 = "touch" colour (bus marker, current
   tab, small sparks; only as a background with navy text, never lime text on white), Silver Cloud #C6D0DD = secondary
