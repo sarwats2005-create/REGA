@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { Check, ExternalLink, Plus, Search, UserPlus } from 'lucide-react';
 import { SaveBar } from '@/components/admin/SaveBar';
 import { GradePicker } from '@/components/admin/GradePicker';
-import { PinPicker } from '@/components/map/PinPicker';
 import { Button } from '@/components/ui/Button';
 import { Field, TextAreaField } from '@/components/ui/Field';
 import { NameField } from '@/components/ui/NameField';
@@ -17,7 +16,6 @@ import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
 import { avatarKey, avatarSrc } from '@/lib/avatars';
 import { isGrade } from '@/lib/grades';
 import { normalizeDigits } from '@/lib/phone';
-import type { LatLng } from '@/lib/map/cities';
 import { GENDERS, type Gender } from '@/types/database';
 
 export interface StudentValues {
@@ -27,7 +25,6 @@ export interface StudentValues {
   /** Null only for an old student saved before gender was asked (shows "Gender missing"). */
   gender: Gender | null;
   addressNote: string;
-  home: LatLng | null;
 }
 
 export interface ParentOption {
@@ -37,19 +34,18 @@ export interface ParentOption {
 }
 
 /**
- * Add or change a student: name, class, Boy/Girl, home pin, and (when adding) the ONE parent
+ * Add or change a student: name, class, Boy/Girl and (when adding) the ONE parent. The home pin is NOT here:
+ * only the parent sets it with their phone (owner rule 2026-12-13, migration 0022); admins only view it.
  * (owner 2026-12-12). The same child twice is refused with a button to open the one already saved.
  * Look (owner 2026-12-13): numbered steps that turn green, a progress bar when adding, Boy/Girl drawings first,
  * the class slider, parent picked by tapping a row (search), the driver note hidden behind "+".
  */
 export function StudentForm({
   student,
-  fallbackCenter,
   parents = [],
   presetParentId = null,
 }: {
   student?: StudentValues;
-  fallbackCenter: LatLng;
   parents?: ParentOption[];
   presetParentId?: string | null;
 }) {
@@ -63,7 +59,6 @@ export function StudentForm({
   const [grade, setGrade] = useState(student?.grade ?? '');
   const [gender, setGender] = useState<Gender | null>(student?.gender ?? null);
   const [addressNote, setAddressNote] = useState(student?.addressNote ?? '');
-  const [home, setHome] = useState<LatLng | null>(student?.home ?? null);
   const hasParents = parents.length > 0;
   const preset = presetParentId && parents.some((p) => p.id === presetParentId) ? presetParentId : '';
   const [parentMode, setParentMode] = useState<'existing' | 'new'>(hasParents ? 'existing' : 'new');
@@ -79,21 +74,18 @@ export function StudentForm({
   const genderId = useId();
 
   // What is saved now, to know if anything changed (edit only) and to undo.
-  const [base, setBase] = useState({ fullName, grade, gender, addressNote, home });
+  const [base, setBase] = useState({ fullName, grade, gender, addressNote });
   const dirty =
     !isNew &&
     (fullName !== base.fullName ||
       grade !== base.grade ||
       gender !== base.gender ||
-      addressNote !== base.addressNote ||
-      home?.lat !== base.home?.lat ||
-      home?.lng !== base.home?.lng);
+      addressNote !== base.addressNote);
   function undo() {
     setFullName(base.fullName);
     setGrade(base.grade);
     setGender(base.gender);
     setAddressNote(base.addressNote);
-    setHome(base.home);
     setProblem(null);
   }
   function edit<T>(set: (value: T) => void) {
@@ -123,7 +115,6 @@ export function StudentForm({
         grade,
         gender,
         addressNote,
-        home,
         ...(isNew && parentMode === 'existing' ? { parentId: parentId || null } : {}),
         ...(isNew && parentMode === 'new' ? { parentPhone, parentName } : {}),
       });
@@ -133,7 +124,7 @@ export function StudentForm({
       }
       if (isNew) router.push(`/admin/students/${result.data.id}`);
       else {
-        setBase({ fullName: fullName.trim(), grade, gender, addressNote, home });
+        setBase({ fullName: fullName.trim(), grade, gender, addressNote });
         setFullName(fullName.trim());
         setSaved(true);
         router.refresh();
@@ -150,12 +141,12 @@ export function StudentForm({
   const duplicateId =
     problem?.error === 'studentDuplicate' && typeof problem.values?.studentId === 'string' ? problem.values.studentId : null;
 
-  // Steps: who, class, (parent, only when adding), home. Each turns into a green tick when filled.
+  // Steps: who, class, (parent, only when adding), home (the parent sets it). Each turns into a green tick when filled.
   const steps = [
     Boolean(gender) && fullName.trim().length >= 2,
     isGrade(grade),
     ...(isNew ? [parentMode === 'existing' ? Boolean(parentId) : normalizeDigits(parentPhone).replace(/\D/g, '').length >= 7] : []),
-    Boolean(home),
+    true,
   ];
   const doneCount = steps.filter(Boolean).length;
   const step = (index: number) => ({ number: index + 1, done: steps[index] ?? false });
@@ -294,8 +285,7 @@ export function StudentForm({
       ) : null}
 
       <Step {...step(isNew ? 3 : 2)} title={t('home')}>
-        <PinPicker value={home} onChange={edit(setHome)} fallbackCenter={home ?? fallbackCenter} />
-        {err('home') ? <p className="text-sm font-semibold text-bad">{err('home')}</p> : null}
+        <p className="text-muted">{t('homeParentSets')}</p>
         {noteOpen ? (
           <TextAreaField
             label={t('addressNote')}

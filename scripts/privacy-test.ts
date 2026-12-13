@@ -138,11 +138,15 @@ async function makeTestStudents(): Promise<void> {
       p_grade: seed.grade,
       p_gender: seed.gender,
       p_address_note: seed.note,
-      p_lat: seed.home[1],
-      p_lng: seed.home[0],
       p_parent_id: n <= 2 ? parentAId : parentBId,
     });
     if (error || !data) throw new Error(`Could not make test student ${n}: ${error?.message}`);
+    // Admins cannot set homes any more (migration 0022); the test puts the fake home in with the service key.
+    const { error: homeError } = await service
+      .from('students')
+      .update({ home: `SRID=4326;POINT(${seed.home[0]} ${seed.home[1]})`, home_set_at: new Date().toISOString(), home_set_by: 'admin' })
+      .eq('id', data);
+    if (homeError) throw new Error(`Could not give test student ${n} a home: ${homeError.message}`);
     S[`student${n}`] = data;
   }
 }
@@ -542,146 +546,210 @@ async function phaseTwoChecks(who: { parentA: Client; adminB: Client; driver: Cl
 
   await parentFirstChecks({ adminA, adminB, parentA, driver, anon });
 
-  section('One-time location link (Phase 2)');
-  // A throw-away test student (fake) so real test homes are not touched. It belongs to Test Parent B
-  // (every student needs a parent), so Parent A's own children stay the same.
-  const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
-  const { data: tempId, error: tempError } = await adminA.rpc('admin_create_student', {
-    p_full_name: 'TEST STUDENT LINK',
-    p_grade: '1',
-    p_gender: 'girl',
-    p_address_note: '',
-    p_lat: null,
-    p_lng: null,
-    p_parent_id: parentBId,
-  });
-  if (tempError || !tempId) throw new Error(`Could not make the link test student: ${tempError?.message}`);
-  const temp = { id: tempId };
-  try {
-    {
-      const { error } = await adminB.from('location_tokens').insert({
-        student_id: temp.id,
-        school_id: IDS.schoolB,
-        token_hash: hashToken(randomBytes(24).toString('base64url')),
-        expires_at: new Date(Date.now() + 3600_000).toISOString(),
-      });
-      check('Admin B cannot make a link for a School A child', Boolean(error));
+  section('Home pin and service area: only the parent sets the home (owner rule 2026-12-13, migration 0022)');
+  {
+    const name = 'TEST STUDENT ADMIN HOME';
+    const { error } = await adminA
+      .from('students')
+      .insert({ school_id: IDS.schoolA, full_name: name, gender: 'boy', grade: '1', home: 'SRID=4326;POINT(44.0 36.2)' });
+    const { count } = await service.from('students').select('*', { count: 'exact', head: true }).eq('full_name', name);
+    check('Admin A cannot add a student with a home', Boolean(error?.message.includes('home_parent_only')) && count === 0, error?.message ?? 'the insert worked');
+  }
+  {
+    // The old calls are gone: the 7-argument create with a home, and the one-time location link.
+    const loose = (c: Client) => c as unknown as LooseRpc;
+    const { error } = await loose(adminA).rpc('admin_create_student', {
+      p_full_name: 'TEST STUDENT OLD CREATE',
+      p_grade: '1',
+      p_gender: 'boy',
+      p_address_note: '',
+      p_lat: 36.2,
+      p_lng: 44.0,
+      p_parent_id: await parentIdByPhone(need('TEST_PARENT_A_PHONE')),
+    });
+    check('Admin A cannot create a student with a home (old call refused)', Boolean(error));
+    const { error: info } = await loose(anon).rpc('location_link_info', { p_token: randomBytes(24).toString('base64url') });
+    const { error: save } = await loose(anon).rpc('location_link_save', { p_token: randomBytes(24).toString('base64url'), p_lat: 36.2, p_lng: 44.0 });
+    check('The old one-time location link is gone (no info, no save)', Boolean(info) && Boolean(save));
+    const { error: link } = await adminA.from('location_tokens').insert({
+      student_id: S.student1,
+      school_id: IDS.schoolA,
+      token_hash: hashToken(randomBytes(24).toString('base64url')),
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    check('Admin A can no longer make location links', Boolean(link));
+  }
+  {
+    const { data: area, error } = await parentA.rpc('school_service_area');
+    const row = area?.[0];
+    check(
+      'Parent A reads their own school’s service area (a circle)',
+      !error && (area ?? []).length === 1 && Boolean(row) && (row?.radius_m ?? 0) >= 1000 && (row?.radius_m ?? 0) <= 60000,
+      error?.message ?? JSON.stringify(area),
+    );
+    const { data: none, error: anonError } = await anon.rpc('school_service_area');
+    check('A logged-out visitor cannot read a service area', Boolean(anonError) || (none ?? []).length === 0);
+  }
+  {
+    const areaOf = async (c: Client) => (await c.rpc('school_service_area')).data?.[0] ?? null;
+    const aBefore = await areaOf(adminA);
+    const bArea = await areaOf(adminB);
+    if (!aBefore || !bArea) throw new Error('Could not read the test schools’ service areas');
+    // Admin B saves School B's own area again (same values, so nothing really changes).
+    const { error } = await adminB.rpc('admin_set_service_area', { p_lat: bArea.lat, p_lng: bArea.lng, p_radius_m: bArea.radius_m });
+    check('Admin B can set their own school’s service area', !error, error?.message);
+    const aAfter = await areaOf(adminA);
+    check('…and School A’s area stays the same', JSON.stringify(aAfter) === JSON.stringify(aBefore), JSON.stringify({ aBefore, aAfter }));
+    const { error: small } = await adminB.rpc('admin_set_service_area', { p_lat: bArea.lat, p_lng: bArea.lng, p_radius_m: 500 });
+    check('A service area under 1 km is refused', Boolean(small?.message.includes('area_invalid')), small?.message);
+    for (const [name, client] of [
+      ['Parent A', parentA],
+      ['Driver', driver],
+      ['Logged-out visitor', anon],
+    ] as const) {
+      const { error: notAdmin } = await client.rpc('admin_set_service_area', { p_lat: 36.19, p_lng: 44.0, p_radius_m: 59000 });
+      check(`${name} cannot change a service area`, Boolean(notAdmin));
     }
-    {
-      const { error } = await parentA.from('location_tokens').insert({
-        student_id: temp.id,
-        school_id: IDS.schoolA,
-        token_hash: hashToken(randomBytes(24).toString('base64url')),
-        expires_at: new Date(Date.now() + 3600_000).toISOString(),
-      });
-      check('Parent A cannot make location links', Boolean(error));
-    }
-    {
-      const { data, error } = await anon.rpc('location_link_info', { p_token: randomBytes(24).toString('base64url') });
-      check('A made-up link shows nothing', !error && (data ?? []).length === 0, error?.message);
-      const { error: saveError } = await anon.rpc('location_link_save', { p_token: randomBytes(24).toString('base64url'), p_lat: 36.2, p_lng: 44.0 });
-      check('A made-up link cannot save a home', Boolean(saveError));
-    }
-    {
-      const old = randomBytes(24).toString('base64url');
-      await service.from('location_tokens').insert({
-        student_id: temp.id,
-        school_id: IDS.schoolA,
-        token_hash: hashToken(old),
-        created_at: new Date(Date.now() - 2 * 86400_000).toISOString(),
-        expires_at: new Date(Date.now() - 86400_000).toISOString(),
-      });
-      const { data } = await anon.rpc('location_link_info', { p_token: old });
-      check('An expired link shows nothing', (data ?? []).length === 0);
-    }
-    const token = randomBytes(24).toString('base64url');
-    {
-      const { error } = await adminA.from('location_tokens').insert({
-        student_id: temp.id,
-        school_id: IDS.schoolA,
-        token_hash: hashToken(token),
-        expires_at: new Date(Date.now() + 3600_000).toISOString(),
-      });
-      check('Admin A can make a location link for their student', !error, error?.message);
-    }
-    {
-      const { data, error } = await anon.rpc('location_link_info', { p_token: token });
-      const row = data?.[0];
-      const keys = row ? Object.keys(row).sort().join(',') : '';
-      check('The link shows the child name and school only (no location)', !error && keys === 'expires_at,has_home,school_name,student_name', error?.message ?? keys);
-    }
-    {
-      const { error } = await anon.rpc('location_link_save', { p_token: token, p_lat: 36.205, p_lng: 44.02 });
-      check('The parent can save the home once with the link', !error, error?.message);
-      const { error: again } = await anon.rpc('location_link_save', { p_token: token, p_lat: 1, p_lng: 1 });
-      check('The same link cannot be used a second time', Boolean(again));
-      const { data: saved } = await adminA.from('students_admin').select('home_lat, home_set_by').eq('id', temp.id).single();
-      check('The saved home is the parent’s, marked “set by parent”', saved?.home_set_by === 'parent' && Math.abs((saved?.home_lat ?? 0) - 36.205) < 1e-6);
-    }
-    {
-      const { data, error } = await anon.rpc('server_find_auth_user', { p_email: EMAILS.owner, p_phone: null });
-      check('Logged-out visitor cannot look up logins', Boolean(error) && !data);
-      const { data: b, error: bError } = await adminB.rpc('server_find_auth_user', { p_email: EMAILS.owner, p_phone: null });
-      check('School admins cannot look up logins', Boolean(bError) && !b);
-    }
-  } finally {
-    await service.from('students').delete().eq('id', temp.id);
+    const { data: direct } = await adminA.from('schools').update({ service_radius_m: 59000 }).eq('id', IDS.schoolA).select('id');
+    check('Admin A cannot change the area by writing the school row', (direct ?? []).length === 0 && JSON.stringify(await areaOf(adminA)) === JSON.stringify(aBefore));
+  }
+  {
+    const { data, error } = await anon.rpc('server_find_auth_user', { p_email: EMAILS.owner, p_phone: null });
+    check('Logged-out visitor cannot look up logins', Boolean(error) && !data);
+    const { data: b, error: bError } = await adminB.rpc('server_find_auth_user', { p_email: EMAILS.owner, p_phone: null });
+    check('School admins cannot look up logins', Boolean(bError) && !b);
   }
 }
 
+/** For calls to functions the app no longer has (not in the types any more): the test checks they are gone. */
+type LooseRpc = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
+
 /**
- * Phase C: one home point for each child. When a parent saves a new home with a location link,
- * the school admin and the route's driver (today's running trip) see the new point at once;
- * nobody else does, and an old trip shows no homes.
+ * Phase C + owner rule 2026-12-13 (migration 0022): ONE home point for all of a parent's children, set ONLY by the
+ * parent. The test makes its own throw-away parent (Test Parent A also has a real child) with two fake children on the
+ * test route. When that parent saves a new home, the school admin and the route's driver (today's running trip) see
+ * it at once; nobody else does, and an old trip shows no homes. Everything it made is deleted at the end.
  */
+const HOME_PARENT_PHONE = '+9647500000098';
+const HOME_PARENT_PIN = '2580';
+
+async function dropHomeParent(): Promise<void> {
+  const { data: profile } = await service.from('profiles').select('id').eq('role', 'parent').eq('phone', HOME_PARENT_PHONE).maybeSingle();
+  const { data: kids } = await service.from('students').select('id').eq('school_id', IDS.schoolA).like('full_name', 'TEST STUDENT HOME %');
+  const kidIds = (kids ?? []).map((k) => k.id);
+  if (kidIds.length) {
+    await service.from('route_stops').delete().in('student_id', kidIds);
+    await service.from('students').delete().in('id', kidIds);
+  }
+  if (profile) {
+    await service.from('profiles').delete().eq('id', profile.id);
+    await service.auth.admin.deleteUser(profile.id);
+  }
+}
+
 async function homeSyncChecks(who: { tripId: string; adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
   const { tripId, adminA, adminB, parentA, driver, anon } = who;
-  section('Home location: one point, the right people (Phase C)');
-  const parentBId = await parentIdByPhone(need('TEST_PARENT_B_PHONE'));
-  const { data: tempId, error: tempError } = await adminA.rpc('admin_create_student', {
-    p_full_name: 'TEST STUDENT HOME SYNC',
-    p_grade: '1',
-    p_gender: 'boy',
-    p_address_note: '',
-    p_lat: 36.2,
-    p_lng: 44.0,
-    p_parent_id: parentBId,
+  section('Home location: set by the parent only, seen by the right people (Phase C, migration 0022)');
+  await dropHomeParent();
+  const password = deriveParentPassword(need('DRIVER_PIN_PEPPER'), HOME_PARENT_PHONE, HOME_PARENT_PIN);
+  const { data: user, error: userError } = await service.auth.admin.createUser({
+    phone: authPhone(HOME_PARENT_PHONE),
+    phone_confirm: true,
+    password,
+    app_metadata: { kind: 'parent' },
   });
-  if (tempError || !tempId) throw new Error(`Could not make the home test student: ${tempError?.message}`);
-  const yesterday = new Date(Date.now() - 86400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
+  if (userError || !user.user) throw new Error(`Could not make the home test parent: ${userError?.message}`);
+  const parentId = user.user.id;
   let oldTripId: string | null = null;
   try {
+    const { error: profileError } = await service
+      .from('profiles')
+      .insert({ id: parentId, school_id: IDS.schoolA, full_name: 'TEST PARENT HOME', phone: HOME_PARENT_PHONE, role: 'parent', locale: 'en' });
+    if (profileError) throw new Error(`Could not make the home test parent profile: ${profileError.message}`);
+    const kids: string[] = [];
+    for (const [name, gender] of [
+      ['TEST STUDENT HOME ONE', 'boy'],
+      ['TEST STUDENT HOME TWO', 'girl'],
+    ] as const) {
+      const { data, error } = await adminA.rpc('admin_create_student', {
+        p_full_name: name,
+        p_grade: '1',
+        p_gender: gender,
+        p_address_note: '',
+        p_parent_id: parentId,
+      });
+      if (error || !data) throw new Error(`Could not make ${name}: ${error?.message}`);
+      kids.push(data);
+    }
+    const [kidOne, kidTwo] = kids as [string, string];
     const { count: stopCount } = await service.from('route_stops').select('*', { count: 'exact', head: true }).eq('route_id', ROUTE_A);
-    const { error: stopError } = await service
-      .from('route_stops')
-      .insert({ route_id: ROUTE_A, student_id: tempId, school_id: IDS.schoolA, stop_order: (stopCount ?? 0) + 1 });
-    if (stopError) throw new Error(`Could not add the home test student to the route: ${stopError.message}`);
+    const { error: stopError } = await service.from('route_stops').insert(
+      kids.map((id, i) => ({ route_id: ROUTE_A, student_id: id, school_id: IDS.schoolA, stop_order: (stopCount ?? 0) + i + 1 })),
+    );
+    if (stopError) throw new Error(`Could not add the home test children to the route: ${stopError.message}`);
 
-    const token = randomBytes(24).toString('base64url');
-    await service.from('location_tokens').insert({
-      student_id: tempId,
-      school_id: IDS.schoolA,
-      token_hash: hashToken(token),
-      expires_at: new Date(Date.now() + 3600_000).toISOString(),
-    });
-    const NEW = { lat: 36.2234, lng: 44.0456 };
-    const { error: saveError } = await anon.rpc('location_link_save', { p_token: token, p_lat: NEW.lat, p_lng: NEW.lng });
-    check('The parent saves a new home with the link while the trip runs', !saveError, saveError?.message);
+    const homeParent = publicClient();
+    const { error: loginError } = await homeParent.auth.signInWithPassword({ phone: authPhone(HOME_PARENT_PHONE), password });
+    if (loginError) throw new Error(`The home test parent could not log in: ${loginError.message}`);
+
     const near = (a: number | null | undefined, b: number) => a != null && Math.abs(a - b) < 1e-6;
+    const NEW = { lat: 36.2234, lng: 44.0456 };
     {
-      const { data } = await adminA.from('students_admin').select('home_lat, home_lng, home_set_by, home_set_at').eq('id', tempId).single();
+      const { error } = await adminA.from('students').update({ home: `SRID=4326;POINT(${NEW.lng} ${NEW.lat})` }).eq('id', kidOne);
+      const { data } = await service.from('students_admin').select('home_lat').eq('id', kidOne).single();
       check(
-        'School A admin sees the new home, marked “set by parent” with a date',
-        near(data?.home_lat, NEW.lat) && near(data?.home_lng, NEW.lng) && data?.home_set_by === 'parent' && Boolean(data?.home_set_at),
+        'Admin A cannot change a child’s home (only the parent can)',
+        Boolean(error?.message.includes('home_parent_only')) && !near(data?.home_lat, NEW.lat),
+        error?.message ?? 'the update worked',
+      );
+      const { error: by } = await adminA.from('students').update({ home_set_by: 'parent' }).eq('id', kidOne);
+      check('Admin A cannot change who set the home', Boolean(by?.message.includes('home_parent_only')), by?.message ?? 'the update worked');
+    }
+    for (const [name, client] of [
+      ['Admin A', adminA],
+      ['Driver', driver],
+      ['Logged-out visitor', anon],
+    ] as const) {
+      const { error } = await client.rpc('parent_set_home', { p_lat: NEW.lat, p_lng: NEW.lng });
+      check(`${name} cannot use the parent’s home save`, Boolean(error));
+    }
+    {
+      // Baghdad: far outside any Erbil school's circle (at most 60 km).
+      const FAR = { lat: 33.3152, lng: 44.3661 };
+      const { error } = await homeParent.rpc('parent_set_home', { p_lat: FAR.lat, p_lng: FAR.lng });
+      const { data } = await service.from('students_admin').select('home_lat').in('id', kids);
+      check(
+        'A parent cannot set a home outside the school’s service area',
+        Boolean(error?.message.includes('home_outside_area')) && (data ?? []).every((r) => r.home_lat === null),
+        error?.message ?? 'it was saved',
+      );
+    }
+    {
+      const { data: count, error } = await homeParent.rpc('parent_set_home', { p_lat: NEW.lat, p_lng: NEW.lng });
+      check('The parent saves a new home while the trip runs (one pin for both children)', !error && count === 2, error?.message ?? `children: ${count}`);
+      const { data: mine } = await homeParent.rpc('parent_home');
+      check('The parent reads back their own new home', near(mine?.[0]?.lat, NEW.lat) && mine?.[0]?.set_by === 'parent', JSON.stringify(mine));
+      const { data: notMine } = await parentA.rpc('parent_home');
+      check('Parent A does not get that home', !(notMine ?? []).some((h) => near(h.lat, NEW.lat) && near(h.lng, NEW.lng)), JSON.stringify(notMine));
+    }
+    {
+      const { data } = await adminA.from('students_admin').select('id, home_lat, home_lng, home_set_by, home_set_at').in('id', kids);
+      check(
+        'School A admin sees the new home on both children, marked “set by parent” with a date',
+        (data ?? []).length === 2 &&
+          (data ?? []).every((r) => near(r.home_lat, NEW.lat) && near(r.home_lng, NEW.lng) && r.home_set_by === 'parent' && Boolean(r.home_set_at)),
         JSON.stringify(data),
       );
     }
     {
       const { data, error } = await driver.rpc('driver_trip_stops', { p_trip_id: tripId });
-      const row = (data ?? []).find((r) => r.student_id === tempId);
+      const row = (data ?? []).find((r) => r.student_id === kidTwo);
       check('The route’s driver sees the new home on today’s trip', !error && near(row?.lat, NEW.lat) && near(row?.lng, NEW.lng), error?.message ?? JSON.stringify(row));
+      const other = (data ?? []).find((r) => r.student_id === S.student1);
+      check('…and another family’s child keeps its own home', Boolean(other) && !near(other?.lat, NEW.lat), JSON.stringify(other));
     }
     {
+      const yesterday = new Date(Date.now() - 86400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' });
       const { data, error } = await service
         .from('trips')
         .insert({ route_id: ROUTE_A, school_id: IDS.schoolA, trip_date: yesterday, status: 'finished' })
@@ -693,21 +761,21 @@ async function homeSyncChecks(who: { tripId: string; adminA: Client; adminB: Cli
       check('The driver sees no homes on yesterday’s trip', (rows ?? []).length === 0, `got ${rows?.length} stops`);
     }
     {
-      const { data } = await adminB.from('students_admin').select('id').eq('id', tempId);
+      const { data } = await adminB.from('students_admin').select('id').eq('id', kidOne);
       check('School B admin cannot see the child or the home', (data ?? []).length === 0);
       const { data: stops } = await adminB.rpc('driver_trip_stops', { p_trip_id: tripId });
       check('School B admin gets no stops for the trip', (stops ?? []).length === 0);
     }
     {
       const { data } = await parentA.rpc('parent_children');
-      check('Parent A (not this child’s parent) does not get the child', !(data ?? []).some((c) => c.student_id === tempId));
-      const { data: live, error } = await parentA.rpc('parent_child_live', { p_student_id: tempId });
+      check('Parent A (not this child’s parent) does not get the child', !(data ?? []).some((c) => c.student_id === kidOne));
+      const { data: live, error } = await parentA.rpc('parent_child_live', { p_student_id: kidOne });
       check('Parent A cannot read the child’s live view', Boolean(error) || (live ?? []).length === 0);
     }
+    await homeParent.auth.signOut();
   } finally {
     if (oldTripId) await service.from('trips').delete().eq('id', oldTripId);
-    await service.from('route_stops').delete().eq('route_id', ROUTE_A).eq('student_id', tempId);
-    await service.from('students').delete().eq('id', tempId);
+    await dropHomeParent();
   }
 }
 
@@ -760,8 +828,6 @@ async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; par
     p_grade: '1',
     p_gender: 'boy' as const,
     p_address_note: 'Test home',
-    p_lat: 36.2,
-    p_lng: 44.0,
     // A wrong call (no parent) is sent on purpose by one check below.
     p_parent_id: parent as string,
   });
@@ -788,8 +854,6 @@ async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; par
   {
     const { error } = await adminA.rpc('admin_create_student', args('TEST STUDENT EMPTY PARENTS', null));
     check('Admin A cannot add a student without a parent', Boolean(error?.message.includes('student_needs_parent')), error?.message);
-    const { error: home } = await adminA.rpc('admin_create_student', { ...args('TEST STUDENT BAD HOME', parentAId), p_lat: 91 });
-    check('A home outside the world is refused', Boolean(home?.message.includes('home_invalid')), home?.message);
   }
   for (const [name, client] of [
     ['PARENT A', parentA],
@@ -823,12 +887,12 @@ async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; par
       const { data: links } = await service.from('parent_links').select('parent_id, school_id').eq('student_id', newId);
       const { data: row } = await service.from('students').select('school_id, home_set_by').eq('id', newId).single();
       check(
-        '…in School A, with exactly one parent link to Parent A and the home marked “set by admin”',
+        '…in School A, with exactly one parent link to Parent A and no home yet (only the parent sets it)',
         (links ?? []).length === 1 &&
           links?.[0]?.parent_id === parentAId &&
           links?.[0]?.school_id === IDS.schoolA &&
           row?.school_id === IDS.schoolA &&
-          row?.home_set_by === 'admin',
+          row?.home_set_by === null,
         JSON.stringify({ links, row }),
       );
     }
@@ -859,8 +923,6 @@ type CreateArgs = {
   p_grade: string;
   p_gender: 'boy' | 'girl';
   p_address_note: string;
-  p_lat: number;
-  p_lng: number;
   p_parent_id: string;
 };
 

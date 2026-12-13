@@ -2,7 +2,7 @@
 // already exists (parents, children, routes), so this is tested without a database.
 import { readGrade } from '@/lib/grades';
 import { cleanPersonName, personNameOk } from '@/lib/names';
-import { normalizeDigits, toE164 } from '@/lib/phone';
+import { toE164 } from '@/lib/phone';
 import type { Gender } from '@/types/database';
 import type { CsvRecord } from './csv';
 
@@ -106,20 +106,12 @@ export function readGender(value: string): Gender | null {
   return GENDER_WORDS[value.trim().toLowerCase()] ?? null;
 }
 
-function readNumber(value: string): number | null {
-  const cleaned = normalizeDigits(value).trim().replace('٫', '.');
-  if (cleaned === '') return null;
-  const n = Number(cleaned);
-  return Number.isFinite(n) ? n : Number.NaN;
-}
-
 const LIMITS = { parentName: 120, fullName: 120, addressNote: 300 } as const;
 
 export function planImport(records: CsvRecord[], existing: ExistingData): ImportPlan {
   const rows: PlannedRow[] = records.map((r) => {
     const phone = toE164(r.parent_phone);
-    const lat = readNumber(r.home_lat);
-    const lng = readNumber(r.home_lng);
+    // home_lat / home_lng are ignored (owner rule 2026-12-13): only the parent sets the home, with their phone.
     const parent = phone ? existing.parentsByPhone.get(phone) : undefined;
     const routeId = r.route_name ? (existing.routes.get(routeKey(r.route_name)) ?? null) : null;
     // Name rule (owner 2026-12-12): stored in UPPERCASE English letters.
@@ -143,17 +135,8 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
       r.address_note.length > LIMITS.addressNote
     )
       error = 'tooLong';
-    else if (
-      (lat === null) !== (lng === null) ||
-      Number.isNaN(lat) ||
-      Number.isNaN(lng) ||
-      (lat !== null && Math.abs(lat) > 90) ||
-      (lng !== null && Math.abs(lng) > 180)
-    )
-      error = 'homeInvalid';
     else if (r.route_name && !routeId) error = 'routeUnknown';
 
-    const validHome = error === null && lat !== null && lng !== null;
     return {
       rowNo: r.rowNo,
       status: error ? 'problem' : 'add',
@@ -166,8 +149,8 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
       // The cell as written when it is not a class, so the problem-rows file shows what to fix.
       grade: grade ?? r.grade,
       addressNote: r.address_note,
-      lat: validHome ? lat : null,
-      lng: validHome ? lng : null,
+      lat: null,
+      lng: null,
       routeId: error ? null : routeId,
       parentExists: Boolean(parent?.sameSchool),
     };

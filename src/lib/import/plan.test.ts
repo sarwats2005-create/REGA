@@ -30,7 +30,8 @@ test('the example: 2 parents, 5 children, both with more than one child', () => 
   assert.equal(p.totals.parentsNew, 2);
   assert.equal(p.totals.multiChildParents, 2);
   assert.equal(p.totals.problems, 0);
-  assert.equal(p.totals.noHome, 3);
+  // Every new child waits for the parent to set the home (owner rule 2026-12-13).
+  assert.equal(p.totals.noHome, 5);
 });
 
 test('the same phone written two ways is one parent', () => {
@@ -69,7 +70,7 @@ test('row errors', () => {
   ]);
   assert.deepEqual(
     p.rows.map((r) => r.error),
-    ['phoneInvalid', 'homeInvalid', 'homeInvalid', 'nameMissing', 'routeUnknown', 'parentNameMissing', 'nameInvalid', 'genderMissing', 'genderMissing'],
+    ['phoneInvalid', null, null, 'nameMissing', 'routeUnknown', 'parentNameMissing', 'nameInvalid', 'genderMissing', 'genderMissing'],
   );
 });
 
@@ -150,10 +151,11 @@ test('a route is found by name, case ignored', () => {
   assert.equal(p.totals.noRoute, 0);
 });
 
-test('Arabic digits in the home location are read', () => {
+test('home columns are ignored: only the parent sets the home (owner rule 2026-12-13)', () => {
   const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,3,٣٦.١٩,٤٤.٠١,,']);
-  assert.equal(at(p.rows, 0).lat, 36.19);
-  assert.equal(at(p.rows, 0).lng, 44.01);
+  assert.equal(at(p.rows, 0).error, null);
+  assert.equal(at(p.rows, 0).lat, null);
+  assert.equal(at(p.rows, 0).lng, null);
 });
 
 test('class: 1–12 in any digits or a kindergarten word; anything else is a problem (owner 2026-12-12)', () => {

@@ -17,7 +17,6 @@ import { Pill } from '@/components/ui/Pill';
 import { Link } from '@/i18n/navigation';
 import { localeFromParams } from '@/i18n/params';
 import { setStudentActive } from '@/lib/actions/students';
-import { schoolMapCenter } from '@/lib/admin/map-center';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
@@ -25,7 +24,6 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { gradeText, isGrade } from '@/lib/grades';
 import { personNameOk } from '@/lib/names';
 import { ChangeParentButton } from '../ChangeParentButton';
-import { LocationLinkCard } from '../LocationLinkCard';
 import { StudentForm } from '../StudentForm';
 
 type Params = Promise<{ locale: string; id: string }>;
@@ -39,7 +37,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function StudentPage({ params }: { params: Params }) {
   const locale = await localeFromParams(params);
   setRequestLocale(locale);
-  const { profile } = await requireRole(locale, 'admin');
+  await requireRole(locale, 'admin');
   const { id } = await params;
   if (!z.guid().safeParse(id).success) notFound();
   const t = await getTranslations();
@@ -57,10 +55,9 @@ export default async function StudentPage({ params }: { params: Params }) {
   }
   if (!student) notFound();
 
-  const [{ data: links }, { data: stops }, center, { data: schoolParents }] = await Promise.all([
+  const [{ data: links }, { data: stops }, { data: schoolParents }] = await Promise.all([
     supabase.from('parent_links').select('parent_id').eq('student_id', id),
     supabase.from('route_stops').select('route_id, stop_order').eq('student_id', id),
-    schoolMapCenter(supabase, profile.school_id ?? ''),
     // For "Change parent": every active parent of this school (RLS shows only this school).
     supabase.from('profiles').select('id, full_name, phone').eq('role', 'parent').eq('active', true).order('full_name'),
   ]);
@@ -82,7 +79,6 @@ export default async function StudentPage({ params }: { params: Params }) {
           date: format.dateTime(new Date(student.home_set_at), { dateStyle: 'medium' }),
         })
       : null;
-  const firstParentPhone = (parents ?? []).find((p) => p.active && p.phone)?.phone ?? undefined;
 
   const { data: avatarRow } = await supabase.from('students').select('avatar').eq('id', id).maybeSingle();
   const parentAvatars = parentIds.length ? await loadAvatars(supabase, 'profiles') : new Map<string, string | null>();
@@ -118,9 +114,7 @@ export default async function StudentPage({ params }: { params: Params }) {
               grade: student.grade,
               gender: student.gender,
               addressNote: student.address_note,
-              home,
             }}
-            fallbackCenter={center}
           />
         </div>
 
@@ -184,7 +178,7 @@ export default async function StudentPage({ params }: { params: Params }) {
           </SectionCard>
 
           {student.active ? (
-            <LocationLinkCard studentId={student.id} homeInfo={homeInfo} hasHome={Boolean(home)} parentPhone={firstParentPhone} />
+            <Notice tone="info">{homeInfo ?? t('students.homeWaiting')}</Notice>
           ) : null}
 
           <ConfirmButton

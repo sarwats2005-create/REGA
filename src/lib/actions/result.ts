@@ -45,6 +45,11 @@ export const ACTION_ERRORS = [
   'childHasParent',
   'passwordWrong',
   'gradeRequired',
+  'pinWrong',
+  'pinLocked',
+  'homeOutsideArea',
+  'homeParentOnly',
+  'areaInvalid',
 ] as const;
 
 export type ActionError = (typeof ACTION_ERRORS)[number];
@@ -84,6 +89,10 @@ export function dbError(error: { code?: string; message?: string; details?: stri
   if (message.includes('student_needs_parent')) return fail('childNeedsParent');
   if (message.includes('too_many_parents')) return fail('tooManyParents');
   if (message.includes('home_invalid')) return fail('locationInvalid', 'home');
+  // Migration 0022: only the parent sets the home, inside the area the school serves.
+  if (message.includes('home_outside_area')) return fail('homeOutsideArea', 'home');
+  if (message.includes('home_parent_only')) return fail('homeParentOnly', 'home');
+  if (message.includes('area_invalid')) return fail('areaInvalid');
   if (message.includes('hours_invalid')) return fail('hoursInvalid');
   if (error?.code === '42501' || message.includes('not_allowed') || message.includes('row-level security')) {
     return fail('notAllowed');

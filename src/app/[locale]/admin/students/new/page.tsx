@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { RoleShell } from '@/components/shell/RoleShell';
 import { localeFromParams } from '@/i18n/params';
-import { schoolMapCenter } from '@/lib/admin/map-center';
 import { requireRole } from '@/lib/auth/roles';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { StudentForm } from '../StudentForm';
@@ -24,7 +23,7 @@ export default async function NewStudentPage({
 }) {
   const locale = await localeFromParams(params);
   setRequestLocale(locale);
-  const { profile } = await requireRole(locale, 'admin');
+  await requireRole(locale, 'admin');
   const t = await getTranslations();
   const supabase = await createServerSupabase();
   const query = await searchParams;
@@ -36,7 +35,6 @@ export default async function NewStudentPage({
     .eq('active', true)
     .order('full_name');
   const parents = (parentRows ?? []).map((p) => ({ id: p.id, fullName: p.full_name ?? '', phone: p.phone }));
-  const center = await schoolMapCenter(supabase, profile.school_id ?? '');
 
   return (
     <RoleShell
@@ -44,7 +42,7 @@ export default async function NewStudentPage({
       title={t('students.add')}
       back={{ href: parentParam ? `/admin/parents/${parentParam}` : '/admin/students', label: t('common.back') }}
     >
-      <StudentForm fallbackCenter={center} parents={parents} presetParentId={parentParam} />
+      <StudentForm parents={parents} presetParentId={parentParam} />
     </RoleShell>
   );
 }

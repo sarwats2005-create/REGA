@@ -44,7 +44,6 @@ export const StudentInput = z
   /** Required for every student, old ones included (owner 2026-12-12). */
   gender: z.enum(GENDERS),
   addressNote: text(300),
-  home: point.nullable(),
   /** Only on "add student": an existing parent of this school... */
   parentId: id.nullable().optional(),
   /** ...or a new parent (phone + name) to create. A new student needs one of the two. */
@@ -57,6 +56,14 @@ export const StudentInput = z
     }
   });
 export type StudentInput = z.infer<typeof StudentInput>;
+
+/** The parent's own home pin (owner rule 2026-12-13): one point for all their children, and the PIN again. */
+export const ParentHomeInput = point.extend({ pin: z.string().regex(PIN_PATTERN) });
+export type ParentHomeInput = z.infer<typeof ParentHomeInput>;
+
+/** The area a school's buses serve: a circle, 1–60 km across from its centre. */
+export const ServiceAreaInput = point.extend({ radiusKm: z.number().min(1).max(60) });
+export type ServiceAreaInput = z.infer<typeof ServiceAreaInput>;
 
 export const ParentInput = z.object({
   id: id.nullable(),
@@ -144,6 +151,7 @@ const FIELD_ERRORS: Record<string, ActionError> = {
   home: 'locationInvalid',
   lat: 'locationInvalid',
   lng: 'locationInvalid',
+  radiusKm: 'areaInvalid',
   studentIds: 'tooManyStops',
 };
 

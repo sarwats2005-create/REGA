@@ -506,7 +506,12 @@
     "studentDuplicate": "Bu çocuk uygulamada zaten var (aynı ad, sınıf, cinsiyet ve veli adı).",
     "childHasParent": "Bu çocuklardan biri başka bir veliye bağlı. Bir çocuğun yalnızca bir velisi olabilir.",
     "passwordWrong": "Şifre yanlış. Kendi giriş şifrenizi yazın.",
-    "gradeRequired": "Bir sınıf seçin."
+    "gradeRequired": "Bir sınıf seçin.",
+    "pinWrong": "PIN doğru değil.",
+    "pinLocked": "Çok fazla yanlış deneme. {minutes} dakika sonra tekrar deneyin.",
+    "homeOutsideArea": "Bu yer okul servislerinin hizmet alanının dışında.",
+    "homeParentOnly": "Evi yalnızca veli kendi telefonuyla belirleyebilir.",
+    "areaInvalid": "1 ile 60 km arasında bir merkez ve boyut seçin."
   },
   "share": {
     "copy": "Kopyala",
@@ -648,7 +653,9 @@
     "parentNewShort": "Yeni",
     "parentSearch": "Ad veya numara",
     "parentNone": "Sonuç yok",
-    "formProgress": "{done}/{total} tamam"
+    "formProgress": "{done}/{total} tamam",
+    "homeParentSets": "Veli, davet bağlantısını açtığında evi kendi telefonuyla belirler. Belirlendikten sonra burada görürsünüz.",
+    "homeWaiting": "Velinin evi belirlemesi bekleniyor."
   },
   "parents": {
     "title": "Veliler",

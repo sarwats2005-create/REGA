@@ -73,8 +73,13 @@ reports/exports, hardware trackers.
   Dark when the phone is dark, Satellite (`hybrid`) button on the home pin. `NEXT_PUBLIC_MAPTILER_KEY` is public on purpose
   (Vercel type "config"), locked to rega-bus.vercel.app + localhost in MapTiler; without it OpenFreeMap tiles are used.
   Pass Vercel values through Node stdin, never a PowerShell pipe (PowerShell added a BOM on 2026-12-09 and broke the site).
-- Location links: `location_tokens` keeps only the SHA-256 of the token (7 days, one use). The public page
-  `/[locale]/l/[token]` uses `location_link_info` / `location_link_save` and never shows a location.
+- Home pins (owner rule 2026-12-13, migration 0022): ONLY the parent sets the home, with their phone: right after the PIN on
+  the join link, later only Account → Settings → Change home location + PIN again (`setMyHome`, `src/lib/actions/home.ts`,
+  same 5-tries lock). `parent_set_home` saves ONE pin for all the parent's active children and refuses a place outside the
+  school's circle (`schools.service_center` + `service_radius_m`, default 15 km around Erbil centre, admins change it only via
+  `admin_set_service_area` / `setServiceArea`). Trigger `students_home_lock` refuses any home write by an app login; the
+  service key (seed/test scripts) may. Admins only VIEW homes; CSV home columns are ignored. Old location links are retired
+  (functions dropped, `location_tokens` kept only for clean-up).
 - Driver trip: every position / stop tap / end trip goes through the phone outbox `src/lib/driver/queue.ts`
   (IndexedDB) and is sent by `flush()`. Taps carry a phone-made id (`driver_mark_stop(p_event_id)`), so retries
   never save twice. Undo = the tap waits 10 s in the outbox before it is sent.

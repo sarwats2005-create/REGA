@@ -35,6 +35,9 @@ export type Database = {
           /** School hours (Iraq time, 'HH:MM:SS'); hints only. Migration 0016. */
           school_start: string;
           school_end: string;
+          /** The area the buses serve: a circle (migration 0022). Read it with school_service_area(). */
+          service_center: unknown;
+          service_radius_m: number;
           created_at: string;
         };
         Insert: {
@@ -48,6 +51,8 @@ export type Database = {
           school_days?: number[];
           school_start?: string;
           school_end?: string;
+          service_center?: unknown;
+          service_radius_m?: number;
           created_at?: string;
         };
         Update: {
@@ -61,6 +66,8 @@ export type Database = {
           school_days?: number[];
           school_start?: string;
           school_end?: string;
+          service_center?: unknown;
+          service_radius_m?: number;
           created_at?: string;
         };
         Relationships: [];
@@ -732,11 +739,6 @@ export type Database = {
         Returns: { student_id: string; parent_id: string; locale: AppLocale; subscription_id: string; subscription: Json }[];
       };
       admin_set_route_stops: { Args: { p_route_id: string; p_student_ids: string[] }; Returns: number };
-      location_link_info: {
-        Args: { p_token: string };
-        Returns: { school_name: string; student_name: string; expires_at: string; has_home: boolean }[];
-      };
-      location_link_save: { Args: { p_token: string; p_lat: number; p_lng: number }; Returns: boolean };
       server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
       admin_mark_invited: { Args: { p_profile_id: string }; Returns: string };
       server_login_link_info: {
@@ -755,11 +757,17 @@ export type Database = {
           p_grade: string;
           p_gender: Gender;
           p_address_note: string;
-          p_lat: number | null;
-          p_lng: number | null;
           p_parent_id: string;
         };
         Returns: string;
+      };
+      // Migration 0022: only the parent sets the home, inside the school's service area.
+      admin_set_service_area: { Args: { p_lat: number; p_lng: number; p_radius_m: number }; Returns: undefined };
+      school_service_area: { Args: NoArgs; Returns: { lat: number; lng: number; radius_m: number }[] };
+      parent_set_home: { Args: { p_lat: number; p_lng: number }; Returns: number };
+      parent_home: {
+        Args: NoArgs;
+        Returns: { lat: number; lng: number; set_at: string | null; set_by: 'admin' | 'parent' | null }[];
       };
       admin_change_student_parent: {
         Args: { p_student_id: string; p_parent_id: string };

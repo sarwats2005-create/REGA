@@ -506,7 +506,12 @@
     "studentDuplicate": "This child is already in the app (same name, class, boy/girl and parent name).",
     "childHasParent": "One of these children already belongs to another parent. A child can have only one parent.",
     "passwordWrong": "That password is not right. Type your own login password.",
-    "gradeRequired": "Choose a class."
+    "gradeRequired": "Choose a class.",
+    "pinWrong": "That PIN is not right.",
+    "pinLocked": "Too many wrong tries. Try again in {minutes} minutes.",
+    "homeOutsideArea": "This place is outside the area the school’s buses serve.",
+    "homeParentOnly": "Only the parent can set the home, with their own phone.",
+    "areaInvalid": "Choose a centre and a size between 1 and 60 km."
   },
   "share": {
     "copy": "Copy",
@@ -648,7 +653,9 @@
     "parentNewShort": "New",
     "parentSearch": "Name or number",
     "parentNone": "No match",
-    "formProgress": "{done} of {total} done"
+    "formProgress": "{done} of {total} done",
+    "homeParentSets": "The parent sets the home with their own phone when they open their invite link. You will see it here once it is set.",
+    "homeWaiting": "Waiting for the parent to set the home."
   },
   "parents": {
     "title": "Parents",
