@@ -419,7 +419,8 @@
     "role": "الدور",
     "phone": "الهاتف",
     "privacy": "سياسة الخصوصية",
-    "version": "الإصدار {version}"
+    "version": "الإصدار {version}",
+    "credits": "الرسومات: Vecteezy.com"
   },
   "install": {
     "title": "تثبيت التطبيق",
@@ -504,7 +505,8 @@
     "genderRequired": "اختر ولد أو بنت.",
     "studentDuplicate": "هذا الطفل موجود مسبقًا في التطبيق (نفس الاسم والصف والجنس واسم ولي الأمر).",
     "childHasParent": "أحد هؤلاء الأطفال مرتبط بولي أمر آخر. للطفل ولي أمر واحد فقط.",
-    "passwordWrong": "كلمة المرور غير صحيحة. اكتب كلمة مرور حسابك."
+    "passwordWrong": "كلمة المرور غير صحيحة. اكتب كلمة مرور حسابك.",
+    "gradeRequired": "اختر الصف."
   },
   "share": {
     "copy": "نسخ",
@@ -557,7 +559,8 @@
     "save": "حفظ كلمة المرور",
     "saving": "جارٍ الحفظ…",
     "saved": "تم حفظ كلمة مرورك الجديدة.",
-    "change": "تغيير"
+    "change": "تغيير",
+    "savedShort": "تم الحفظ"
   },
   "students": {
     "title": "الطلاب",
@@ -632,7 +635,20 @@
     "changeParentNone": "لا يوجد ولي أمر آخر في هذه المدرسة بعد. أضِفه أولًا.",
     "yourPassword": "كلمة المرور الخاصة بك",
     "yourPasswordHint": "للتأكد من أنك أنت.",
-    "changeParentSave": "تغيير ولي الأمر"
+    "changeParentSave": "تغيير ولي الأمر",
+    "classOf": "الصف {grade} · {stage}",
+    "gradeMissing": "لم يُحدَّد الصف",
+    "stages": {
+      "kg": "روضة",
+      "primary": "ابتدائي",
+      "middle": "متوسط",
+      "secondary": "إعدادي"
+    },
+    "parentExistingShort": "موجود",
+    "parentNewShort": "جديد",
+    "parentSearch": "الاسم أو الرقم",
+    "parentNone": "لا نتائج",
+    "formProgress": "{done} من {total} مكتمل"
   },
   "parents": {
     "title": "أولياء الأمور",
@@ -664,7 +680,8 @@
     "childrenCount": "{count, plural, =0 {بلا أطفال} one {طفل واحد} two {طفلان} few {# أطفال} many {# طفلاً} other {# طفل}}",
     "addChild": "إضافة طفل آخر",
     "addFirstChild": "إضافة طفل",
-    "notJoined": "لم ينضم"
+    "notJoined": "لم ينضم",
+    "joined": "انضمّ"
   },
   "buses": {
     "title": "الحافلات",
@@ -962,7 +979,9 @@
       "genderMissing": "الجنس: اكتب boy أو girl",
       "name_invalid": "يجب أن يكون الاسم بأحرف إنجليزية كبيرة (A–Z)",
       "gender_missing": "الجنس: اكتب boy أو girl",
-      "student_duplicate": "هذا الطفل موجود مسبقًا"
+      "student_duplicate": "هذا الطفل موجود مسبقًا",
+      "gradeInvalid": "الصف: اكتب من 1 إلى 12 أو KG",
+      "grade_invalid": "الصف: اكتب من 1 إلى 12 أو KG"
     }
   },
   "invite": {
@@ -988,7 +1007,9 @@
     "statusJoined": "انضم (تم تعيين الرمز) {date}",
     "statusOpened": "فُتح الرابط {date}، لم ينضم بعد",
     "statusNotJoined": "لم ينضم بعد",
-    "statusLastLogin": "آخر دخول {date}"
+    "statusLastLogin": "آخر دخول {date}",
+    "badgeJoined": "انضمّ",
+    "badgeSent": "أُرسلت"
   },
   "join": {
     "title": "الانضمام إلى ريگا باص",

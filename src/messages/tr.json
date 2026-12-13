@@ -419,7 +419,8 @@
     "role": "Rol",
     "phone": "Telefon",
     "privacy": "Gizlilik politikası",
-    "version": "Sürüm {version}"
+    "version": "Sürüm {version}",
+    "credits": "Çizimler: Vecteezy.com"
   },
   "install": {
     "title": "Uygulamayı yükle",
@@ -504,7 +505,8 @@
     "genderRequired": "Erkek ya da kız seçin.",
     "studentDuplicate": "Bu çocuk uygulamada zaten var (aynı ad, sınıf, cinsiyet ve veli adı).",
     "childHasParent": "Bu çocuklardan biri başka bir veliye bağlı. Bir çocuğun yalnızca bir velisi olabilir.",
-    "passwordWrong": "Şifre yanlış. Kendi giriş şifrenizi yazın."
+    "passwordWrong": "Şifre yanlış. Kendi giriş şifrenizi yazın.",
+    "gradeRequired": "Bir sınıf seçin."
   },
   "share": {
     "copy": "Kopyala",
@@ -557,7 +559,8 @@
     "save": "Şifreyi kaydet",
     "saving": "Kaydediliyor…",
     "saved": "Yeni şifreniz kaydedildi.",
-    "change": "Değiştir"
+    "change": "Değiştir",
+    "savedShort": "Kaydedildi"
   },
   "students": {
     "title": "Öğrenciler",
@@ -632,7 +635,20 @@
     "changeParentNone": "Bu okulda henüz başka veli yok. Önce veliyi ekleyin.",
     "yourPassword": "Şifreniz",
     "yourPasswordHint": "Sizin olduğunuzdan emin olmak için.",
-    "changeParentSave": "Veliyi değiştir"
+    "changeParentSave": "Veliyi değiştir",
+    "classOf": "{grade}. sınıf · {stage}",
+    "gradeMissing": "Sınıf seçilmemiş",
+    "stages": {
+      "kg": "Anaokulu",
+      "primary": "İlkokul",
+      "middle": "Ortaokul",
+      "secondary": "Lise"
+    },
+    "parentExistingShort": "Kayıtlı",
+    "parentNewShort": "Yeni",
+    "parentSearch": "Ad veya numara",
+    "parentNone": "Sonuç yok",
+    "formProgress": "{done}/{total} tamam"
   },
   "parents": {
     "title": "Veliler",
@@ -664,7 +680,8 @@
     "childrenCount": "{count} çocuk",
     "addChild": "Başka bir çocuk ekle",
     "addFirstChild": "Çocuk ekle",
-    "notJoined": "Katılmadı"
+    "notJoined": "Katılmadı",
+    "joined": "Katıldı"
   },
   "buses": {
     "title": "Servisler",
@@ -962,7 +979,9 @@
       "genderMissing": "Cinsiyet: boy veya girl yazın",
       "name_invalid": "Ad İngilizce büyük harflerle olmalı (A–Z)",
       "gender_missing": "Cinsiyet: boy veya girl yazın",
-      "student_duplicate": "Bu çocuk zaten kayıtlı"
+      "student_duplicate": "Bu çocuk zaten kayıtlı",
+      "gradeInvalid": "Sınıf: 1–12 veya KG yazın",
+      "grade_invalid": "Sınıf: 1–12 veya KG yazın"
     }
   },
   "invite": {
@@ -988,7 +1007,9 @@
     "statusJoined": "Katıldı (PIN belirlendi) {date}",
     "statusOpened": "Bağlantı açıldı {date}, henüz katılmadı",
     "statusNotJoined": "Henüz katılmadı",
-    "statusLastLogin": "Son giriş {date}"
+    "statusLastLogin": "Son giriş {date}",
+    "badgeJoined": "Katıldı",
+    "badgeSent": "Gönderildi"
   },
   "join": {
     "title": "Rêga Bus’a katılın",

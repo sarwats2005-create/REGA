@@ -14,6 +14,7 @@ import { useRouter } from '@/i18n/navigation';
 import { saveParent } from '@/lib/actions/parents';
 import type { ActionFail } from '@/lib/actions/result';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
+import { gradeText } from '@/lib/grades';
 
 export interface ParentValues {
   id: string;
@@ -33,6 +34,7 @@ export interface StudentOption {
 export function ParentForm({ parent, students, preselect }: { parent?: ParentValues; students: StudentOption[]; preselect?: string }) {
   const t = useTranslations('parents');
   const tc = useTranslations('common');
+  const tr = useTranslations();
   const errorText = useErrorText();
   const router = useRouter();
   const isNew = !parent;
@@ -95,7 +97,7 @@ export function ParentForm({ parent, students, preselect }: { parent?: ParentVal
   // Children saved with this parent first, then the rest (rows do not jump while ticking).
   const list = [...students]
     .sort((a, b) => Number(base.chosen.has(b.id)) - Number(base.chosen.has(a.id)))
-    .filter((s) => !q || `${s.fullName} ${s.grade}`.toLowerCase().includes(q));
+    .filter((s) => !q || `${s.fullName} ${gradeText(tr, s.grade)}`.toLowerCase().includes(q));
   const err = (field: string) => fieldError(problem, field, errorText);
   const general = problem && !problem.field ? errorText(problem) : null;
 
@@ -147,7 +149,7 @@ export function ParentForm({ parent, students, preselect }: { parent?: ParentVal
                 <Avatar kind="student" id={student.id} avatar={student.avatar} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{student.fullName}</span>
-                  {student.grade ? <span className="block truncate text-sm text-muted">{student.grade}</span> : null}
+                  <span className="block truncate text-sm text-muted">{gradeText(tr, student.grade)}</span>
                 </span>
                 <input type="checkbox" className="tick" checked={chosen.has(student.id)} onChange={() => toggle(student.id)} />
               </label>

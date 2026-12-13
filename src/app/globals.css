@@ -730,6 +730,58 @@
   .list-row:active {
     background: var(--s2);
   }
+  /* Roomy row (owner 2026-12-12): taller, bigger avatar, the name may take 2 lines; nothing ends in "…". */
+  .list-row-roomy {
+    gap: 0.875rem;
+    min-height: 5.5rem;
+    padding: 1rem;
+  }
+  .list-row-roomy .avatar {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    border-radius: 1rem;
+  }
+  .list-row-roomy .font-medium {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  /* Round status icon on the avatar's corner. */
+  .row-badge {
+    position: absolute;
+    inset-block-end: -0.25rem;
+    inset-inline-end: -0.25rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+    border-radius: 999px;
+    border: 2px solid var(--s1);
+  }
+  .row-badge[data-tone='orange'] {
+    background: var(--warn);
+    color: #0b1a33;
+  }
+  .row-badge[data-tone='green'] {
+    background: var(--ok);
+    color: #ffffff;
+  }
+  /* Small count chip at the row's end: icon + number. */
+  .count-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    block-size: 2rem;
+    padding-inline: 0.625rem;
+    border-radius: 999px;
+    background: var(--s2);
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .count-chip[data-tone='orange'] {
+    background: var(--warn-soft);
+    color: var(--warn-text);
+  }
   @media (hover: hover) {
     .list-row:hover {
       background: var(--s2);
@@ -819,6 +871,313 @@
     background: var(--s1);
     border-color: var(--line);
     color: var(--ink);
+  }
+  /* Account settings list (owner 2026-12-12): one card of rows = coloured icon, word, value, arrow. */
+  .settings-row {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    inline-size: 100%;
+    min-block-size: 3.75rem;
+    padding: 0.5rem 1rem;
+    text-align: start;
+    transition: background-color var(--dur-fast) var(--ease-smooth);
+  }
+  button.settings-row:active,
+  a.settings-row:active {
+    background: var(--s2);
+  }
+  @media (hover: hover) {
+    button.settings-row:hover,
+    a.settings-row:hover {
+      background: var(--s2);
+    }
+  }
+  .settings-row-label {
+    flex: 1;
+    min-inline-size: 0;
+    font-weight: 600;
+  }
+  .settings-row-value {
+    color: var(--mute);
+    font-size: 0.875rem;
+  }
+  /* Profile at the top of Account: avatar, name, role, then school and phone as chips. */
+  .info-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: var(--s2);
+    color: var(--ink);
+    font-size: 0.875rem;
+  }
+  .btn-logout {
+    color: var(--danger-text);
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+    background: var(--danger-soft);
+  }
+  /* WhatsApp / Viber invite buttons in the apps' own colours (owner 2026-12-12). */
+  .btn-app {
+    min-block-size: 3.5rem;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #ffffff;
+    transition:
+      filter var(--dur-fast) var(--ease-smooth),
+      transform var(--dur-fast) var(--ease-drawer);
+  }
+  .btn-app:active {
+    transform: scale(0.97);
+  }
+  .btn-app:hover {
+    filter: brightness(1.06);
+  }
+  .btn-app:disabled {
+    opacity: 0.6;
+  }
+  .btn-whatsapp {
+    background: #25d366;
+  }
+  .btn-viber {
+    background: #7360f2;
+  }
+  /* Add / edit student (owner 2026-12-13): numbered steps that turn into a green tick. */
+  .form-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .form-progress-bar {
+    flex: 1;
+    block-size: 0.375rem;
+    border-radius: 999px;
+    background: var(--s2);
+    overflow: hidden;
+  }
+  .form-progress-bar > span {
+    display: block;
+    block-size: 100%;
+    background: var(--lime);
+    transition: inline-size var(--dur-mid, 240ms) var(--ease-smooth);
+  }
+  .form-step {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+  .form-step-head {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-weight: 700;
+  }
+  .form-step-dot {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--s2);
+    color: var(--mute);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .form-step-dot[data-done] {
+    border-color: var(--ok);
+    background: var(--ok);
+    color: #fff;
+  }
+  /* Two big icon tiles (Existing / New parent). */
+  .pick-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+  .pick-tiles > button {
+    min-block-size: 5.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 1.125rem;
+    border: 1px solid var(--line);
+    background: var(--s1);
+    color: var(--mute);
+    font-weight: 600;
+  }
+  .pick-tiles > button[aria-pressed='true'] {
+    border: 2px solid var(--blue);
+    background: color-mix(in oklab, var(--blue) 10%, var(--s1));
+    color: var(--blue-text);
+  }
+  /* One tappable person row (pick a parent). */
+  .pick-row {
+    inline-size: 100%;
+    min-block-size: 4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 1rem;
+    text-align: start;
+  }
+  .pick-row[aria-pressed='true'] {
+    background: color-mix(in oklab, var(--blue) 10%, var(--s1));
+    outline: 2px solid var(--blue);
+  }
+  .pick-row img {
+    flex: none;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: 0.875rem;
+  }
+  .pick-check {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    border-radius: 999px;
+    background: var(--blue);
+    color: var(--on-blue);
+  }
+  /* Class wheel (owner 2026-12-13): a sideways number slider, the middle number is the class. */
+  .grade-wheel {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    background: var(--s1);
+    padding-block: 0.875rem 1.25rem;
+  }
+  .grade-wheel:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .grade-wheel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-inline: 1rem;
+  }
+  .grade-wheel-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-inline: calc(50% - 1.75rem);
+    margin-block-start: 0.5rem;
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  }
+  .grade-wheel-track::-webkit-scrollbar {
+    display: none;
+  }
+  .grade-wheel-item {
+    flex: none;
+    inline-size: 3.5rem;
+    block-size: 4rem;
+    display: grid;
+    place-items: center;
+    scroll-snap-align: center;
+    color: var(--mute);
+    font-size: 1.25rem;
+    font-weight: 400;
+    opacity: 0.35;
+    transition:
+      font-size var(--dur-fast) var(--ease-smooth),
+      opacity var(--dur-fast) var(--ease-smooth);
+  }
+  .grade-wheel-item[data-dist='1'] {
+    opacity: 0.8;
+  }
+  .grade-wheel-item[data-dist='2'] {
+    opacity: 0.55;
+  }
+  .grade-wheel-item[data-dist='0'] {
+    opacity: 1;
+    color: var(--ink);
+    font-size: 2.5rem;
+    font-weight: 600;
+  }
+  .grade-wheel-item[data-kg] {
+    font-size: 1rem;
+  }
+  .grade-wheel-item[data-kg][data-dist='0'] {
+    font-size: 1.25rem;
+  }
+  .grade-wheel-mark {
+    position: absolute;
+    inset-block-end: 0.375rem;
+    inset-inline-start: 50%; /* inside the LTR track box, so this is the true middle */
+    translate: -50% 0;
+    inline-size: 0;
+    block-size: 0;
+    border-inline: 0.5rem solid transparent;
+    border-block-end: 0.625rem solid var(--blue);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grade-wheel-item {
+      transition: none;
+    }
+  }
+  /* Boy / Girl choice on the student form: two big round icons with the word under them. */
+  .gender-pick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .gender-pick > button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.875rem 0.5rem;
+    border-radius: 1.5rem;
+    border: 2px solid var(--line);
+    background: var(--s1);
+    color: var(--mute);
+    transition:
+      border-color var(--dur-fast) var(--ease-smooth),
+      transform var(--dur-fast) var(--ease-drawer);
+  }
+  .gender-pick > button:active {
+    transform: scale(0.97);
+  }
+  .gender-pick-badge {
+    display: grid;
+    place-items: center;
+    inline-size: 5rem;
+    block-size: 5rem;
+    border-radius: 999px;
+    background: var(--s2);
+    color: var(--mute);
+    transition:
+      background-color var(--dur-fast) var(--ease-smooth),
+      color var(--dur-fast) var(--ease-smooth);
+  }
+  .gender-pick-word {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .gender-pick > button[aria-pressed='true'] {
+    border-color: var(--blue);
+    color: var(--blue-text);
+  }
+  .gender-pick > button[aria-pressed='true'] .gender-pick-badge {
+    background: var(--blue);
+    color: var(--on-blue);
+    box-shadow: 0 0 0 4px var(--lime);
   }
   /* Rows inside a section card: hairlines between, no side padding (the card already has it). */
   .rows-in-card > li + li {

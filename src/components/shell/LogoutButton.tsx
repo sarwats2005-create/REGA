@@ -32,6 +32,7 @@ export function LogoutButton({ askFirst = false }: { askFirst?: boolean }) {
         variant="secondary"
         size="lg"
         block
+        className="btn-logout"
         loading={busy && !askFirst}
         icon={icon}
         onClick={() => (askFirst ? setOpen(true) : void logout())}

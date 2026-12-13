@@ -44,6 +44,7 @@ export const ACTION_ERRORS = [
   'studentDuplicate',
   'childHasParent',
   'passwordWrong',
+  'gradeRequired',
 ] as const;
 
 export type ActionError = (typeof ACTION_ERRORS)[number];
@@ -76,6 +77,7 @@ export function dbError(error: { code?: string; message?: string; details?: stri
   }
   if (message.includes('name_invalid')) return fail('nameInvalid', 'fullName');
   if (message.includes('gender_missing')) return fail('genderRequired', 'gender');
+  if (message.includes('grade_invalid')) return fail('gradeRequired', 'grade');
   if (message.includes('parent_links_one_parent')) return fail('childHasParent', 'children');
   if (message.includes('bus_limit_reached')) return fail('busLimit');
   if (message.includes('too_many_stops')) return fail('tooManyStops');

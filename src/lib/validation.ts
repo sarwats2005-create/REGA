@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PIN_PATTERN } from '@/lib/auth/driver-login-contract';
 import type { ActionError } from '@/lib/actions/result';
 import { cleanPersonName, personNameOk } from '@/lib/names';
+import { GRADES } from '@/lib/grades';
 import { GENDERS } from '@/types/database';
 
 // Shapes of what the forms send. Used on the server (always) and in forms (for quick hints).
@@ -38,7 +39,8 @@ export const StudentInput = z
   .object({
   id: id.nullable(),
   fullName: personName(),
-  grade: text(20),
+  /** 'KG' or '1' … '12', picked from buttons (owner 2026-12-12). Required. */
+  grade: z.enum(GRADES),
   /** Required for every student, old ones included (owner 2026-12-12). */
   gender: z.enum(GENDERS),
   addressNote: text(300),
@@ -138,6 +140,7 @@ const FIELD_ERRORS: Record<string, ActionError> = {
   busLimit: 'busLimitInvalid',
   password: 'passwordShort',
   gender: 'genderRequired',
+  grade: 'gradeRequired',
   home: 'locationInvalid',
   lat: 'locationInvalid',
   lng: 'locationInvalid',

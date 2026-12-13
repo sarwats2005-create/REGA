@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { GraduationCap, Power } from 'lucide-react';
 import { z } from 'zod';
 import { Avatar } from '@/components/admin/Avatar';
@@ -20,6 +20,7 @@ import { localeFromParams } from '@/i18n/params';
 import { setParentActive } from '@/lib/actions/parents';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
+import { gradeText } from '@/lib/grades';
 import { loadInvitedAt } from '@/lib/invite.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -43,11 +44,10 @@ export default async function ParentPage({ params }: { params: Params }) {
   const back = { href: '/admin/parents', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: parent, error }, { data: links }, { data: students }, { data: loginLinks }] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, phone, active, role, pin_set_at, last_login_at').eq('id', id).maybeSingle(),
+  const [{ data: parent, error }, { data: links }, { data: students }] = await Promise.all([
+    supabase.from('profiles').select('id, full_name, phone, active, role, pin_set_at').eq('id', id).maybeSingle(),
     supabase.from('parent_links').select('student_id, parent_id'),
     supabase.from('students_admin').select('id, full_name, grade, active, home_lat').order('full_name'),
-    supabase.from('login_links').select('opened_at, used_at').eq('parent_id', id).order('created_at', { ascending: false }).limit(1),
   ]);
   if (error) {
     return (
@@ -75,18 +75,6 @@ export default async function ParentPage({ params }: { params: Params }) {
         supabase.from('routes').select('id, name').eq('active', true).order('start_time'),
       ])
     : [{ data: [] }, { data: [] }];
-  // Login status for the school (Phase B): joined (PIN set) · link opened · last login.
-  const format = await getFormatter();
-  const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Baghdad' });
-  const lastLink = loginLinks?.[0];
-  const loginStatus = [
-    parent.pin_set_at
-      ? t('invite.statusJoined', { date: when(parent.pin_set_at) })
-      : lastLink?.opened_at
-        ? t('invite.statusOpened', { date: when(lastLink.opened_at) })
-        : t('invite.statusNotJoined'),
-    ...(parent.last_login_at ? [t('invite.statusLastLogin', { date: format.dateTime(new Date(parent.last_login_at), { dateStyle: 'medium', timeZone: 'Asia/Baghdad' }) })] : []),
-  ];
   const routeName = new Map((routes ?? []).map((r) => [r.id, r.name]));
   const routeOf = new Map<string, string>();
   for (const stop of stops ?? []) {
@@ -123,7 +111,7 @@ export default async function ParentPage({ params }: { params: Params }) {
                 title={kid.full_name}
                 subtitle={
                   <>
-                    {kid.grade ? `${t('students.gradeShort', { grade: kid.grade })} · ` : null}
+                    {`${gradeText(t, kid.grade)} · `}
                     {kid.home_lat === null ? (
                       <span className="text-warn">{t('students.noHome')}</span>
                     ) : (
@@ -151,7 +139,7 @@ export default async function ParentPage({ params }: { params: Params }) {
           name={parent.full_name}
           phone={parent.phone}
           invitedAt={await loadInvitedAt(supabase, parent.id)}
-          status={loginStatus}
+          joined={Boolean(parent.pin_set_at)}
         />
       ) : null}
       <ParentForm

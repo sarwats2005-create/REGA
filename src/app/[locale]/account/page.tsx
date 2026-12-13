@@ -1,15 +1,15 @@
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { ChevronRight, Globe, ShieldCheck } from 'lucide-react';
+import { Building2, ChevronRight, ShieldCheck, Smartphone } from 'lucide-react';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { AppShell } from '@/components/shell/AppShell';
 import { InstallPrompt } from '@/components/shell/InstallPrompt';
 import { LanguageSwitcher } from '@/components/shell/LanguageSwitcher';
 import { LogoutButton } from '@/components/shell/LogoutButton';
 import { getNavLabels, roleNav, roleSideNav } from '@/components/shell/nav';
-import { PasswordCard } from '@/components/shell/PasswordCard';
-import { Card, CardHeader, IconTile } from '@/components/ui/Card';
+import { PasswordRow } from '@/components/shell/PasswordCard';
+import { Card, IconTile } from '@/components/ui/Card';
+import { Pill } from '@/components/ui/Pill';
 import { Link } from '@/i18n/navigation';
 import { localeFromParams } from '@/i18n/params';
 import { getSession } from '@/lib/auth/profile';
@@ -46,53 +46,57 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
       navLabel={t('common.mainNav')}
     >
       <Card>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col items-center gap-3 text-center">
           <AvatarPicker kind={profile.role} id={profile.id} avatar={profile.avatar ?? null} />
-          <div className="min-w-0">
-            <p className="truncate text-lg font-bold">{profile.full_name || roleLabel}</p>
-            <p className="text-muted">{roleLabel}</p>
-          </div>
+          <p className="max-w-full break-words text-xl font-bold">{profile.full_name || roleLabel}</p>
+          <Pill tone="blue">{roleLabel}</Pill>
+          {school || profile.phone ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              {school ? (
+                <span className="info-chip" aria-label={t('account.school')}>
+                  <Building2 aria-hidden className="size-4 flex-none" />
+                  <span className="break-words">{school.name}</span>
+                </span>
+              ) : null}
+              {profile.phone ? (
+                <span className="info-chip" aria-label={t('account.phone')}>
+                  <Smartphone aria-hidden className="size-4 flex-none" />
+                  <bdi className="num">{formatPhone(profile.phone)}</bdi>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
-        {school || profile.phone ? (
-          <dl className="mt-4 divide-y divide-line border-t border-line">
-            {school ? <Row label={t('account.school')} value={school.name} /> : null}
-            {profile.phone ? <Row label={t('account.phone')} value={<bdi className="num">{formatPhone(profile.phone)}</bdi>} /> : null}
-          </dl>
+      </Card>
+
+      <ul className="list-card">
+        <li>
+          <LanguageSwitcher saveToProfile row />
+        </li>
+        {isStaff ? (
+          <li>
+            <PasswordRow temporary={tempPassword} />
+          </li>
         ) : null}
-      </Card>
-
-      <Card>
-        <CardHeader icon={<Globe className="size-5" />} tone="gray" title={t('common.language')} />
-        <div className="mt-4">
-          <LanguageSwitcher saveToProfile wide />
-        </div>
-      </Card>
-
-      {isStaff ? <PasswordCard temporary={tempPassword} /> : null}
-
-      <InstallPrompt />
-
-      <Card className="p-2 md:p-2">
-        <Link href="/privacy" className="surface-tap flex min-h-14 items-center gap-3 rounded-xl px-2">
-          <IconTile tone="green" size="sm">
-            <ShieldCheck className="size-4" />
-          </IconTile>
-          <span className="flex-1 font-semibold">{t('account.privacy')}</span>
-          <ChevronRight aria-hidden className="size-5 text-muted rtl:rotate-180" />
-        </Link>
-      </Card>
+        <InstallPrompt row />
+        <li>
+          <Link href="/privacy" className="settings-row">
+            <IconTile tone="green" size="sm">
+              <ShieldCheck className="size-[18px]" />
+            </IconTile>
+            <span className="settings-row-label">{t('account.privacy')}</span>
+            <ChevronRight aria-hidden className="size-5 flex-none text-dove rtl:rotate-180" />
+          </Link>
+        </li>
+      </ul>
 
       <LogoutButton askFirst={profile.role === 'parent'} />
       <p className="text-center text-sm text-muted">{t('account.version', { version: APP_VERSION })}</p>
+      <p className="text-center text-xs text-muted">
+        <a href="https://www.vecteezy.com" target="_blank" rel="noopener noreferrer" className="underline">
+          <bdi>{t('account.credits')}</bdi>
+        </a>
+      </p>
     </AppShell>
-  );
-}
-
-function Row({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="min-w-0 truncate font-semibold">{value}</dd>
-    </div>
   );
 }

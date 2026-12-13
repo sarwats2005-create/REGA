@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Bus, Trash2 } from 'lucide-react';
+import { Armchair, Bus, Route, Trash2 } from 'lucide-react';
 import { AnimateIcon, ArrowRight01, PlusSign } from '@/components/icons/animated';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -128,12 +128,17 @@ export function BusManager({ buses, limit }: { buses: BusRow[]; limit: number })
           {buses.map((bus) => (
             <li key={bus.id}>
               <AnimateIcon animateOnHover animateOnTap asChild>
-                <button type="button" onClick={() => start(bus)} className="list-row w-full text-start" aria-label={`${t('edit')} ${bus.plate}`}>
+                <button
+                  type="button"
+                  onClick={() => start(bus)}
+                  className="list-row list-row-roomy w-full text-start"
+                  aria-label={`${t('edit')} ${bus.plate}`}
+                >
                   <span className="plate num flex-none" dir="ltr">
                     {bus.plate}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className={`block break-words font-medium ${bus.drivers.length ? '' : 'text-warn'}`}>
                       {bus.drivers.length ? (
                         <>
                           <bdi>{bus.drivers[0]}</bdi>
@@ -143,8 +148,21 @@ export function BusManager({ buses, limit }: { buses: BusRow[]; limit: number })
                         t('noDriver')
                       )}
                     </span>
-                    <span className="block truncate text-sm text-muted">
-                      {t('seatsShort', { count: bus.seats })} · {t('routesShort', { count: bus.routes })}
+                    {/* Roomy row (owner 2026-12-12): seats and routes as icon + number; words for screen readers. */}
+                    <span className="flex flex-wrap gap-1.5">
+                      <span className="count-chip" role="img" aria-label={t('seatsShort', { count: bus.seats })}>
+                        <Armchair aria-hidden className="size-4" />
+                        <span className="num">{bus.seats}</span>
+                      </span>
+                      <span
+                        className="count-chip"
+                        data-tone={bus.routes ? undefined : 'orange'}
+                        role="img"
+                        aria-label={t('routesShort', { count: bus.routes })}
+                      >
+                        <Route aria-hidden className="size-4" />
+                        <span className="num">{bus.routes}</span>
+                      </span>
                     </span>
                   </span>
                   <ArrowRight01 aria-hidden size={20} className="flex-none text-dove rtl:rotate-180" />

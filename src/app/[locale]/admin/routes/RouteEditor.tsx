@@ -30,6 +30,7 @@ import { useRouter } from '@/i18n/navigation';
 import type { ActionFail } from '@/lib/actions/result';
 import { saveRoute, saveRouteStops } from '@/lib/actions/routes';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
+import { gradeText } from '@/lib/grades';
 import type { LatLng } from '@/lib/map/cities';
 import type { SchoolHours } from '@/lib/school-hours';
 import { RouteDetailsFields, RouteFitNotice, type BusOption, type DriverOption, type RouteDetailsValues } from './RouteDetails';
@@ -76,6 +77,7 @@ export function RouteEditor({
 }) {
   const t = useTranslations('routes');
   const tc = useTranslations('common');
+  const tr = useTranslations();
   const errorText = useErrorText();
   const router = useRouter();
   const byId = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
@@ -198,7 +200,7 @@ export function RouteEditor({
   );
 
   const q = query.trim().toLowerCase();
-  const available = students.filter((s) => !ids.includes(s.id) && (!q || `${s.fullName} ${s.grade}`.toLowerCase().includes(q)));
+  const available = students.filter((s) => !ids.includes(s.id) && (!q || `${s.fullName} ${gradeText(tr, s.grade)}`.toLowerCase().includes(q)));
   const missingHomes = ids.filter((id) => byId.get(id)?.lat == null).length;
   const menuStudent = menuFor ? byId.get(menuFor) : undefined;
   const menuIndex = menuFor ? ids.indexOf(menuFor) : -1;
@@ -351,7 +353,7 @@ export function RouteEditor({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{student.fullName}</span>
                     <span className={`block truncate text-sm ${student.lat === null ? 'text-warn' : 'text-muted'}`}>
-                      {student.lat === null ? t('noHome') : student.grade}
+                      {student.lat === null ? t('noHome') : gradeText(tr, student.grade)}
                     </span>
                   </span>
                   <input

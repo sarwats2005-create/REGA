@@ -34,13 +34,13 @@ test('the example: 2 parents, 5 children, both with more than one child', () => 
 });
 
 test('the same phone written two ways is one parent', () => {
-  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,,,,,', '+964 750 000 0001,TEST PARENT A,TEST STUDENT TWO,girl,,,,,']);
+  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,3,,,,', '+964 750 000 0001,TEST PARENT A,TEST STUDENT TWO,girl,3,,,,']);
   assert.equal(p.totals.parentsNew, 1);
   assert.equal(at(p.rows, 0).parentPhone, at(p.rows, 1).parentPhone);
 });
 
 test('same phone with two different parent names: both rows need a look', () => {
-  const p = plan(['0750 000 0001,AHMED HASSAN,TEST STUDENT ONE,boy,,,,,', '0750 000 0001,ALI KARIM,TEST STUDENT TWO,boy,,,,,']);
+  const p = plan(['0750 000 0001,AHMED HASSAN,TEST STUDENT ONE,boy,3,,,,', '0750 000 0001,ALI KARIM,TEST STUDENT TWO,boy,3,,,,']);
   assert.deepEqual(
     p.rows.map((r) => r.error),
     ['review', 'review'],
@@ -49,7 +49,7 @@ test('same phone with two different parent names: both rows need a look', () => 
 });
 
 test('names differing only in case and spaces are the same parent, and are saved in capitals', () => {
-  const p = plan(['0750 000 0001,Test  Parent A,test student one,boy,,,,,', '0750 000 0001,test parent a,Test Student Two,girl,,,,,']);
+  const p = plan(['0750 000 0001,Test  Parent A,test student one,boy,3,,,,', '0750 000 0001,test parent a,Test Student Two,girl,3,,,,']);
   assert.equal(p.totals.problems, 0);
   assert.equal(at(p.rows, 0).fullName, 'TEST STUDENT ONE');
   assert.equal(at(p.rows, 0).parentName, 'TEST PARENT A');
@@ -57,13 +57,13 @@ test('names differing only in case and spaces are the same parent, and are saved
 
 test('row errors', () => {
   const p = plan([
-    '12,TEST PARENT A,TEST STUDENT ONE,boy,,,,,',
-    '0750 000 0001,TEST PARENT A,TEST STUDENT TWO,boy,,95,44,,',
-    '0750 000 0001,TEST PARENT A,TEST STUDENT THREE,boy,,36.1,,,',
-    '0750 000 0001,TEST PARENT A,,boy,,,,,',
-    '0750 000 0001,TEST PARENT A,TEST STUDENT FOUR,boy,,,,,Unknown route',
-    '0750 000 0003,,TEST STUDENT FIVE,boy,,,,,',
-    '0750 000 0001,TEST PARENT A,TEST STUDENT 6,boy,,,,,',
+    '12,TEST PARENT A,TEST STUDENT ONE,boy,3,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT TWO,boy,3,95,44,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT THREE,boy,3,36.1,,,',
+    '0750 000 0001,TEST PARENT A,,boy,3,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT FOUR,boy,3,,,,Unknown route',
+    '0750 000 0003,,TEST STUDENT FIVE,boy,3,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT 6,boy,3,,,,',
     '0750 000 0001,TEST PARENT A,TEST STUDENT SEVEN,,,,,,',
     '0750 000 0001,TEST PARENT A,TEST STUDENT EIGHT,maybe,,,,,',
   ]);
@@ -74,7 +74,7 @@ test('row errors', () => {
 });
 
 test('a name in Kurdish or Arabic letters is refused (owner rule: English capitals)', () => {
-  const p = plan(['0750 000 0001,TEST PARENT A,ئارام,boy,,,,,', '0750 000 0002,ئەحمەد,TEST STUDENT ONE,boy,,,,,']);
+  const p = plan(['0750 000 0001,TEST PARENT A,ئارام,boy,3,,,,', '0750 000 0002,ئەحمەد,TEST STUDENT ONE,boy,3,,,,']);
   assert.deepEqual(
     p.rows.map((r) => r.error),
     ['nameInvalid', 'nameInvalid'],
@@ -124,8 +124,8 @@ test('the same child under another phone with the same parent name is still a du
 test('a child already in the app is skipped, the parent is reused', () => {
   const existing = none();
   existing.parentsByPhone.set('+9647500000001', { name: 'TEST PARENT A', sameSchool: true });
-  existing.studentKeys.add(studentKey('TEST STUDENT ONE', '', 'boy', 'TEST PARENT A'));
-  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,,,,,', '0750 000 0001,,TEST STUDENT TWO,girl,,,,,'], existing);
+  existing.studentKeys.add(studentKey('TEST STUDENT ONE', '3', 'boy', 'TEST PARENT A'));
+  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,3,,,,', '0750 000 0001,,TEST STUDENT TWO,girl,3,,,,'], existing);
   assert.deepEqual(
     p.rows.map((r) => r.status),
     ['duplicate', 'add'],
@@ -138,22 +138,45 @@ test('a child already in the app is skipped, the parent is reused', () => {
 test('a parent of another school is never reused', () => {
   const existing = none();
   existing.parentsByPhone.set('+9647500000001', { name: 'X', sameSchool: false });
-  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,,,,,'], existing);
+  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,3,,,,'], existing);
   assert.equal(at(p.rows, 0).error, 'phoneTaken');
 });
 
 test('a route is found by name, case ignored', () => {
   const existing = none();
   existing.routes.set('morning a', 'route-1');
-  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,,,,,Morning A'], existing);
+  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,3,,,,Morning A'], existing);
   assert.equal(at(p.rows, 0).routeId, 'route-1');
   assert.equal(p.totals.noRoute, 0);
 });
 
 test('Arabic digits in the home location are read', () => {
-  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,,٣٦.١٩,٤٤.٠١,,']);
+  const p = plan(['0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,3,٣٦.١٩,٤٤.٠١,,']);
   assert.equal(at(p.rows, 0).lat, 36.19);
   assert.equal(at(p.rows, 0).lng, 44.01);
+});
+
+test('class: 1–12 in any digits or a kindergarten word; anything else is a problem (owner 2026-12-12)', () => {
+  const p = plan([
+    '0750 000 0001,TEST PARENT A,TEST STUDENT ONE,boy,٣,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT TWO,boy,۱۲,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT THREE,boy,07,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT FOUR,boy,KG,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT FIVE,boy,باخچە,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT SIX,girl,Anaokulu,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT SEVEN,girl,0,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT EIGHT,girl,13,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT NINE,girl,3A,,,,',
+    '0750 000 0001,TEST PARENT A,TEST STUDENT TEN,girl,,,,,',
+  ]);
+  assert.deepEqual(
+    p.rows.map((r) => r.grade),
+    ['3', '12', '7', 'KG', 'KG', 'KG', '0', '13', '3A', ''],
+  );
+  assert.deepEqual(
+    p.rows.map((r) => r.error),
+    [null, null, null, null, null, null, 'gradeInvalid', 'gradeInvalid', 'gradeInvalid', 'gradeInvalid'],
+  );
 });
 
 test('an old file without the gender column still opens; its rows ask for the gender', () => {

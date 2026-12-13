@@ -419,7 +419,8 @@
     "role": "Role",
     "phone": "Mobile",
     "privacy": "Privacy policy",
-    "version": "Version {version}"
+    "version": "Version {version}",
+    "credits": "Drawings: Vecteezy.com"
   },
   "install": {
     "title": "Install the app",
@@ -504,7 +505,8 @@
     "genderRequired": "Choose boy or girl.",
     "studentDuplicate": "This child is already in the app (same name, class, boy/girl and parent name).",
     "childHasParent": "One of these children already belongs to another parent. A child can have only one parent.",
-    "passwordWrong": "That password is not right. Type your own login password."
+    "passwordWrong": "That password is not right. Type your own login password.",
+    "gradeRequired": "Choose a class."
   },
   "share": {
     "copy": "Copy",
@@ -557,7 +559,8 @@
     "save": "Save password",
     "saving": "Saving…",
     "saved": "Your new password is saved.",
-    "change": "Change"
+    "change": "Change",
+    "savedShort": "Saved"
   },
   "students": {
     "title": "Students",
@@ -632,7 +635,20 @@
     "changeParentNone": "No other parent in this school yet. Add the parent first.",
     "yourPassword": "Your password",
     "yourPasswordHint": "To be sure it is you.",
-    "changeParentSave": "Change parent"
+    "changeParentSave": "Change parent",
+    "classOf": "Class {grade} · {stage}",
+    "gradeMissing": "Class missing",
+    "stages": {
+      "kg": "Kindergarten",
+      "primary": "Primary",
+      "middle": "Middle",
+      "secondary": "Secondary"
+    },
+    "parentExistingShort": "Existing",
+    "parentNewShort": "New",
+    "parentSearch": "Name or number",
+    "parentNone": "No match",
+    "formProgress": "{done} of {total} done"
   },
   "parents": {
     "title": "Parents",
@@ -664,7 +680,8 @@
     "childrenCount": "{count, plural, =0 {No children} one {# child} other {# children}}",
     "addChild": "Add another child",
     "addFirstChild": "Add a child",
-    "notJoined": "Not joined"
+    "notJoined": "Not joined",
+    "joined": "Joined"
   },
   "buses": {
     "title": "Buses",
@@ -962,7 +979,9 @@
       "genderMissing": "Gender: write boy or girl",
       "name_invalid": "Name must be in English capital letters (A–Z)",
       "gender_missing": "Gender: write boy or girl",
-      "student_duplicate": "This child is already here"
+      "student_duplicate": "This child is already here",
+      "gradeInvalid": "Class: write 1 to 12 or KG",
+      "grade_invalid": "Class: write 1 to 12 or KG"
     }
   },
   "invite": {
@@ -988,7 +1007,9 @@
     "statusJoined": "Joined (PIN set) {date}",
     "statusOpened": "Link opened {date}, not joined yet",
     "statusNotJoined": "Not joined yet",
-    "statusLastLogin": "Last login {date}"
+    "statusLastLogin": "Last login {date}",
+    "badgeJoined": "Joined",
+    "badgeSent": "Sent"
   },
   "join": {
     "title": "Join Rêga Bus",

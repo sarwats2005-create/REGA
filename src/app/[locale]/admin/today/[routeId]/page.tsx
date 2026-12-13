@@ -14,6 +14,7 @@ import { Pill } from '@/components/ui/Pill';
 import { localeFromParams } from '@/i18n/params';
 import { EVENT_TONE, hasNoGps, ROUTE_STATE_TONE, isSchoolDay, routeState, stopsDone } from '@/lib/admin/today';
 import { requireRole } from '@/lib/auth/roles';
+import { gradeText, isGrade } from '@/lib/grades';
 import { baghdadClock } from '@/lib/parent/status';
 import { createServerSupabase } from '@/lib/supabase/server';
 
@@ -119,7 +120,7 @@ export default async function RouteTodayPage({ params }: { params: Params }) {
               } else if (s.eta_at) {
                 status = <Pill tone="orange">{t('today.expected', { time: time(s.eta_at) })}</Pill>;
               }
-              const details = [s.grade, s.last_event_at ? time(s.last_event_at) : null, s.has_home ? null : t('today.noHome')]
+              const details = [isGrade(s.grade ?? '') ? gradeText(t, s.grade) : null, s.last_event_at ? time(s.last_event_at) : null, s.has_home ? null : t('today.noHome')]
                 .filter(Boolean)
                 .join(' · ');
               return (

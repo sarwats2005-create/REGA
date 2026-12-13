@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { GraduationCap, House, TriangleAlert, UserX } from 'lucide-react';
 import { AddLink } from '@/components/admin/AddLink';
 import { Avatar } from '@/components/admin/Avatar';
 import { RowLink } from '@/components/admin/RowLink';
@@ -9,6 +10,7 @@ import { SearchPill } from '@/components/admin/SearchPill';
 import { ArrowRight01 } from '@/components/icons/animated';
 import { Pill } from '@/components/ui/Pill';
 import { Link } from '@/i18n/navigation';
+import { gradeText } from '@/lib/grades';
 
 export interface StudentRow {
   id: string;
@@ -17,7 +19,7 @@ export interface StudentRow {
   active: boolean;
   hasHome: boolean;
   /** Something to fix (owner 2026-12-12): a name not in English capitals, or no Boy/Girl yet. */
-  fix: 'name' | 'gender' | null;
+  fix: 'name' | 'gender' | 'grade' | null;
   /** Linked parents: name (may be empty) and the phone, ready to show. */
   parents: StudentParent[];
   routes: string[];
@@ -35,6 +37,10 @@ type Filter = 'all' | 'fix' | 'noHome' | 'noParent' | 'off';
 export function StudentList({ students }: { students: StudentRow[] }) {
   const t = useTranslations('students');
   const tc = useTranslations('common');
+  const tr = useTranslations();
+  const classText = (s: StudentRow) => gradeText(tr, s.grade);
+  const fixText = (fix: NonNullable<StudentRow['fix']>) =>
+    fix === 'name' ? tc('fixName') : fix === 'gender' ? t('genderMissing') : t('gradeMissing');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -54,7 +60,7 @@ export function StudentList({ students }: { students: StudentRow[] }) {
     if (filter === 'noHome' && s.hasHome) return false;
     if (filter === 'noParent' && s.parents.length > 0) return false;
     if (!q) return true;
-    if (`${s.fullName} ${s.grade} ${s.parents.map((p) => p.name).join(' ')}`.toLowerCase().includes(q)) return true;
+    if (`${s.fullName} ${classText(s)} ${s.parents.map((p) => p.name).join(' ')}`.toLowerCase().includes(q)) return true;
     return digits.length >= 3 && s.parents.some((p) => p.phone.replace(/\D/g, '').includes(digits.replace(/^0/, '')));
   });
 
@@ -73,24 +79,23 @@ export function StudentList({ students }: { students: StudentRow[] }) {
     const label = first.name || first.phone;
     return s.parents.length > 1 ? `${label} +${s.parents.length - 1}` : label;
   };
-  const sub = (s: StudentRow) => (
-    <>
-      {s.grade ? `${t('gradeShort', { grade: s.grade })} · ` : null}
-      <bdi className={s.parents.length ? 'font-medium text-ink' : undefined}>{parentText(s)}</bdi>
-    </>
-  );
-  const status = (s: StudentRow) =>
-    !s.active ? (
-      <Pill>{tc('off')}</Pill>
-    ) : s.fix === 'name' ? (
-      <Pill tone="orange">{tc('fixName')}</Pill>
-    ) : s.fix === 'gender' ? (
-      <Pill tone="orange">{t('genderMissing')}</Pill>
-    ) : s.parents.length === 0 ? (
-      <Pill tone="orange">{t('chipNoParent')}</Pill>
-    ) : !s.hasHome ? (
-      <Pill tone="orange">{t('noHome')}</Pill>
-    ) : null;
+  // Phone rows (owner 2026-12-12): the first problem as a round icon on the avatar, its words for screen readers.
+  const badge = (s: StudentRow) => {
+    if (!s.active) return null;
+    const [label, Icon] = s.fix
+      ? ([fixText(s.fix), TriangleAlert] as const)
+      : s.parents.length === 0
+        ? ([t('chipNoParent'), UserX] as const)
+        : !s.hasHome
+          ? ([t('noHome'), House] as const)
+          : [null, null];
+    if (!label || !Icon) return null;
+    return (
+      <span className="row-badge" data-tone="orange" role="img" aria-label={label}>
+        <Icon aria-hidden className="size-3" strokeWidth={3} />
+      </span>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -117,10 +122,21 @@ export function StudentList({ students }: { students: StudentRow[] }) {
               <li key={s.id}>
                 <RowLink
                   href={`/admin/students/${s.id}`}
+                  wrap
                   lead={<Avatar kind="student" id={s.id} avatar={s.avatar} />}
+                  badge={badge(s)}
                   title={s.fullName}
-                  subtitle={sub(s)}
-                  end={status(s)}
+                  subtitle={<bdi className={s.parents.length ? undefined : 'text-warn'}>{parentText(s)}</bdi>}
+                  end={
+                    !s.active ? (
+                      <Pill>{tc('off')}</Pill>
+                    ) : s.fix === 'grade' ? null : (
+                      <span className="count-chip" role="img" aria-label={classText(s)}>
+                        <GraduationCap aria-hidden className="size-4" />
+                        <span className="num">{s.grade}</span>
+                      </span>
+                    )
+                  }
                   muted={!s.active}
                 />
               </li>
@@ -149,10 +165,10 @@ export function StudentList({ students }: { students: StudentRow[] }) {
                         <Link href={`/admin/students/${s.id}`} className="row-link font-medium">
                           {s.fullName}
                         </Link>
-                        {s.active && s.fix ? <Pill tone="orange">{s.fix === 'name' ? tc('fixName') : t('genderMissing')}</Pill> : null}
+                        {s.active && s.fix ? <Pill tone="orange">{fixText(s.fix)}</Pill> : null}
                       </span>
                     </td>
-                    <td className="text-muted">{s.grade || '—'}</td>
+                    <td className={s.fix === 'grade' ? 'text-warn' : 'text-muted'}>{classText(s)}</td>
                     <td>
                       {s.parents.length === 0 ? (
                         <span className="text-warn">{t('parentsCount', { count: 0 })}</span>

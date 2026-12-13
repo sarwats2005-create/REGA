@@ -768,7 +768,7 @@ async function parentFirstChecksInner(who: { adminA: Client; adminB: Client; par
 
   {
     const name = 'TEST STUDENT NO PARENT';
-    const { error } = await adminA.from('students').insert({ school_id: IDS.schoolA, full_name: name, gender: 'boy' });
+    const { error } = await adminA.from('students').insert({ school_id: IDS.schoolA, full_name: name, gender: 'boy', grade: '1' });
     check(
       'Admin A cannot add a student without a parent (plain insert)',
       Boolean(error?.message.includes('student_needs_parent')) && (await countByName(name)) === 0,
@@ -972,6 +972,20 @@ async function onlyOneParentChecks(c: {
     const { error: clearError } = await adminA.from('students').update({ gender: null }).eq('id', studentId);
     const { data: row } = await service.from('students').select('gender').eq('id', studentId).single();
     check('A gender cannot be cleared once set', Boolean(clearError?.message.includes('gender_missing')) && row?.gender === 'boy', clearError?.message ?? String(row?.gender));
+  }
+
+  // ── class (migration 0021): KG or 1–12 only ──
+  {
+    for (const bad of ['13', '0', 'Grade 3', '']) {
+      const { error } = await adminA.rpc('admin_create_student', { ...args('TEST STUDENT BAD CLASS', parentAId), p_grade: bad });
+      check(`A new student with class "${bad}" is refused`, Boolean(error?.message.includes('grade_invalid')) && (await countByName('TEST STUDENT BAD CLASS')) === 0, error?.message);
+    }
+    const { error: kgError, data: kgId } = await adminA.rpc('admin_create_student', { ...args('TEST STUDENT KINDERGARTEN', parentAId), p_grade: 'KG' });
+    check('A kindergarten student (KG) can be added', !kgError && Boolean(kgId), kgError?.message);
+    if (kgId) await service.from('students').delete().eq('id', kgId);
+    const { error: changeError } = await adminA.from('students').update({ grade: 'three' }).eq('id', studentId);
+    const { data: row } = await service.from('students').select('grade').eq('id', studentId).single();
+    check('A class cannot be changed to text', Boolean(changeError?.message.includes('grade_invalid')) && row?.grade === '1', changeError?.message ?? row?.grade);
   }
 
   // ── change parent (the app asks for the admin's password first; the database checks the school) ──
@@ -1362,6 +1376,7 @@ const IMPORT_TEMP_NAMES = [
   'TEST STUDENT IMPORT TWO',
   'TEST STUDENT IMPORT WRONG PARENT',
   'TEST STUDENT IMPORT NO GENDER',
+  'TEST STUDENT IMPORT BAD CLASS',
 ];
 
 async function importChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
@@ -1404,13 +1419,14 @@ async function importChecksInner(
   if (!batch) return null;
   remember(batch.id);
 
-  const row = (rowNo: number, fullName: string, gender: 'boy' | 'girl' | null = 'boy') => ({
+  const row = (rowNo: number, fullName: string, gender: 'boy' | 'girl' | null = 'boy', grade = '3') => ({
     batch_id: batch.id,
     row_no: rowNo,
     parent_phone: parentAPhone,
     parent_name: 'TEST PARENT A',
     full_name: fullName,
     gender,
+    grade,
   });
   const { error: rowsError } = await adminA
     .from('import_rows')
@@ -1421,6 +1437,7 @@ async function importChecksInner(
       row(4, 'test student import one'),
       row(6, 'TEST STUDENT IMPORT 3'),
       row(7, 'TEST STUDENT IMPORT NO GENDER', null),
+      row(8, 'TEST STUDENT IMPORT BAD CLASS', 'boy', 'X'),
     ]);
   check('Admin A can add rows to their own import', !rowsError, rowsError?.message);
 
@@ -1471,8 +1488,14 @@ async function importChecksInner(
     p_rows: [
       { row_no: 6, parent_id: parentAId },
       { row_no: 7, parent_id: parentAId },
+      { row_no: 8, parent_id: parentAId },
     ],
   });
+  check(
+    'An import row with a class that is not KG or 1–12 fails with "grade_invalid"',
+    bad?.find((r) => r.row_no === 8)?.error === 'grade_invalid' && (await count('TEST STUDENT IMPORT BAD CLASS')) === 0,
+    JSON.stringify(bad),
+  );
   check(
     'An import row with digits in the name fails with "name_invalid"',
     bad?.find((r) => r.row_no === 6)?.error === 'name_invalid',

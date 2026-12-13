@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Plus, SteeringWheel } from 'lucide-react';
+import { Plus, Route, SteeringWheel } from 'lucide-react';
 import { AddLink } from '@/components/admin/AddLink';
 import { Avatar } from '@/components/admin/Avatar';
 import { CallButton } from '@/components/admin/CallButton';
@@ -47,16 +47,21 @@ export default async function DriversPage({ params }: { params: Promise<{ locale
   }
 
   const list = drivers ?? [];
-  // "[12 A 3456] Morning North", or "[plate] 2 routes"; the phone when the driver has no route yet.
-  const driverLine = (entry: { routes: string[]; plate: string | null } | undefined, phone: string | null) =>
-    entry ? (
-      <span className="inline-flex max-w-full items-center gap-1.5">
-        {entry.plate ? <span className="plate sm num">{entry.plate}</span> : null}
-        <span className="truncate">{entry.routes.length === 1 ? entry.routes[0] : t('drivers.routesCount', { count: entry.routes.length })}</span>
+  // Roomy rows (owner 2026-12-12): how many routes as an icon + number (orange 0 = no route yet), words for screen readers.
+  const routeChip = (entry: { routes: string[] } | undefined) => {
+    const count = entry?.routes.length ?? 0;
+    return (
+      <span
+        className="count-chip"
+        data-tone={count ? undefined : 'orange'}
+        role="img"
+        aria-label={count ? t('drivers.routesCount', { count }) : t('students.noRoute')}
+      >
+        <Route aria-hidden className="size-4" />
+        <span className="num">{count}</span>
       </span>
-    ) : (
-      <bdi className="num">{phone ? formatPhone(phone) : ''}</bdi>
     );
+  };
   const avatars = await loadAvatars(supabase, 'profiles');
 
   return (
@@ -92,17 +97,12 @@ export default async function DriversPage({ params }: { params: Promise<{ locale
               <li key={driver.id} className="flex items-center gap-1 pe-3">
                 <div className="min-w-0 flex-1">
                   <RowLink
+                    wrap
                     href={`/admin/drivers/${driver.id}`}
                     lead={<Avatar kind="driver" id={driver.id} avatar={avatars.get(driver.id)} />}
                     title={driver.full_name}
-                    subtitle={driverLine(work.get(driver.id), driver.phone)}
-                    end={
-                      !driver.active ? (
-                        <Pill>{t('common.off')}</Pill>
-                      ) : !work.get(driver.id) ? (
-                        <Pill tone="orange">{t('students.noRoute')}</Pill>
-                      ) : null
-                    }
+                    subtitle={<bdi className="num">{driver.phone ? formatPhone(driver.phone) : ''}</bdi>}
+                    end={!driver.active ? <Pill>{t('common.off')}</Pill> : routeChip(work.get(driver.id))}
                     muted={!driver.active}
                     arrow={!(driver.active && driver.phone)}
                   />

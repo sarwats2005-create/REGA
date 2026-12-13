@@ -22,6 +22,7 @@ import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { gradeText, isGrade } from '@/lib/grades';
 import { personNameOk } from '@/lib/names';
 import { ChangeParentButton } from '../ChangeParentButton';
 import { LocationLinkCard } from '../LocationLinkCard';
@@ -86,7 +87,7 @@ export default async function StudentPage({ params }: { params: Params }) {
   const { data: avatarRow } = await supabase.from('students').select('avatar').eq('id', id).maybeSingle();
   const parentAvatars = parentIds.length ? await loadAvatars(supabase, 'profiles') : new Map<string, string | null>();
   const activeRoutes = (routes ?? []).filter((r) => r.active);
-  const subtitle = [student.grade ? t('students.gradeShort', { grade: student.grade }) : null, activeRoutes[0]?.name ?? t('students.noRoute')]
+  const subtitle = [isGrade(student.grade) ? gradeText(t, student.grade) : null, activeRoutes[0]?.name ?? t('students.noRoute')]
     .filter(Boolean)
     .join(' · ');
 
@@ -105,6 +106,7 @@ export default async function StudentPage({ params }: { params: Params }) {
                 {home ? <Pill tone="green">{t('students.homeSet')}</Pill> : <Pill tone="orange">{t('students.noHome')}</Pill>}
                 <Pill tone={(parents ?? []).length ? 'gray' : 'orange'}>{t('students.parentsCount', { count: (parents ?? []).length })}</Pill>
                 {!student.gender ? <Pill tone="orange">{t('students.genderMissing')}</Pill> : null}
+                {!isGrade(student.grade) ? <Pill tone="orange">{t('students.gradeMissing')}</Pill> : null}
                 {!personNameOk(student.full_name) ? <Pill tone="orange">{t('common.fixName')}</Pill> : null}
               </>
             }

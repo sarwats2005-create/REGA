@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Check, Clock, Users } from 'lucide-react';
 import { AddLink } from '@/components/admin/AddLink';
 import { Avatar } from '@/components/admin/Avatar';
 import { RowLink } from '@/components/admin/RowLink';
@@ -98,21 +99,34 @@ export function ParentList({ parents }: { parents: ParentRow[] }) {
               <li key={p.id}>
                 <RowLink
                   href={`/admin/parents/${p.id}`}
+                  wrap
                   lead={<Avatar kind="parent" id={p.id} avatar={p.avatar} />}
-                  title={p.fullName || t('noName')}
-                  subtitle={
-                    <>
-                      <bdi className="num">{p.phone}</bdi>
-                      {p.active && !p.joined ? <span className="text-warn"> · {t('notJoined')}</span> : null}
-                    </>
+                  badge={
+                    !p.active ? null : p.joined ? (
+                      <span className="row-badge" data-tone="green" role="img" aria-label={t('joined')}>
+                        <Check aria-hidden className="size-3" strokeWidth={3.5} />
+                      </span>
+                    ) : (
+                      <span className="row-badge" data-tone="orange" role="img" aria-label={t('notJoined')}>
+                        <Clock aria-hidden className="size-3" strokeWidth={3} />
+                      </span>
+                    )
                   }
+                  title={p.fullName || t('noName')}
+                  subtitle={<bdi className="num">{p.phone}</bdi>}
                   end={
                     !p.active ? (
                       <Pill>{tc('off')}</Pill>
-                    ) : p.children.length === 0 ? (
-                      <Pill tone="orange">{t('noChildren')}</Pill>
                     ) : (
-                      <ChildFaces items={p.children} label={t('childrenCount', { count: p.children.length })} />
+                      <span
+                        className="count-chip"
+                        data-tone={p.children.length ? undefined : 'orange'}
+                        role="img"
+                        aria-label={p.children.length ? t('childrenCount', { count: p.children.length }) : t('noChildren')}
+                      >
+                        <Users aria-hidden className="size-4" />
+                        <span className="num">{p.children.length}</span>
+                      </span>
                     )
                   }
                   muted={!p.active}

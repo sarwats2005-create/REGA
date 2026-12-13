@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
 import { loadAvatars } from '@/lib/avatars.server';
+import { isGrade } from '@/lib/grades';
 import { personNameOk } from '@/lib/names';
 import { formatPhone } from '@/lib/phone';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -81,7 +82,7 @@ export default async function StudentsPage({ params }: { params: Promise<{ local
               active: s.active,
               hasHome: s.home_lat !== null,
               // Owner 2026-12-12: old names in another script, or no Boy/Girl yet, need a fix.
-              fix: !personNameOk(s.full_name) ? 'name' : !s.gender ? 'gender' : null,
+              fix: !personNameOk(s.full_name) ? 'name' : !s.gender ? 'gender' : !isGrade(s.grade) ? 'grade' : null,
               parents: studentParents.get(s.id) ?? [],
               routes: studentRoutes.get(s.id) ?? [],
               avatar: avatars.get(s.id) ?? null,

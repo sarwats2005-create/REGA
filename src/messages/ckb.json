@@ -419,7 +419,8 @@
     "role": "ڕۆڵ",
     "phone": "مۆبایل",
     "privacy": "سیاسەتی تایبەتمەندی",
-    "version": "وەشانی {version}"
+    "version": "وەشانی {version}",
+    "credits": "وێنەکێشان: Vecteezy.com"
   },
   "install": {
     "title": "دامەزراندنی ئەپ",
@@ -504,7 +505,8 @@
     "genderRequired": "کوڕ یان کچ هەڵبژێرە.",
     "studentDuplicate": "ئەم منداڵە پێشتر لە ئەپەکەدایە (هەمان ناو، پۆل، کوڕ/کچ و ناوی دایک یان باوک).",
     "childHasParent": "یەکێک لەم منداڵانە سەر بە دایک یان باوکێکی ترە. منداڵ تەنها یەک دایک یان باوکی دەبێت.",
-    "passwordWrong": "ئەم وشەی نهێنییە دروست نییە. وشەی نهێنیی چوونەژوورەوەی خۆت بنووسە."
+    "passwordWrong": "ئەم وشەی نهێنییە دروست نییە. وشەی نهێنیی چوونەژوورەوەی خۆت بنووسە.",
+    "gradeRequired": "پۆلێک هەڵبژێرە."
   },
   "share": {
     "copy": "کۆپیکردن",
@@ -557,7 +559,8 @@
     "save": "پاشەکەوتکردنی وشەی نهێنی",
     "saving": "پاشەکەوت دەکرێت…",
     "saved": "وشە نهێنییە نوێیەکەت پاشەکەوت کرا.",
-    "change": "گۆڕین"
+    "change": "گۆڕین",
+    "savedShort": "پاشەکەوت کرا"
   },
   "students": {
     "title": "قوتابیان",
@@ -632,7 +635,20 @@
     "changeParentNone": "هێشتا هیچ دایک یان باوکێکی تر لەم قوتابخانەیە نییە. سەرەتا زیادی بکە.",
     "yourPassword": "وشەی نهێنیی خۆت",
     "yourPasswordHint": "بۆ دڵنیابوون کە خۆتی.",
-    "changeParentSave": "گۆڕینی دایک یان باوک"
+    "changeParentSave": "گۆڕینی دایک یان باوک",
+    "classOf": "پۆلی {grade} · {stage}",
+    "gradeMissing": "پۆل دیاری نەکراوە",
+    "stages": {
+      "kg": "باخچەی ساوایان",
+      "primary": "سەرەتایی",
+      "middle": "دواناوەندی",
+      "secondary": "ئامادەیی"
+    },
+    "parentExistingShort": "هەبوو",
+    "parentNewShort": "نوێ",
+    "parentSearch": "ناو یان ژمارە",
+    "parentNone": "هیچ نەدۆزرایەوە",
+    "formProgress": "{done} لە {total} تەواوە"
   },
   "parents": {
     "title": "دایک و باوکان",
@@ -664,7 +680,8 @@
     "childrenCount": "{count} منداڵ",
     "addChild": "منداڵێکی تر زیاد بکە",
     "addFirstChild": "منداڵێک زیاد بکە",
-    "notJoined": "بەشداری نەکردووە"
+    "notJoined": "بەشداری نەکردووە",
+    "joined": "بەشداری کرد"
   },
   "buses": {
     "title": "پاسەکان",
@@ -962,7 +979,9 @@
       "genderMissing": "ڕەگەز: boy یان girl بنووسە",
       "name_invalid": "ناو دەبێت بە پیتی گەورەی ئینگلیزی بێت (A–Z)",
       "gender_missing": "ڕەگەز: boy یان girl بنووسە",
-      "student_duplicate": "ئەم منداڵە پێشتر هەیە"
+      "student_duplicate": "ئەم منداڵە پێشتر هەیە",
+      "gradeInvalid": "پۆل: 1 تا 12 یان KG بنووسە",
+      "grade_invalid": "پۆل: 1 تا 12 یان KG بنووسە"
     }
   },
   "invite": {
@@ -988,7 +1007,9 @@
     "statusJoined": "بەشداری کرد (PIN دانرا) {date}",
     "statusOpened": "بەستەر کرایەوە {date}، هێشتا بەشداری نەکردووە",
     "statusNotJoined": "هێشتا بەشداری نەکردووە",
-    "statusLastLogin": "دوایین چوونەژوورەوە {date}"
+    "statusLastLogin": "دوایین چوونەژوورەوە {date}",
+    "badgeJoined": "بەشداری کرد",
+    "badgeSent": "نێردرا"
   },
   "join": {
     "title": "بەشداربوون لە ڕێگا بەس",

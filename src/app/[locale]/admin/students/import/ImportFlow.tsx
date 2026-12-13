@@ -41,6 +41,8 @@ const PROBLEMS = [
   'name_missing',
   'name_invalid',
   'gender_missing',
+  'gradeInvalid',
+  'grade_invalid',
   'student_duplicate',
   'save_failed',
   'generic',

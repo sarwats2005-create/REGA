@@ -1,5 +1,6 @@
 // Checks every row of an import file BEFORE anything is saved. Pure: the server passes in what
 // already exists (parents, children, routes), so this is tested without a database.
+import { readGrade } from '@/lib/grades';
 import { cleanPersonName, personNameOk } from '@/lib/names';
 import { normalizeDigits, toE164 } from '@/lib/phone';
 import type { Gender } from '@/types/database';
@@ -12,6 +13,7 @@ export type RowError =
   | 'nameMissing'
   | 'nameInvalid'
   | 'genderMissing'
+  | 'gradeInvalid'
   | 'parentNameMissing'
   | 'homeInvalid'
   | 'routeUnknown'
@@ -111,7 +113,7 @@ function readNumber(value: string): number | null {
   return Number.isFinite(n) ? n : Number.NaN;
 }
 
-const LIMITS = { parentName: 120, fullName: 120, grade: 20, addressNote: 300 } as const;
+const LIMITS = { parentName: 120, fullName: 120, addressNote: 300 } as const;
 
 export function planImport(records: CsvRecord[], existing: ExistingData): ImportPlan {
   const rows: PlannedRow[] = records.map((r) => {
@@ -124,6 +126,8 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
     const fullName = cleanPersonName(r.student_name);
     const givenParentName = cleanPersonName(r.parent_name);
     const gender = readGender(r.gender);
+    // Class rule (owner 2026-12-12): 1–12 in any digits, or a kindergarten word → 'KG'.
+    const grade = readGrade(r.grade);
 
     let error: RowError | null = null;
     if (!phone) error = 'phoneInvalid';
@@ -132,10 +136,10 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
     else if (!givenParentName && !parent?.name) error = 'parentNameMissing';
     else if (!personNameOk(fullName) || (givenParentName !== '' && !personNameOk(givenParentName))) error = 'nameInvalid';
     else if (!gender) error = 'genderMissing';
+    else if (!grade) error = 'gradeInvalid';
     else if (
       givenParentName.length > LIMITS.parentName ||
       fullName.length > LIMITS.fullName ||
-      r.grade.length > LIMITS.grade ||
       r.address_note.length > LIMITS.addressNote
     )
       error = 'tooLong';
@@ -159,7 +163,8 @@ export function planImport(records: CsvRecord[], existing: ExistingData): Import
       fullName: error === 'nameInvalid' ? r.student_name : fullName,
       gender,
       genderText: r.gender,
-      grade: r.grade,
+      // The cell as written when it is not a class, so the problem-rows file shows what to fix.
+      grade: grade ?? r.grade,
       addressNote: r.address_note,
       lat: validHome ? lat : null,
       lng: validHome ? lng : null,

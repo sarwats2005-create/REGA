@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
+import { IconTile } from '@/components/ui/Card';
 import { AnimateIcon, Globe02 } from '@/components/icons/animated';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { isRtl, localeNames, locales, type Locale } from '@/i18n/routing';
@@ -14,11 +15,14 @@ export function LanguageSwitcher({
   onDark = false,
   saveToProfile = false,
   wide = false,
+  row = false,
 }: {
   onDark?: boolean;
   /** Also remember the choice on the user's profile (when logged in). */
   saveToProfile?: boolean;
   wide?: boolean;
+  /** A `.settings-row` (Account page): icon, "Language", the current one, arrow. */
+  row?: boolean;
 }) {
   const t = useTranslations('common');
   const locale = useLocale();
@@ -41,19 +45,32 @@ export function LanguageSwitcher({
 
   return (
     <>
-      <AnimateIcon animateOnHover animateOnTap asChild>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-          disabled={pending}
-          className={`btn btn-sm ${look}`}
-        >
-          <Globe02 aria-hidden size={20} className="flex-none" />
-          <span>{localeNames[locale]}</span>
-          <span className="sr-only">· {t('language')}</span>
-        </button>
-      </AnimateIcon>
+      {row ? (
+        <AnimateIcon animateOnHover animateOnTap asChild>
+          <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" disabled={pending} className="settings-row">
+            <IconTile tone="gray" size="sm">
+              <Globe02 size={18} />
+            </IconTile>
+            <span className="settings-row-label">{t('language')}</span>
+            <span className="settings-row-value">{localeNames[locale]}</span>
+            <ChevronRight aria-hidden className="size-5 flex-none text-dove rtl:rotate-180" />
+          </button>
+        </AnimateIcon>
+      ) : (
+        <AnimateIcon animateOnHover animateOnTap asChild>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-haspopup="dialog"
+            disabled={pending}
+            className={`btn btn-sm ${look}`}
+          >
+            <Globe02 aria-hidden size={20} className="flex-none" />
+            <span>{localeNames[locale]}</span>
+            <span className="sr-only">· {t('language')}</span>
+          </button>
+        </AnimateIcon>
+      )}
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t('language')} closeLabel={t('close')}>
         <ul className="flex flex-col gap-2">

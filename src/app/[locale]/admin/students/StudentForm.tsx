@@ -1,19 +1,22 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { ExternalLink, House, PenLine, Users } from 'lucide-react';
+import { Check, ExternalLink, Plus, Search, UserPlus } from 'lucide-react';
 import { SaveBar } from '@/components/admin/SaveBar';
-import { SectionCard } from '@/components/admin/SectionCard';
+import { GradePicker } from '@/components/admin/GradePicker';
 import { PinPicker } from '@/components/map/PinPicker';
 import { Button } from '@/components/ui/Button';
-import { Field, SelectField, TextAreaField } from '@/components/ui/Field';
+import { Field, TextAreaField } from '@/components/ui/Field';
 import { NameField } from '@/components/ui/NameField';
 import { Notice } from '@/components/ui/Notice';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ActionFail } from '@/lib/actions/result';
 import { saveStudent } from '@/lib/actions/students';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
+import { avatarKey, avatarSrc } from '@/lib/avatars';
+import { isGrade } from '@/lib/grades';
+import { normalizeDigits } from '@/lib/phone';
 import type { LatLng } from '@/lib/map/cities';
 import { GENDERS, type Gender } from '@/types/database';
 
@@ -36,6 +39,8 @@ export interface ParentOption {
 /**
  * Add or change a student: name, class, Boy/Girl, home pin, and (when adding) the ONE parent
  * (owner 2026-12-12). The same child twice is refused with a button to open the one already saved.
+ * Look (owner 2026-12-13): numbered steps that turn green, a progress bar when adding, Boy/Girl drawings first,
+ * the class slider, parent picked by tapping a row (search), the driver note hidden behind "+".
  */
 export function StudentForm({
   student,
@@ -68,6 +73,8 @@ export function StudentForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ActionFail | null>(null);
   const [saved, setSaved] = useState(false);
+  const [query, setQuery] = useState('');
+  const [noteOpen, setNoteOpen] = useState((student?.addressNote ?? '') !== '');
   const formId = useId();
   const genderId = useId();
 
@@ -98,6 +105,10 @@ export function StudentForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!isGrade(grade)) {
+      setProblem({ ok: false, error: 'gradeRequired', field: 'grade' });
+      return;
+    }
     if (!gender) {
       setProblem({ ok: false, error: 'genderRequired', field: 'gender' });
       return;
@@ -139,9 +150,66 @@ export function StudentForm({
   const duplicateId =
     problem?.error === 'studentDuplicate' && typeof problem.values?.studentId === 'string' ? problem.values.studentId : null;
 
+  // Steps: who, class, (parent, only when adding), home. Each turns into a green tick when filled.
+  const steps = [
+    Boolean(gender) && fullName.trim().length >= 2,
+    isGrade(grade),
+    ...(isNew ? [parentMode === 'existing' ? Boolean(parentId) : normalizeDigits(parentPhone).replace(/\D/g, '').length >= 7] : []),
+    Boolean(home),
+  ];
+  const doneCount = steps.filter(Boolean).length;
+  const step = (index: number) => ({ number: index + 1, done: steps[index] ?? false });
+
+  // Parent rows: the picked one first, then the matches (name or any part of the number), at most 6.
+  const shownParents = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const digits = normalizeDigits(q).replace(/\D/g, '');
+    const matches = parents.filter(
+      (p) => !q || p.fullName.toLowerCase().includes(q) || (digits.length > 0 && (p.phone ?? '').replace(/\D/g, '').includes(digits)),
+    );
+    const picked = parents.find((p) => p.id === parentId);
+    const rest = matches.filter((p) => p.id !== parentId);
+    return (picked ? [picked, ...rest] : rest).slice(0, 6);
+  }, [parents, query, parentId]);
+
   return (
     <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <SectionCard icon={<PenLine className="size-4" />} title={t('details')}>
+      {isNew ? (
+        <div className="form-progress">
+          <div className="form-progress-bar" aria-hidden>
+            <span style={{ inlineSize: `${(doneCount / steps.length) * 100}%` }} />
+          </div>
+          <span className="num text-sm text-muted" aria-label={t('formProgress', { done: doneCount, total: steps.length })}>
+            <bdi>
+              {doneCount} / {steps.length}
+            </bdi>
+          </span>
+        </div>
+      ) : null}
+
+      <Step {...step(0)} title={t('gender')}>
+        <div className="gender-pick" role="group" aria-labelledby={genderId}>
+          <span id={genderId} className="sr-only">
+            {t('gender')}
+          </span>
+          {GENDERS.map((g) => (
+            <button key={g} type="button" aria-pressed={gender === g} onClick={() => edit(setGender)(g)}>
+              <span className="gender-pick-badge">
+                {/* Drawings: Vecteezy.com (licence in docs/credits.md). Decorative: the word below names the choice. */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- tiny local PNG, no resizing needed */}
+                <img src={`/children/${g}.png`} alt="" width={207} height={480} />
+              </span>
+              <span className="gender-pick-word">{t(`genders.${g}`)}</span>
+            </button>
+          ))}
+        </div>
+        {err('gender') ? (
+          <p role="alert" className="text-sm font-semibold text-bad">
+            {err('gender')}
+          </p>
+        ) : !gender && !isNew ? (
+          <p className="text-sm font-semibold text-warn">{t('genderMissing')}</p>
+        ) : null}
         <NameField label={t('name')} value={fullName} error={err('fullName')} onValue={edit(setFullName)} />
         {duplicateId && duplicateId !== student?.id ? (
           <Link href={`/admin/students/${duplicateId}`} className="add-row">
@@ -149,93 +217,130 @@ export function StudentForm({
             {t('openExisting')}
           </Link>
         ) : null}
-        <Field label={t('colClass')} value={grade} onChange={(e) => edit(setGrade)(e.target.value)} autoComplete="off" maxLength={20} />
-        <div className="flex flex-col gap-1.5">
-          <span id={genderId} className="font-semibold">
-            {t('gender')}
-          </span>
-          <div className="segmented" role="group" aria-labelledby={genderId}>
-            {GENDERS.map((g) => (
-              <button key={g} type="button" aria-pressed={gender === g} onClick={() => edit(setGender)(g)}>
-                {t(`genders.${g}`)}
-              </button>
-            ))}
-          </div>
-          {err('gender') ? (
-            <p role="alert" className="text-sm font-semibold text-bad">
-              {err('gender')}
-            </p>
-          ) : !gender && !isNew ? (
-            <p className="text-sm font-semibold text-warn">{t('genderMissing')}</p>
-          ) : null}
-        </div>
-      </SectionCard>
+      </Step>
 
-      <SectionCard icon={<House className="size-4" />} title={t('home')} hint={t('homeHint')}>
-        <PinPicker value={home} onChange={edit(setHome)} fallbackCenter={home ?? fallbackCenter} />
-        {err('home') ? <p className="text-sm font-semibold text-bad">{err('home')}</p> : null}
-        <TextAreaField
-          label={t('addressNote')}
-          hint={t('addressNoteHint')}
-          value={addressNote}
-          maxLength={300}
-          onChange={(e) => edit(setAddressNote)(e.target.value)}
-        />
-      </SectionCard>
+      <GradePicker
+        label={t('colClass')}
+        lead={<StepDot {...step(1)} />}
+        value={grade}
+        error={err('grade')}
+        showMissing={!isNew}
+        onChange={edit(setGrade)}
+      />
 
       {isNew ? (
-        <SectionCard icon={<Users className="size-4" />} title={t('parentSection')} hint={t('parentSectionHint')}>
-          <div className="flex flex-col gap-4">
-            {hasParents ? (
-              <div className="segmented" role="group" aria-label={t('parentSection')}>
-                <button type="button" aria-pressed={parentMode === 'existing'} onClick={() => setParentMode('existing')}>
-                  {t('parentExisting')}
-                </button>
-                <button type="button" aria-pressed={parentMode === 'new'} onClick={() => setParentMode('new')}>
-                  {t('parentNew')}
-                </button>
-              </div>
-            ) : null}
-            {parentMode === 'existing' ? (
-              <SelectField
-                label={t('parentPick')}
-                value={parentId}
+        <Step {...step(2)} title={t('parentSection')}>
+          {hasParents ? (
+            <div className="pick-tiles" role="group" aria-label={t('parentSection')}>
+              <button type="button" aria-pressed={parentMode === 'existing'} onClick={() => setParentMode('existing')}>
+                <Search aria-hidden className="size-6" />
+                {t('parentExistingShort')}
+              </button>
+              <button type="button" aria-pressed={parentMode === 'new'} onClick={() => setParentMode('new')}>
+                <UserPlus aria-hidden className="size-6" />
+                {t('parentNewShort')}
+              </button>
+            </div>
+          ) : null}
+          {parentMode === 'existing' ? (
+            <>
+              <Field
+                label={t('parentSearch')}
+                type="search"
+                autoComplete="off"
+                value={query}
                 error={err('parentPhone')}
-                onChange={(e) => setParentId(e.target.value)}
-                options={[
-                  { value: '', label: t('parentPickPlaceholder') },
-                  ...parents.map((p) => ({ value: p.id, label: p.phone ? `${p.fullName || p.phone} · ⁦${p.phone}⁩` : p.fullName })),
-                ]}
+                onChange={(e) => setQuery(e.target.value)}
               />
-            ) : (
-              <>
-                <Field
-                  label={t('parentPhone')}
-                  hint={t('parentPhoneHint')}
-                  type="tel"
-                  inputMode="tel"
-                  ltr
-                  autoComplete="off"
-                  placeholder="0750 123 4567"
-                  value={parentPhone}
-                  error={err('parentPhone')}
-                  onChange={(e) => setParentPhone(e.target.value)}
-                />
-                <NameField label={t('parentName')} value={parentName} error={err('parentName')} onValue={setParentName} />
-              </>
-            )}
-          </div>
-        </SectionCard>
+              <ul className="flex flex-col gap-1" aria-label={t('parentPick')}>
+                {shownParents.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" className="pick-row surface-tap" aria-pressed={parentId === p.id} onClick={() => setParentId(p.id)}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- small local SVG avatar */}
+                      <img src={avatarSrc(avatarKey('parent', p.id, null))} alt="" width={40} height={40} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words font-semibold">{p.fullName || p.phone}</span>
+                        {p.phone ? <bdi className="num text-sm text-muted">{p.phone}</bdi> : null}
+                      </span>
+                      {parentId === p.id ? (
+                        <span className="pick-check" aria-hidden>
+                          <Check className="size-4" strokeWidth={3} />
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+                {shownParents.length === 0 ? <li className="py-3 text-center text-sm text-muted">{t('parentNone')}</li> : null}
+              </ul>
+            </>
+          ) : (
+            <>
+              <Field
+                label={t('parentPhone')}
+                hint={t('parentPhoneHint')}
+                type="tel"
+                inputMode="tel"
+                ltr
+                autoComplete="off"
+                placeholder="0750 123 4567"
+                value={parentPhone}
+                error={err('parentPhone')}
+                onChange={(e) => setParentPhone(e.target.value)}
+              />
+              <NameField label={t('parentName')} value={parentName} error={err('parentName')} onValue={setParentName} />
+            </>
+          )}
+        </Step>
       ) : null}
+
+      <Step {...step(isNew ? 3 : 2)} title={t('home')}>
+        <PinPicker value={home} onChange={edit(setHome)} fallbackCenter={home ?? fallbackCenter} />
+        {err('home') ? <p className="text-sm font-semibold text-bad">{err('home')}</p> : null}
+        {noteOpen ? (
+          <TextAreaField
+            label={t('addressNote')}
+            hint={t('addressNoteHint')}
+            value={addressNote}
+            maxLength={300}
+            onChange={(e) => edit(setAddressNote)(e.target.value)}
+          />
+        ) : (
+          <button type="button" className="add-row" onClick={() => setNoteOpen(true)}>
+            <Plus aria-hidden className="size-5" />
+            {t('addressNote')}
+          </button>
+        )}
+      </Step>
 
       {general ? <Notice tone="error">{general}</Notice> : null}
       {isNew ? (
-        <Button type="submit" size="lg" block loading={busy}>
+        <Button type="submit" size="lg" block loading={busy} icon={<Plus aria-hidden className="size-5" />}>
           {busy ? tc('saving') : t('addButton')}
         </Button>
       ) : (
         <SaveBar formId={formId} dirty={dirty} busy={busy} saved={saved} onUndo={undo} />
       )}
     </form>
+  );
+}
+
+/** One numbered part of the form: a card with the step number, which turns into a green tick when the part is filled. */
+function Step({ number, done, title, children }: { number: number; done: boolean; title: string; children: ReactNode }) {
+  return (
+    <section className="surface form-step p-4 md:p-5">
+      <h2 className="form-step-head">
+        <StepDot number={number} done={done} />
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function StepDot({ number, done }: { number: number; done: boolean }) {
+  return (
+    <span className="form-step-dot" data-done={done ? '' : undefined} aria-hidden>
+      {done ? <Check className="size-4" strokeWidth={3} /> : <span className="num">{number}</span>}
+    </span>
   );
 }

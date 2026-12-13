@@ -2,14 +2,17 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { CircleCheck, Download, Share, Smartphone, SquarePlus } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, Download, Share, Smartphone, SquarePlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, IconTile } from '@/components/ui/Card';
 import { Sheet } from '@/components/ui/Sheet';
 import { canPromptInstall, isIos, isStandalone, promptInstall, subscribeInstall } from '@/lib/pwa/install-store';
 
-/** "Install the app" card. Android: the browser's own install dialog. iPhone: simple steps. */
-export function InstallPrompt() {
+/**
+ * "Install the app". Android: the browser's own install dialog. iPhone: simple steps.
+ * `row` (Account page, owner 2026-12-12): one settings row inside its own `<li>`, no explaining text, hidden where it cannot install.
+ */
+export function InstallPrompt({ row = false }: { row?: boolean }) {
   const t = useTranslations('install');
   const tc = useTranslations('common');
   const installed = useSyncExternalStore(subscribeInstall, isStandalone, () => false);
@@ -17,6 +20,63 @@ export function InstallPrompt() {
   const ios = useSyncExternalStore(subscribeInstall, isIos, () => false);
   const [iosOpen, setIosOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  async function install() {
+    setBusy(true);
+    try {
+      await promptInstall();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const iosSheet = ios ? (
+    <Sheet open={iosOpen} onClose={() => setIosOpen(false)} title={t('iosTitle')} closeLabel={tc('close')}>
+      <ol className="flex flex-col gap-3">
+        <Step number={1} icon={<Share className="size-5" />} text={t('iosStep1')} />
+        <Step number={2} icon={<SquarePlus className="size-5" />} text={t('iosStep2')} />
+        <Step number={3} icon={<CircleCheck className="size-5" />} text={t('iosStep3')} />
+      </ol>
+      <p className="inset mt-4 text-sm">{t('iosNote')}</p>
+    </Sheet>
+  ) : null;
+
+  if (row) {
+    const tile = (
+      <IconTile tone={installed ? 'green' : 'blue'} size="sm">
+        {installed ? <CircleCheck className="size-[18px]" /> : <Download className="size-[18px]" />}
+      </IconTile>
+    );
+    if (installed) {
+      return (
+        <li>
+          <div className="settings-row">
+            {tile}
+            <span className="settings-row-label">{t('title')}</span>
+            <Check aria-hidden className="size-5 flex-none text-ok" />
+            <span className="sr-only">{t('installed')}</span>
+          </div>
+        </li>
+      );
+    }
+    if (!canPrompt && !ios) return null;
+    return (
+      <li>
+        <button
+          type="button"
+          className="settings-row"
+          disabled={busy}
+          aria-haspopup={ios ? 'dialog' : undefined}
+          onClick={() => (ios ? setIosOpen(true) : void install())}
+        >
+          {tile}
+          <span className="settings-row-label">{t('title')}</span>
+          <ChevronRight aria-hidden className="size-5 flex-none text-dove rtl:rotate-180" />
+        </button>
+        {iosSheet}
+      </li>
+    );
+  }
 
   if (installed) {
     return (
@@ -29,15 +89,6 @@ export function InstallPrompt() {
         </div>
       </Card>
     );
-  }
-
-  async function install() {
-    setBusy(true);
-    try {
-      await promptInstall();
-    } finally {
-      setBusy(false);
-    }
   }
 
   return (
@@ -56,17 +107,7 @@ export function InstallPrompt() {
           <p className="inset text-sm text-muted">{t('notSupported')}</p>
         )}
       </div>
-
-      {ios ? (
-        <Sheet open={iosOpen} onClose={() => setIosOpen(false)} title={t('iosTitle')} closeLabel={tc('close')}>
-          <ol className="flex flex-col gap-3">
-            <Step number={1} icon={<Share className="size-5" />} text={t('iosStep1')} />
-            <Step number={2} icon={<SquarePlus className="size-5" />} text={t('iosStep2')} />
-            <Step number={3} icon={<CircleCheck className="size-5" />} text={t('iosStep3')} />
-          </ol>
-          <p className="inset mt-4 text-sm">{t('iosNote')}</p>
-        </Sheet>
-      ) : null}
+      {iosSheet}
     </Card>
   );
 }
