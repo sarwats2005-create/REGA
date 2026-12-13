@@ -13,7 +13,17 @@ import { firstIssue, StudentInput } from '@/lib/validation';
 // School admin: students. The home pin is NOT saved here: only the parent sets it (owner rule 2026-12-13,
 // migration 0022 locks it in the database). Admins only view it.
 
-export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id: string }>> {
+/** The parent of a newly added student, for the "send the invite" screen right after Save. */
+export interface AddedParent {
+  id: string;
+  name: string;
+  /** E.164 */
+  phone: string;
+  invitedAt: string | null;
+  joined: boolean;
+}
+
+export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id: string; parent?: AddedParent }>> {
   const ctx = await getAdminContext();
   if (!ctx) return fail('notAllowed');
   const parsed = StudentInput.safeParse(raw);
@@ -72,7 +82,15 @@ export async function saveStudent(raw: StudentInput): Promise<ActionResult<{ id:
   });
   if (error || !data) return dbError(error);
   refresh();
-  return ok({ id: data });
+  const { data: p } = await ctx.supabase
+    .from('profiles')
+    .select('id, full_name, phone, invited_at, pin_set_at')
+    .eq('id', parentId)
+    .maybeSingle();
+  const parent: AddedParent | undefined = p?.phone
+    ? { id: p.id, name: p.full_name, phone: p.phone, invitedAt: p.invited_at, joined: Boolean(p.pin_set_at) }
+    : undefined;
+  return ok({ id: data, ...(parent ? { parent } : {}) });
 }
 
 /**

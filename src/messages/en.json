@@ -651,7 +651,11 @@
     "formProgress": "{done} of {total} done",
     "homeParentSets": "The parent sets the home with their own phone when they open their invite link. You will see it here once it is set.",
     "homeWaiting": "Waiting for the parent to set the home.",
-    "homeViewHint": "Only the parent can set or change the home, from their phone."
+    "homeViewHint": "Only the parent can set or change the home, from their phone.",
+    "addedTitle": "Student added",
+    "addedInvite": "Now send {name} their invite, so they can set the home with their phone.",
+    "addedJoined": "{name} already has the app. They will see this child the next time they open it.",
+    "addedDone": "Done"
   },
   "parents": {
     "title": "Parents",
@@ -1056,6 +1060,11 @@
     "invalidBody": "It was already used, is too old, or had too many wrong numbers. Ask the school for a new link.",
     "savedTitle": "Your PIN is saved",
     "savedBody": "Log in with your mobile number and your PIN.",
-    "privacy": "Your school’s data is private. You see only your own children."
+    "privacy": "Your school’s data is private. You see only your own children.",
+    "doneTitle": "You’re all set",
+    "doneBody": "Your home is saved. Your school and your bus driver can see it now.",
+    "openTitle": "Then open the app",
+    "openBody": "Close this page. Open Rêga Bus from your home screen and log in with your phone number and the PIN you just chose.",
+    "continueBrowser": "I can’t install it: continue in the browser"
   }
 }

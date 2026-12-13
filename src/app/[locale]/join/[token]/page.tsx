@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { createAdminSupabase } from '@/lib/supabase/admin';
+import { createServerSupabase } from '@/lib/supabase/server';
 import { JoinFlow } from './JoinFlow';
 
 type Params = Promise<{ locale: string; token: string }>;
@@ -36,16 +37,31 @@ export default async function JoinPage({ params }: { params: Params }) {
       : { data: null };
   const info = data?.[0];
 
+  // The link is used up the moment the PIN is saved, and that login makes the page load again. A parent who is
+  // logged in keeps the same flow (home step, then "install the app"), never "this link does not work".
+  let resume: { name: string; step: 'home' | 'done' } | null = null;
+  if (!info) {
+    const supabase = await createServerSupabase();
+    const { data: auth } = await supabase.auth.getUser();
+    if (auth.user) {
+      const { data: me } = await supabase.from('profiles').select('role, full_name').eq('id', auth.user.id).maybeSingle();
+      if (me?.role === 'parent') {
+        const { data: home } = await supabase.rpc('parent_home');
+        resume = { name: me.full_name, step: (home ?? []).length > 0 ? 'done' : 'home' };
+      }
+    }
+  }
+
   return (
     <AppShell title={t('title')} end={<LanguageSwitcher />}>
-      {info ? (
+      {info || resume ? (
         <>
           <WelcomeHero
             icon={<KeyRound className="size-7" />}
-            title={info.parent_name ? t('hello', { name: info.parent_name }) : t('helloNoName')}
-            subtitle={info.school_name}
+            title={(info?.parent_name ?? resume?.name) ? t('hello', { name: info?.parent_name ?? resume?.name ?? '' }) : t('helloNoName')}
+            subtitle={info?.school_name}
           />
-          <JoinFlow token={token} />
+          <JoinFlow token={token} resume={resume?.step} />
         </>
       ) : (
         <Card>

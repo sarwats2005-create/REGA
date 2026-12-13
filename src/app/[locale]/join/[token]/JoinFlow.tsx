@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowRight, House, KeyRound, LogIn, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowRight, CircleCheck, House, KeyRound, LogIn, ShieldCheck, Smartphone } from 'lucide-react';
+import { InstallPrompt } from '@/components/shell/InstallPrompt';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { HomePinForm } from '@/components/parent/HomePinForm';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -26,15 +28,18 @@ function onlyDigits(value: string, max: number): string {
  * The parent's first login, from the school's one-time link:
  * 1) the phone number the school saved (5 wrong tries kill the link), 2) a 4-digit PIN, typed twice,
  * 3) their home pin (owner rule 2026-12-13: only the parent sets it; one pin for all their children).
- * Then they go on to the consent screen. A parent who closes the page before step 3 is sent back to it (/parent/home).
+ * 4) "You're all set": install the app, then open it and log in with phone + PIN (owner 2026-12-13); a small
+ * "Continue in the browser" link for phones that cannot install.
+ * The PIN login reloads the page and the link is used up by then: the page passes `resume` so the flow goes on.
+ * A parent who closes the page before step 3 is sent back to it (/parent/home).
  */
-export function JoinFlow({ token }: { token: string }) {
+export function JoinFlow({ token, resume }: { token: string; resume?: 'home' | 'done' }) {
   const t = useTranslations('join');
   const th = useTranslations('myHome');
   const tl = useTranslations('login');
   const locale = useLocale();
   const errorText = useErrorText();
-  const [step, setStep] = useState<'phone' | 'pin' | 'home'>('phone');
+  const [step, setStep] = useState<'phone' | 'pin' | 'home' | 'done'>(resume ?? 'phone');
   const [setup, setSetup] = useState<HomeSetup | null>(null);
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
@@ -49,6 +54,20 @@ export function JoinFlow({ token }: { token: string }) {
   useEffect(() => {
     void markJoinOpened(token).catch(() => undefined);
   }, [token]);
+
+  // Came back to the link already logged in, without a home yet: load the map's data.
+  useEffect(() => {
+    if (step !== 'home' || setup) return;
+    let gone = false;
+    void getMyHomeSetup()
+      .then((home) => {
+        if (!gone && home.ok) setSetup(home.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [step, setup]);
 
   function handle(result: ActionFail) {
     if (result.error === 'linkInvalid') setDead(true);
@@ -142,11 +161,37 @@ export function JoinFlow({ token }: { token: string }) {
             area={setup.area}
             initial={setup.home ? { lat: setup.home.lat, lng: setup.home.lng } : null}
             fallbackCenter={setup.area ?? ERBIL}
-            pin={pin}
-            onSaved={() => window.location.replace(`/${locale}`)}
+            pin={pin.length === 4 ? pin : undefined}
+            onSaved={() => setStep('done')}
           />
         </div>
       </Card>
+    );
+  }
+
+  if (step === 'home') {
+    return (
+      <Card>
+        <CardHeader icon={<House className="size-5" />} tone="green" title={th('joinTitle')} hint={th('joinBody')} />
+        <Skeleton className="mt-4 h-72 w-full rounded-2xl" />
+      </Card>
+    );
+  }
+
+  if (step === 'done') {
+    return (
+      <div className="flex flex-col gap-4">
+        <Card>
+          <EmptyState icon={<CircleCheck className="size-7" />} tone="green" title={t('doneTitle')} body={t('doneBody')} />
+        </Card>
+        <InstallPrompt />
+        <Card>
+          <CardHeader icon={<LogIn className="size-5" />} tone="green" title={t('openTitle')} hint={t('openBody')} />
+        </Card>
+        <a href={`/${locale}`} className="py-3 text-center text-sm text-muted underline">
+          {t('continueBrowser')}
+        </a>
+      </div>
     );
   }
 

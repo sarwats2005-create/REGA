@@ -2,16 +2,20 @@
 
 import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, ExternalLink, Plus, Search, UserPlus } from 'lucide-react';
+import { Check, CircleCheck, ExternalLink, Plus, Search, UserPlus } from 'lucide-react';
+import { InviteBox } from '@/components/admin/InviteBox';
 import { SaveBar } from '@/components/admin/SaveBar';
 import { GradePicker } from '@/components/admin/GradePicker';
 import { Button } from '@/components/ui/Button';
+import { ButtonLink } from '@/components/ui/ButtonLink';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/States';
 import { Field, TextAreaField } from '@/components/ui/Field';
 import { NameField } from '@/components/ui/NameField';
 import { Notice } from '@/components/ui/Notice';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ActionFail } from '@/lib/actions/result';
-import { saveStudent } from '@/lib/actions/students';
+import { saveStudent, type AddedParent } from '@/lib/actions/students';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
 import { avatarKey, avatarSrc } from '@/lib/avatars';
 import { isGrade } from '@/lib/grades';
@@ -68,6 +72,8 @@ export function StudentForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ActionFail | null>(null);
   const [saved, setSaved] = useState(false);
+  // After adding (owner 2026-12-13): "Student added", then the parent's WhatsApp / Viber invite right here.
+  const [added, setAdded] = useState<{ id: string; parent: AddedParent | null } | null>(null);
   const [query, setQuery] = useState('');
   const [noteOpen, setNoteOpen] = useState((student?.addressNote ?? '') !== '');
   const formId = useId();
@@ -122,7 +128,7 @@ export function StudentForm({
         setProblem(result);
         return;
       }
-      if (isNew) router.push(`/admin/students/${result.data.id}`);
+      if (isNew) setAdded({ id: result.data.id, parent: result.data.parent ?? null });
       else {
         setBase({ fullName: fullName.trim(), grade, gender, addressNote });
         setFullName(fullName.trim());
@@ -162,6 +168,28 @@ export function StudentForm({
     const rest = matches.filter((p) => p.id !== parentId);
     return (picked ? [picked, ...rest] : rest).slice(0, 6);
   }, [parents, query, parentId]);
+
+  if (added) {
+    const parent = added.parent;
+    return (
+      <div className="flex flex-col gap-4">
+        <Card>
+          <EmptyState
+            icon={<CircleCheck className="size-7" />}
+            tone="green"
+            title={t('addedTitle')}
+            body={parent ? t(parent.joined ? 'addedJoined' : 'addedInvite', { name: parent.name || parent.phone }) : undefined}
+          />
+        </Card>
+        {parent && !parent.joined ? (
+          <InviteBox kind="parent" profileId={parent.id} name={parent.name} phone={parent.phone} invitedAt={parent.invitedAt} />
+        ) : null}
+        <ButtonLink href={`/admin/students/${added.id}`} size="lg" block icon={<Check aria-hidden className="size-5" />}>
+          {t('addedDone')}
+        </ButtonLink>
+      </div>
+    );
+  }
 
   return (
     <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">

@@ -651,7 +651,11 @@
     "formProgress": "{done}/{total} tamam",
     "homeParentSets": "Veli, davet bağlantısını açtığında evi kendi telefonuyla belirler. Belirlendikten sonra burada görürsünüz.",
     "homeWaiting": "Velinin evi belirlemesi bekleniyor.",
-    "homeViewHint": "Evi yalnızca veli kendi telefonundan belirleyebilir veya değiştirebilir."
+    "homeViewHint": "Evi yalnızca veli kendi telefonundan belirleyebilir veya değiştirebilir.",
+    "addedTitle": "Öğrenci eklendi",
+    "addedInvite": "Şimdi {name} kişisine davetini gönderin; evi telefonuyla belirlesin.",
+    "addedJoined": "{name} uygulamaya zaten sahip. Bir sonraki açışta bu çocuğu görecek.",
+    "addedDone": "Tamam"
   },
   "parents": {
     "title": "Veliler",
@@ -1056,6 +1060,11 @@
     "invalidBody": "Daha önce kullanıldı, süresi doldu veya çok fazla yanlış numara yazıldı. Okuldan yeni bir bağlantı isteyin.",
     "savedTitle": "PIN’iniz kaydedildi",
     "savedBody": "Telefon numaranız ve PIN’inizle giriş yapın.",
-    "privacy": "Okulunuzun verileri gizlidir. Yalnızca kendi çocuklarınızı görürsünüz."
+    "privacy": "Okulunuzun verileri gizlidir. Yalnızca kendi çocuklarınızı görürsünüz.",
+    "doneTitle": "Her şey hazır",
+    "doneBody": "Eviniz kaydedildi. Okulunuz ve servis şoförünüz artık onu görüyor.",
+    "openTitle": "Sonra uygulamayı açın",
+    "openBody": "Bu sayfayı kapatın. Rêga Bus’ı ana ekranınızdan açın ve telefon numaranız ile az önce seçtiğiniz PIN ile giriş yapın.",
+    "continueBrowser": "Yükleyemiyorum: tarayıcıda devam et"
   }
 }
