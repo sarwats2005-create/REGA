@@ -99,6 +99,7 @@ reports/exports, hardware trackers.
   The database checks it too (migration 0023, `driver_mark_stop`): refused (`not_near_home`, P0001) when the place sent
   with the tap, or else the bus position nearest the tap time (±2 min), is > 200 m (150 + 50) from the home; no place at
   all only passes while the trip has no bus position. Keep `NEAR_HOME_M` and the 200 m in the SQL in step.
+  Applied to Frankfurt 2026-12-13 (psql, one transaction, recorded in schema_migrations); privacy test 293/293.
 - Maps (owner 2026-12-12, "like Google Maps"): EVERY map has all gestures (drag, pinch, two-finger turn 360° + tilt, double tap)
   and `MapControls` (compass when turned, zoom +/−, street/satellite, `locate` = my location (`useMyLocation`, blue dot,
   never sent anywhere) or "Find the bus" on the driver map; `bus` = show the bus on parent maps) + a metric scale.
