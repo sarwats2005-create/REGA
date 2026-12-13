@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Building2, ChevronRight, ShieldCheck, Smartphone } from 'lucide-react';
+import { Building2, ChevronRight, House, ShieldCheck, Smartphone } from 'lucide-react';
 import { AvatarPicker } from '@/components/avatar/AvatarPicker';
 import { AppShell } from '@/components/shell/AppShell';
 import { InstallPrompt } from '@/components/shell/InstallPrompt';
@@ -76,6 +76,17 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
         {isStaff ? (
           <li>
             <PasswordRow temporary={tempPassword} />
+          </li>
+        ) : null}
+        {profile.role === 'parent' ? (
+          <li>
+            <Link href="/parent/home" className="settings-row">
+              <IconTile tone="blue" size="sm">
+                <House className="size-[18px]" />
+              </IconTile>
+              <span className="settings-row-label">{t('myHome.changeTitle')}</span>
+              <ChevronRight aria-hidden className="size-5 flex-none text-dove rtl:rotate-180" />
+            </Link>
           </li>
         ) : null}
         <InstallPrompt row />

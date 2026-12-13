@@ -39,17 +39,19 @@ Open the app on your phone or computer, log in with your email and password, and
 ### Add your students
 1. Open **Students** and tap **Add a student**.
 2. Type the **Full name** and **Grade or class**.
-3. Pin the **Home** on the map: this is where the bus stops.
+3. You do **not** pin the home: the parent does that with their own phone (rule since 2026-12-13).
    Add a **Note for the driver** if it helps, for example "blue gate, second floor".
 4. You can add one parent right here (mobile number and name), or skip it.
 
-### Pin every student's home
-If you don't know where a child lives, let the parent send it:
-1. Open the student and tap **Make a location link**.
-2. Send the link to the parent. They open it **at home** and tap **Use my location**.
-3. The home pin appears by itself. The link works once, for 7 days.
+### Homes: the parent sets them
+Only the parent can set or change a home. School admins can only look at it.
+1. Send the parent their **invite link** (Parents → the parent → Invite).
+2. The parent opens it, types their number, picks a PIN (twice), then stands at the front door and taps
+   **Use my location**. One pin is saved for all their children.
+3. The home appears on the student page ("set by the parent" and the date) and on the driver's trip.
 
-Under **Students**, the **No home pin** filter shows who is still missing.
+A parent can only set a home inside your **Service area** (Home → Service area): drag the centre and choose
+the distance. Under **Students**, **Waiting for parent** shows who has no home yet.
 
 ### Add parents
 1. Open **Parents** and tap **Add a parent**.
@@ -66,7 +68,7 @@ Brothers and sisters share one parent login:
 1. Open **Students** and tap **Import from a file**.
 2. Tap **Download template** and open it in Excel or Google Sheets.
 3. Write one row for each child. Brothers and sisters: the same parent number on each row.
-   Columns with `*` must be filled. The home can stay empty (send a location link later).
+   Columns with `*` must be filled. There are no home columns: each parent sets their home with their phone.
 4. Save as **CSV UTF-8** and tap **Choose the file**.
 5. The app checks the file first and saves nothing yet. It shows how many students and parents will be added,
    and lists problem rows by their row number. Tap **Download problem rows** to fix them in Excel.
@@ -119,8 +121,8 @@ on a phone it is at the bottom (only the open tab shows its name; tap an icon to
   They are taken off every route. You can turn them on again later.
 - **A parent should no longer log in:** open the parent and tap **Turn off this parent**.
 - **A route is paused:** open the route and tap **Turn off this route**. The driver no longer sees it.
-- **A family moves:** open the student, move the home pin (or send a new location link),
-  then check the route order.
+- **A family moves:** the parent opens **Account → Change home location**, moves the pin and types their PIN.
+  Then check the route order.
 
 ---
 

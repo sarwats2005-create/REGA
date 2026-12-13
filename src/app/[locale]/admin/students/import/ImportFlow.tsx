@@ -81,8 +81,6 @@ export function ImportFlow({
         student_name: r.fullName,
         gender: r.gender,
         grade: r.grade,
-        home_lat: r.lat === null ? '' : String(r.lat),
-        home_lng: r.lng === null ? '' : String(r.lng),
         address_note: r.addressNote,
       })),
     );

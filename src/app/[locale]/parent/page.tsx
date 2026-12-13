@@ -62,6 +62,12 @@ export default async function ParentHome({ params }: { params: Promise<{ locale:
   const now = baghdadClock();
   const children = groupChildren(data ?? []).map((child) => ({ ...child, day: childDay(child.routes, now) }));
 
+  // Owner rule 2026-12-13: no home pin yet (the join link was closed early) → set it first.
+  if (!error && children.length > 0) {
+    const { data: home } = await supabase.rpc('parent_home');
+    if ((home ?? []).length === 0) return redirect({ href: '/parent/home', locale });
+  }
+
   // The child to put on top: a running trip first, else the soonest next trip, else the first child.
   const pick =
     children.find((c) => c.day.running) ??

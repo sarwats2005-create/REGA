@@ -7,6 +7,7 @@ import { getAdminContext, getParentContext } from '@/lib/auth/guards';
 import { dbError, fail, ok, type ActionResult } from '@/lib/actions/result';
 import { supabaseAnonKey, supabaseUrl } from '@/lib/env';
 import { driverPinPepper } from '@/lib/env.server';
+import { loadHomeSetup, type HomeSetup } from '@/lib/parent/home-setup';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import { firstIssue, ParentHomeInput, ServiceAreaInput } from '@/lib/validation';
 
@@ -18,6 +19,13 @@ import { firstIssue, ParentHomeInput, ServiceAreaInput } from '@/lib/validation'
 
 const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
+
+/** For the join link's home step: the parent has just logged in there, so the page asks the server. */
+export async function getMyHomeSetup(): Promise<ActionResult<HomeSetup>> {
+  const ctx = await getParentContext();
+  if (!ctx) return fail('notAllowed');
+  return ok(await loadHomeSetup(ctx.supabase));
+}
 
 export async function setMyHome(raw: ParentHomeInput): Promise<ActionResult<{ children: number }>> {
   const ctx = await getParentContext();

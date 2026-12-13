@@ -14,6 +14,14 @@ import { MapFrame } from './MapFrame';
 import { useMap } from './useMap';
 
 const ACC = 'rega-pin-accuracy';
+const AREA = 'rega-pin-area';
+
+/** The area a school's buses serve (migration 0022): a circle. */
+export interface ServiceArea {
+  lat: number;
+  lng: number;
+  radiusM: number;
+}
 /** Listen this long for the best GPS reading; stop early once it is this good. */
 const LISTEN_MS = 30_000;
 const GOOD_M = 20;
@@ -28,7 +36,8 @@ export function accuracyTone(meters: number): 'green' | 'orange' | 'red' {
  * Home pin on a map: tap the map to drop it, drag it to fix it, or use the phone's GPS.
  * "Use my location" (plan 2026-12-09, Phase C) listens up to 30 s and keeps the best reading, stopping early
  * within 20 m, with a live accuracy meter and a circle on the map. Moving the pin by hand clears the meter.
- * Used by the school admin (student form) and by parents (one-time location link).
+ * Used only by parents (owner rule 2026-12-13): on the join link and in Change home location. `area` draws the
+ * school's service circle (dashed), so the parent sees where a home may be.
  */
 export function PinPicker({
   value,
@@ -36,12 +45,14 @@ export function PinPicker({
   fallbackCenter,
   allowRemove = true,
   onAccuracy,
+  area = null,
 }: {
   value: LatLng | null;
   onChange: (next: LatLng | null) => void;
   fallbackCenter: LatLng;
   allowRemove?: boolean;
   onAccuracy?: (meters: number | null) => void;
+  area?: ServiceArea | null;
 }) {
   const t = useTranslations('map');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -93,6 +104,22 @@ export function PinPicker({
         : { type: 'FeatureCollection', features: [] },
     );
   }, [map, accuracy, styleKey]);
+
+  // The school's service circle: a dashed outline (a map layer, added again after a change of look).
+  useEffect(() => {
+    if (!map || !area || map.getSource(AREA)) return;
+    map.addSource(AREA, {
+      type: 'geojson',
+      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circleRing(area, area.radiusM, 96)] } },
+    });
+    map.addLayer({ id: AREA, type: 'fill', source: AREA, paint: { 'fill-color': '#0250b0', 'fill-opacity': 0.04 } });
+    map.addLayer({
+      id: `${AREA}-edge`,
+      type: 'line',
+      source: AREA,
+      paint: { 'line-color': '#0250b0', 'line-opacity': 0.7, 'line-width': 2, 'line-dasharray': [2, 2] },
+    });
+  }, [map, area, styleKey]);
 
   useEffect(() => {
     onChangeRef.current = onChange;

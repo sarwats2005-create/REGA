@@ -11,6 +11,7 @@ export interface NavLabels {
   drivers: string;
   routes: string;
   schoolDays: string;
+  serviceArea: string;
   account: string;
 }
 
@@ -26,6 +27,7 @@ export async function getNavLabels(): Promise<NavLabels> {
     drivers: t('admin.drivers'),
     routes: t('nav.routes'),
     schoolDays: t('schoolDays.title'),
+    serviceArea: t('area.title'),
     account: t('nav.account'),
   };
 }
@@ -67,6 +69,7 @@ export function roleSideNav(role: UserRole, labels: NavLabels): { items: NavItem
         { href: '/admin/drivers', label: labels.drivers, icon: 'drivers' },
         { href: '/admin/routes', label: labels.routes, icon: 'routes' },
         { href: '/admin/school-days', label: labels.schoolDays, icon: 'days' },
+        { href: '/admin/service-area', label: labels.serviceArea, icon: 'area' },
       ],
       bottom: account,
     };

@@ -11,14 +11,15 @@ export const CSV_COLUMNS = [
   'student_name',
   'gender',
   'grade',
-  'home_lat',
-  'home_lng',
   'address_note',
   'route_name',
 ] as const;
 export type CsvColumn = (typeof CSV_COLUMNS)[number];
-/** Extra columns of the "problem rows" download: ignored, so that file can be fixed and uploaded again. */
-export const CSV_IGNORED = ['row', 'problem'] as const;
+/**
+ * Ignored columns: the extra ones of the "problem rows" download (so it can be fixed and uploaded again), and the old
+ * home columns (owner rule 2026-12-13: only the parent sets the home), so an old file still loads.
+ */
+export const CSV_IGNORED = ['row', 'problem', 'home_lat', 'home_lng'] as const;
 export const CSV_REQUIRED: readonly CsvColumn[] = ['parent_phone', 'parent_name', 'student_name'];
 
 export type CsvError = 'csvEmpty' | 'csvTooBig' | 'csvTooManyRows' | 'csvBadQuote' | 'csvBadHeader' | 'csvSemicolon' | 'csvNotText';

@@ -16,7 +16,8 @@ test('reads a normal file', () => {
   assert.equal(r.rows.length, 1);
   assert.equal(at(r.rows, 0).rowNo, 2);
   assert.equal(at(r.rows, 0).student_name, 'Test Student 1');
-  assert.equal(at(r.rows, 0).home_lat, '36.19');
+  // Old home columns still load, but are skipped (only the parent sets the home).
+  assert.equal('home_lat' in at(r.rows, 0), false);
 });
 
 test('Excel file: BOM, CRLF and a quoted name with a comma', () => {

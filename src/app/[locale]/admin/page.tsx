@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Bus, ChevronRight, CircleCheck, GraduationCap, SignalZero, SteeringWheel } from 'lucide-react';
+import { Bus, ChevronRight, CircleCheck, GraduationCap, MapPinned, SignalZero, SteeringWheel } from 'lucide-react';
 import { CountTile } from '@/components/admin/CountTile';
 import { KpiCard } from '@/components/admin/KpiCard';
 import { Calendar, Clock01, Route, TriangleAlert, UserCheck01, UserRemove01, Users } from '@/components/icons/animated';
@@ -55,7 +55,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
   const [{ data: o, error }, { data: rows, error: todayError }, { data: schoolDays }, center] = await Promise.all([
     supabase.from('school_overview').select('*').eq('id', schoolId).maybeSingle(),
     supabase.rpc('admin_today'),
-    supabase.from('schools').select('school_days').eq('id', schoolId).maybeSingle(),
+    supabase.from('schools').select('school_days, service_radius_m').eq('id', schoolId).maybeSingle(),
     schoolMapCenter(supabase, schoolId),
   ]);
 
@@ -306,6 +306,15 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
                 icon={<Calendar size={20} />}
                 label={t('schoolDays.title')}
                 value={t('schoolDays.count', { count: schoolDays.school_days.length })}
+              />
+            ) : null}
+            {schoolDays ? (
+              <CountTile
+                wide
+                href="/admin/service-area"
+                icon={<MapPinned size={20} strokeWidth={1.7} />}
+                label={t('area.title')}
+                value={t('area.tile', { km: Math.round(schoolDays.service_radius_m / 1000) })}
               />
             ) : null}
           </section>

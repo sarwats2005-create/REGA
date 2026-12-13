@@ -17,6 +17,9 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - Region move DONE 2026-12-09: database copied Tokyo (`vqyumvpclrexoqodgxcc`) → Frankfurt (`ludubtdcfltkfzfavmcl`), all 18
   migrations applied there, row counts matched, privacy test passed on Frankfurt. Tokyo is kept as a fallback: owner pauses it
   after one quiet week (~2026-12-16) and deletes it after a month (~2027-01-09). Remind the owner.
+- Home rule (owner 2026-12-13): migration 0022 applied to Frankfurt 2026-12-13, privacy test 289/289 there. Phase 2 screens:
+  join link home step, /parent/home (Account → Change home location, PIN again; parents without a home are sent there),
+  look-only home map on the student page, /admin/service-area (circle), import without home columns.
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox

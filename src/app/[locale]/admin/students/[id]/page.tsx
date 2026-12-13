@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
-import { Power, Route, UserPlus, Users } from 'lucide-react';
+import { House, Power, Route, UserPlus, Users } from 'lucide-react';
+import { HomeView } from '@/components/map/HomeView';
 import { z } from 'zod';
 import { Avatar } from '@/components/admin/Avatar';
 import { CallButton } from '@/components/admin/CallButton';
@@ -55,12 +56,15 @@ export default async function StudentPage({ params }: { params: Params }) {
   }
   if (!student) notFound();
 
-  const [{ data: links }, { data: stops }, { data: schoolParents }] = await Promise.all([
+  const [{ data: links }, { data: stops }, { data: schoolParents }, { data: areaRows }] = await Promise.all([
     supabase.from('parent_links').select('parent_id').eq('student_id', id),
     supabase.from('route_stops').select('route_id, stop_order').eq('student_id', id),
     // For "Change parent": every active parent of this school (RLS shows only this school).
     supabase.from('profiles').select('id, full_name, phone').eq('role', 'parent').eq('active', true).order('full_name'),
+    supabase.rpc('school_service_area'),
   ]);
+  const areaRow = areaRows?.[0];
+  const area = areaRow ? { lat: areaRow.lat, lng: areaRow.lng, radiusM: areaRow.radius_m } : null;
   const parentIds = (links ?? []).map((l) => l.parent_id);
   const routeIds = (stops ?? []).map((s) => s.route_id);
   const [{ data: parents }, { data: routes }] = await Promise.all([
@@ -116,6 +120,11 @@ export default async function StudentPage({ params }: { params: Params }) {
               addressNote: student.address_note,
             }}
           />
+          {/* Owner rule 2026-12-13: the admin only LOOKS at the home; the parent sets it with their phone. */}
+          <SectionCard icon={<House className="size-4" />} title={t('students.home')} hint={t('students.homeViewHint')}>
+            {home ? <HomeView home={home} area={area} /> : null}
+            <p className={home ? 'mt-3 text-sm text-muted' : 'text-muted'}>{homeInfo ?? t(home ? 'students.homeSet' : 'students.homeWaiting')}</p>
+          </SectionCard>
         </div>
 
         <div className="flex flex-col gap-4">
@@ -177,9 +186,6 @@ export default async function StudentPage({ params }: { params: Params }) {
             </ul>
           </SectionCard>
 
-          {student.active ? (
-            <Notice tone="info">{homeInfo ?? t('students.homeWaiting')}</Notice>
-          ) : null}
 
           <ConfirmButton
             block

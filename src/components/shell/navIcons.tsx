@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { Bus, GraduationCap, School, SteeringWheel } from 'lucide-react';
+import { Bus, GraduationCap, MapPinned, School, SteeringWheel } from 'lucide-react';
 import { Calendar, Home03, Route, User, Users } from '@/components/icons/animated';
 
 export interface NavIconProps {
@@ -27,6 +27,7 @@ export const NAV_ICONS = {
   drivers: still(SteeringWheel),
   routes: Route,
   days: Calendar,
+  area: still(MapPinned),
   account: User,
 } satisfies Record<string, ComponentType<NavIconProps>>;
 

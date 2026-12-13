@@ -2,16 +2,20 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowRight, KeyRound, LogIn, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowRight, House, KeyRound, LogIn, ShieldCheck, Smartphone } from 'lucide-react';
+import { HomePinForm } from '@/components/parent/HomePinForm';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { EmptyState } from '@/components/ui/States';
+import { getMyHomeSetup } from '@/lib/actions/home';
 import { saveMyLocale } from '@/lib/actions/locale';
 import { checkJoinPhone, finishJoin, markJoinOpened } from '@/lib/actions/login-link';
 import type { ActionFail } from '@/lib/actions/result';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
+import { ERBIL } from '@/lib/map/cities';
+import type { HomeSetup } from '@/lib/parent/home-setup';
 import { normalizeDigits } from '@/lib/phone';
 
 function onlyDigits(value: string, max: number): string {
@@ -20,15 +24,18 @@ function onlyDigits(value: string, max: number): string {
 
 /**
  * The parent's first login, from the school's one-time link:
- * 1) the phone number the school saved (5 wrong tries kill the link), 2) a 4-digit PIN, typed twice.
- * Then they are logged in and go on to the consent screen, as before.
+ * 1) the phone number the school saved (5 wrong tries kill the link), 2) a 4-digit PIN, typed twice,
+ * 3) their home pin (owner rule 2026-12-13: only the parent sets it; one pin for all their children).
+ * Then they go on to the consent screen. A parent who closes the page before step 3 is sent back to it (/parent/home).
  */
 export function JoinFlow({ token }: { token: string }) {
   const t = useTranslations('join');
+  const th = useTranslations('myHome');
   const tl = useTranslations('login');
   const locale = useLocale();
   const errorText = useErrorText();
-  const [step, setStep] = useState<'phone' | 'pin'>('phone');
+  const [step, setStep] = useState<'phone' | 'pin' | 'home'>('phone');
+  const [setup, setSetup] = useState<HomeSetup | null>(null);
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [pinAgain, setPinAgain] = useState('');
@@ -81,6 +88,14 @@ export function JoinFlow({ token }: { token: string }) {
       const result = await finishJoin({ token, phone, pin });
       if (result.ok) {
         await saveMyLocale(locale);
+        // Now logged in: set the home right away, with the PIN just chosen.
+        const home = await getMyHomeSetup().catch(() => null);
+        if (home?.ok) {
+          setSetup(home.data);
+          setStep('home');
+          setBusy(false);
+          return;
+        }
         window.location.replace(`/${locale}`);
         return;
       }
@@ -117,6 +132,23 @@ export function JoinFlow({ token }: { token: string }) {
   }
 
   const generalError = problem && !problem.field ? errorText(problem) : null;
+
+  if (step === 'home' && setup) {
+    return (
+      <Card>
+        <CardHeader icon={<House className="size-5" />} tone="green" title={th('joinTitle')} hint={th('joinBody')} />
+        <div className="mt-4">
+          <HomePinForm
+            area={setup.area}
+            initial={setup.home ? { lat: setup.home.lat, lng: setup.home.lng } : null}
+            fallbackCenter={setup.area ?? ERBIL}
+            pin={pin}
+            onSaved={() => window.location.replace(`/${locale}`)}
+          />
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <>
