@@ -22,7 +22,11 @@ export function bearingDeg(a: LatLng, b: LatLng): number {
  * Big enough for a street with parked cars and a home pin a few houses off.
  */
 export const NEAR_HOME_M = 150;
-/** GPS error we forgive on top of NEAR_HOME_M (a phone saying "±300 m" does not unlock everything). */
+/**
+ * GPS error we forgive on top of NEAR_HOME_M (a phone saying "±300 m" does not unlock everything).
+ * The database checks the same rule at NEAR_HOME_M + this (200 m) in driver_mark_stop (migration 0023):
+ * change both together.
+ */
 const MAX_FORGIVEN_ERROR_M = 50;
 
 /** Is the bus close enough to the home? `accuracy` = the phone's own error estimate in metres. */

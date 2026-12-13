@@ -121,6 +121,8 @@ async function dropTestRoutes(): Promise<void> {
 const TEMP_STUDENT_PREFIX = 'TEST PRIVACY STUDENT ';
 const tempStudentName = (n: 1 | 2 | 3 | 4) => `${TEMP_STUDENT_PREFIX}${NUMBER_WORDS[n]}`;
 const S = { student1: '', student2: '', student3: '', student4: '' };
+/** Test student 1's fake home: a "Picked up" tap must be sent from about here (migration 0023). */
+const HOME1 = { p_lat: STUDENTS[0]?.home[1] ?? 0, p_lng: STUDENTS[0]?.home[0] ?? 0 };
 function PARENT_A_KIDS(): string[] {
   return [S.student1, S.student2];
 }
@@ -310,7 +312,7 @@ async function mainChecks(today: string): Promise<void> {
     {
       // Phase 3: a tap sent twice (offline retry) is saved once; only the trip's driver can mark stops.
       const eventId = crypto.randomUUID();
-      const args = { p_trip_id: tripId, p_student_id: S.student1, p_type: 'picked_up' as const, p_event_id: eventId };
+      const args = { p_trip_id: tripId, p_student_id: S.student1, p_type: 'picked_up' as const, p_event_id: eventId, ...HOME1 };
       const first = await driver.rpc('driver_mark_stop', args);
       const again = await driver.rpc('driver_mark_stop', args);
       const { count } = await service.from('trip_events').select('*', { count: 'exact', head: true }).eq('id', eventId);
@@ -325,6 +327,28 @@ async function mainChecks(today: string): Promise<void> {
       check('School B admin cannot mark stops', Boolean(adminError));
       const { error: otherChild } = await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: IDS.studentB1, p_type: 'picked_up' });
       check('Driver cannot mark a child who is not on the route', Boolean(otherChild));
+      await service.from('trip_events').delete().eq('trip_id', tripId);
+    }
+    {
+      // Migration 0023: "Picked up" only near the home, checked by the database (not only the button).
+      // The bus position sent above (36.19, 44.01) is about 1.2 km from test home 1.
+      const trip = tripId;
+      const pickUp = (place: { p_lat?: number; p_lng?: number }) =>
+        driver.rpc('driver_mark_stop', { p_trip_id: trip, p_student_id: S.student1, p_type: 'picked_up', ...place });
+      const far = await pickUp({ p_lat: 36.19, p_lng: 44.01 });
+      check('Picked up sent 1.2 km from the home is refused', Boolean(far.error?.message.includes('not_near_home')), far.error?.message ?? 'saved');
+      // No place sent: the database uses the bus position nearest the tap (far → not_near_home), or,
+      // if none is within 2 minutes on a trip that has positions, refuses it (no_location).
+      const noPlace = await pickUp({});
+      check(
+        'Picked up with no place sent is refused while the bus is far',
+        /not_near_home|no_location/.test(noPlace.error?.message ?? ''),
+        noPlace.error?.message ?? 'saved',
+      );
+      const absent = await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: S.student1, p_type: 'absent', p_lat: 36.19, p_lng: 44.01 });
+      check('Absent has no distance rule', !absent.error, absent.error?.message);
+      const { count } = await service.from('trip_events').select('*', { count: 'exact', head: true }).eq('trip_id', tripId).eq('type', 'picked_up');
+      check('No refused pickup was saved', count === 0, `saved ${count}`);
       await service.from('trip_events').delete().eq('trip_id', tripId);
     }
     {
@@ -1387,7 +1411,7 @@ async function todayDashboardChecks(who: {
   section('School admin Today dashboard (Phase 6)');
   const eventId = crypto.randomUUID();
   try {
-    await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: S.student1, p_type: 'picked_up', p_event_id: eventId });
+    await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: S.student1, p_type: 'picked_up', p_event_id: eventId, ...HOME1 });
     {
       const { data, error } = await adminA.rpc('admin_today');
       const row = (data ?? []).find((r) => r.route_id === ROUTE_A);

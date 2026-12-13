@@ -96,6 +96,9 @@ reports/exports, hardware trackers.
 - Driver taps (owner 2026-12-11): "Picked up" / "Dropped off" is locked until the bus is within 150 m of the home
   (`nearHome` in `src/lib/driver/geo.ts`, up to 50 m GPS error forgiven; no home pin or no GPS at all on the phone = not
   locked). "Absent" needs a 3-second hold (`HoldButton`); there is no swipe card any more.
+  The database checks it too (migration 0023, `driver_mark_stop`): refused (`not_near_home`, P0001) when the place sent
+  with the tap, or else the bus position nearest the tap time (±2 min), is > 200 m (150 + 50) from the home; no place at
+  all only passes while the trip has no bus position. Keep `NEAR_HOME_M` and the 200 m in the SQL in step.
 - Maps (owner 2026-12-12, "like Google Maps"): EVERY map has all gestures (drag, pinch, two-finger turn 360° + tilt, double tap)
   and `MapControls` (compass when turned, zoom +/−, street/satellite, `locate` = my location (`useMyLocation`, blue dot,
   never sent anywhere) or "Find the bus" on the driver map; `bus` = show the bus on parent maps) + a metric scale.
