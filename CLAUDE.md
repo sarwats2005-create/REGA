@@ -56,7 +56,8 @@ Next.js 16 App Router + TypeScript strict (no `any`) · Tailwind v4 · Supabase 
 Auth, Realtime, RLS) · next-intl (ckb default, ar, en, tr; RTL for ckb/ar) · MapLibre + MapTiler
 (Phase 2+) · OpenRouteService from the server only · Web Push (VAPID) · Vercel.
 Never: Google Maps JS API, native apps, route optimisation, payments, SMS/WhatsApp alerts, chat,
-reports/exports, hardware trackers.
+reports/exports, hardware trackers. (One owner exception, 2026-12-13: the driver may ASK for a quicker stop order;
+it is only a suggestion until the driver accepts it, and the accepted order is shown to the admin. Never automatic.)
 
 ## Code rules
 - MapLibre CSS is unlayered: overrides of `.maplibregl-*` must sit OUTSIDE `@layer` in globals.css, or they lose.
@@ -107,10 +108,24 @@ reports/exports, hardware trackers.
   add them re-run on `styleKey`. Road lines: driver → next stop via `/api/trips/[tripId]/directions` (once a minute after 300 m),
   admin route via `routeRoadLine` (student ids only, RLS). A tap on a stop shows its name (popup).
   `useGps` works out heading/speed from movement when the phone gives none (`withMotion`).
-- In-app navigation (driver): "Start navigation" opens `NavScreen` (full screen, `NavMap`). Road route + turn steps come
-  from `POST /api/trips/[tripId]/directions` (checks `driver_owns_running_trip`; ORS via `src/lib/trips/directions.ts`,
-  90 s cache). Turn maths in `src/lib/driver/nav.ts`, voice in `src/lib/driver/voice.ts` (phone speech, mute saved).
-  Reroute when > 60 m off route twice. Google Maps link stays as a small backup.
+- In-app navigation (driver, navigation master prompt built 2026-12-13, `docs/navigation.md`): "Start navigation" opens
+  `NavScreen` (full screen, `NavMap` + `MapControls`). Road route + turn steps from `POST /api/trips/[tripId]/directions`
+  (driver's own login reads `driver_trip_stops`: ONLY a stop of the running trip, by `stopId`; avoids blocked roads;
+  with `rejoin` it prices "back onto the planned road" vs "quickest from here" by road time). Pure logic, unit-tested in
+  `src/lib/driver/navigation.test.ts`: `gps.ts` (trusted points: no stale / impossible / jump points, 3 agreeing jumps
+  accepted, steady heading; raw → validated → drawn-only glide), `nav.ts` (distance to the road SEGMENTS, search near the
+  last place, turns never go back), `reroute.ts` (off route = 3 points over 6 s while moving, beyond 35 m + GPS error;
+  max 4 new routes in 3 min), `arrival.ts` (45 m + error, slow, 4 s: only SUGGESTS; the tap stays the driver's and is
+  still checked near the home on the phone and in the DB), `order.ts` (quicker stop order from the ORS time matrix),
+  `view.ts` (heading-up / north-up, zoom by speed, day / night from the sun). Voice is OFF until the driver turns it on.
+  The last route per stop is kept in IndexedDB (`rega-nav:<trip>:<stop>`, 6 h) for when the internet drops. Positions
+  every 3 s (`driver_post_position` keeps one per 1.5 s). Migration 0024 (applied to Frankfurt 2026-12-13, privacy
+  test 316/316): `trips.stop_order` (+ `_at`, `_saved_s`) set ONLY by `driver_set_stop_order` (all the route's children,
+  each once), followed by `driver_trip_stops`, `trip_tick_state` and `admin_route_today`, and shown on the admin Today page;
+  `road_reports` (RLS: school admins / owner read; written only by `driver_report_road`; drivers read their OWN route's
+  last 3 h through `driver_road_reports`; deleted after 30 days by `cleanup_old_data`). Google Maps link stays as a backup.
+  A web app cannot track GPS with the screen off or the app in the background (platform limit): Wake Lock + the paused
+  notice stay; background tracking would need a native wrapper, which the owner has not approved.
 - Parent road line: `GET /api/parent/route?student=` reads `parent_child_live` with the parent's own login and returns
   ONLY the line bus → own home (no stops, no other homes); empty once picked up / dropped off / absent. Asked at most
   once a minute and only after the bus moved 300 m. Full-screen map = `.map-box-full`.

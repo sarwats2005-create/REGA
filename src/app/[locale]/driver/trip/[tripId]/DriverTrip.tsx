@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, CircleCheck, ListOrdered, Lock, MapPin, Navigation, Square, UserCheck, UserX } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, CircleCheck, ListOrdered, Lock, MapPin, Navigation, Square, UserCheck, UserX } from 'lucide-react';
 import { DriverMap, type DriverMapStop } from '@/components/map/DriverMap';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
@@ -39,7 +39,8 @@ interface Mark {
   until: number;
 }
 
-const POSITION_EVERY_MS = 5000;
+/** Bus position every 3 s (master prompt §6; the database keeps one per 1.5 s, migration 0024). */
+const POSITION_EVERY_MS = 3000;
 const UNDO_MS = 10_000;
 const GPS_LOST_MS = 30_000;
 const TICK_EVERY_MS = 15_000;
@@ -51,13 +52,21 @@ const MAX_ACCURACY_M = 100;
 /** Off the screen at least this long: tell the driver that parents could not see the bus. */
 const PAUSED_NOTICE_MS = 20_000;
 
+type OrderCheck =
+  | { state: 'checking' }
+  | { state: 'none' }
+  | { state: 'failed' }
+  | { state: 'ready'; order: string[]; savedSeconds: number };
+
 /** Read the clock only inside taps (not while drawing the screen). */
 const undoDeadline = () => Date.now() + UNDO_MS;
 
 /**
- * The driver's trip screen: live GPS (sent every 5 s), the screen kept on, the next stop
+ * The driver's trip screen: live GPS (trusted points, sent every 3 s), the screen kept on, the next stop
  * with Navigate, Picked up / Absent / Dropped off with a 10-second Undo, and End trip.
  * Everything goes through the phone's outbox, so nothing is lost without internet.
+ * "Find a quicker stop order" only SUGGESTS: nothing changes until the driver accepts (saved on the trip,
+ * the school admin sees it).
  */
 export function DriverTrip({
   tripId,
@@ -65,12 +74,15 @@ export function DriverTrip({
   finished,
   stops,
   fallbackCenter,
+  orderSavedSeconds,
 }: {
   tripId: string;
   routeType: RouteType;
   finished: boolean;
   stops: TripStop[];
   fallbackCenter: LatLng;
+  /** The driver accepted a new stop order on this trip (seconds it saves); null = the planned order. */
+  orderSavedSeconds: number | null;
 }) {
   const t = useTranslations('driver');
   const tc = useTranslations('common');
@@ -95,6 +107,8 @@ export function DriverTrip({
   /** In-app turn-by-turn navigation (stays open from stop to stop until closed). */
   const [navOpen, setNavOpen] = useState(false);
   const lastSent = useRef(0);
+  const [orderCheck, setOrderCheck] = useState<OrderCheck | null>(null);
+  const [orderSaving, setOrderSaving] = useState(false);
   const [restored, setRestored] = useState(false);
   const waiting = outbox.items?.length ?? 0;
 
@@ -116,7 +130,7 @@ export function DriverTrip({
     }
   }
 
-  // Bus position: at most one every 5 seconds, through the outbox. Very imprecise points are skipped.
+  // Bus position: at most one every 3 seconds, through the outbox. Very imprecise points are skipped.
   useEffect(() => {
     if (!fix || ended || fix.at - lastSent.current < POSITION_EVERY_MS) return;
     if (fix.accuracy !== null && fix.accuracy > MAX_ACCURACY_M) return;
@@ -133,7 +147,7 @@ export function DriverTrip({
       at: new Date(fix.at).toISOString(),
     })
       .then(refresh)
-      // A lost position is not worth an alarm: the next one comes in 5 s.
+      // A lost position is not worth an alarm: the next one comes in 3 s.
       .catch(() => undefined);
   }, [fix, ended, tripId, refresh]);
 
@@ -248,6 +262,39 @@ export function DriverTrip({
     refresh();
   }
 
+  /** Ask the server for a quicker order from real road times (only a suggestion). */
+  async function checkOrder() {
+    setNavOpen(false);
+    if (!fix) return;
+    setOrderCheck({ state: 'checking' });
+    try {
+      const response = await fetch(`/api/trips/${tripId}/order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: { lat: fix.lat, lng: fix.lng } }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      const data = (await response.json()) as { order: string[] | null; savedSeconds: number };
+      setOrderCheck(data.order ? { state: 'ready', order: data.order, savedSeconds: data.savedSeconds } : { state: 'none' });
+    } catch {
+      setOrderCheck({ state: 'failed' });
+    }
+  }
+
+  /** The driver accepts the suggested order (or goes back to the planned one with null). */
+  async function saveOrder(order: string[] | null, savedSeconds: number | null) {
+    setOrderSaving(true);
+    const { error } = await supabase.rpc('driver_set_stop_order', { p_trip_id: tripId, p_order: order, p_saved_s: savedSeconds });
+    setOrderSaving(false);
+    if (error) {
+      setOrderCheck({ state: 'failed' });
+      return;
+    }
+    setOrderCheck(null);
+    setSelected(null);
+    router.refresh();
+  }
+
   async function okFailed() {
     await clearFailed().catch(() => undefined);
     refresh();
@@ -265,6 +312,7 @@ export function DriverTrip({
   const DONE_TYPE: TripEventType = routeType === 'morning' ? 'picked_up' : 'dropped_off';
   const nameOf = (id: string) => stops.find((s) => s.studentId === id)?.name ?? '';
   const failedHere = outbox.failed.filter((f) => f.tripId === tripId);
+  const canCheckOrder = online && fix !== null && remaining.filter((s) => s.lat !== null && s.lng !== null).length >= 3;
 
   const problems = (
     <>
@@ -524,6 +572,23 @@ export function DriverTrip({
               );
             })}
           </ol>
+          {orderSavedSeconds !== null ? (
+            <Notice
+              tone="info"
+              action={
+                <Button variant="secondary" size="md" disabled={orderSaving} onClick={() => void saveOrder(null, null)}>
+                  {t('order.reset')}
+                </Button>
+              }
+            >
+              {t('order.changed', { min: Math.max(1, Math.round(orderSavedSeconds / 60)) })}
+            </Notice>
+          ) : null}
+          {canCheckOrder ? (
+            <Button variant="secondary" size="driver" block onClick={() => void checkOrder()} icon={<ArrowDownUp aria-hidden className="size-5" />}>
+              {t('order.button')}
+            </Button>
+          ) : null}
           {current ? (
             <Button variant="secondary" size="driver" block onClick={() => setEndOpen(true)} icon={<Square aria-hidden className="size-5" />}>
               {t('endTrip')}
@@ -538,15 +603,17 @@ export function DriverTrip({
       {navOpen && current && target ? (
         <NavScreen
           tripId={tripId}
-          fix={fix ? { lat: fix.lat, lng: fix.lng, heading: fix.heading, speed: fix.speed, at: fix.at } : null}
+          fix={fix ? { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy, heading: fix.heading, speed: fix.speed, at: fix.at } : null}
           stop={{ id: current.studentId, name: current.name, order: current.order, lat: target.lat, lng: target.lng }}
           total={stops.length}
+          stopsLeft={remaining.length}
           doneLabel={t(`events.${DONE_TYPE}`)}
           doneLocked={doneLocked}
           absentLabel={t('events.absent')}
           onDone={() => void mark(current, DONE_TYPE)}
           onAbsent={() => void mark(current, 'absent')}
           onClose={() => setNavOpen(false)}
+          onCheckOrder={canCheckOrder ? () => void checkOrder() : null}
           externalHref={navigateUrl(navApp, target)}
           externalLabel={t(`navApps.${navApp}`)}
           problem={
@@ -571,6 +638,39 @@ export function DriverTrip({
           </Button>
           <Button variant="ghost" block onClick={() => setEndOpen(false)}>
             {tc('cancel')}
+          </Button>
+        </div>
+      </Sheet>
+
+      <Sheet open={orderCheck !== null} onClose={() => setOrderCheck(null)} title={t('order.title')} closeLabel={tc('close')}>
+        {orderCheck?.state === 'checking' ? <p className="text-muted" role="status">{t('order.checking')}</p> : null}
+        {orderCheck?.state === 'none' ? <p className="text-muted">{t('order.none')}</p> : null}
+        {orderCheck?.state === 'failed' ? <p className="text-[var(--danger)]" role="alert">{t('order.failed')}</p> : null}
+        {orderCheck?.state === 'ready' ? (
+          <>
+            <p className="text-muted">{t('order.body', { min: Math.max(1, Math.round(orderCheck.savedSeconds / 60)) })}</p>
+            <ol className="mt-4 flex flex-col gap-2" aria-label={t('order.listLabel')}>
+              {orderCheck.order
+                .filter((id) => !marks[id])
+                .map((id, i) => (
+                  <li key={id} className="flex min-h-12 items-center gap-3">
+                    <span className="stop-number" data-tone={i === 0 ? 'lime' : 'soft'} aria-hidden>
+                      {doneCount + i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{nameOf(id)}</span>
+                  </li>
+                ))}
+            </ol>
+          </>
+        ) : null}
+        <div className="mt-5 flex flex-col gap-2">
+          {orderCheck?.state === 'ready' ? (
+            <Button size="driver" block disabled={orderSaving} onClick={() => void saveOrder(orderCheck.order, orderCheck.savedSeconds)}>
+              {t('order.accept')}
+            </Button>
+          ) : null}
+          <Button variant="ghost" block onClick={() => setOrderCheck(null)}>
+            {orderCheck?.state === 'ready' ? t('order.keep') : tc('close')}
           </Button>
         </div>
       </Sheet>

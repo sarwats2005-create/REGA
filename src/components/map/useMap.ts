@@ -29,7 +29,12 @@ export interface MapState {
  * my location) are drawn by `MapControls`; a metric scale sits in the bottom corner. Dark mode follows the
  * phone, also while the map is open, and our own lines survive a change of look.
  */
-export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center: LatLng; zoom: number }): MapState {
+export function useMap(
+  ref: RefObject<HTMLDivElement | null>,
+  initial: { center: LatLng; zoom: number },
+  /** `dark`: true / false forces night / day colours (driver navigation); null or left out = follow the phone. */
+  options: { dark?: boolean | null } = {},
+): MapState {
   const locale = useLocale() as Locale;
   const [state, setState] = useState<{ map: MapLibreMap | null; lib: MapLib | null; failed: boolean }>({
     map: null,
@@ -39,6 +44,8 @@ export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center:
   const [look, setLookState] = useState<MapLook>('streets');
   const [styleKey, setStyleKey] = useState(0);
   const lookRef = useRef<MapLook>('streets');
+  const forcedDark = options.dark ?? null;
+  const darkRef = useRef<boolean | null>(forcedDark);
 
   useEffect(() => {
     let map: MapLibreMap | null = null;
@@ -56,7 +63,7 @@ export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center:
         lib.setWorkerUrl(`/vendor/maplibre/${lib.getVersion()}/maplibre-gl-worker.mjs`);
         const made = new lib.Map({
           container: ref.current,
-          style: mapStyleUrl(),
+          style: mapStyleUrl('streets', darkRef.current ?? undefined),
           center: [initial.center.lng, initial.center.lat],
           zoom: initial.zoom,
           maxPitch: 70,
@@ -104,7 +111,7 @@ export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center:
   const apply = useCallback(
     (next: MapLook) => {
       if (!map) return;
-      map.setStyle(mapStyleUrl(next), {
+      map.setStyle(mapStyleUrl(next, darkRef.current ?? undefined), {
         transformStyle: (previous: StyleSpecification | undefined, style: StyleSpecification) =>
           carryOwnLayers(previous, localizeStyle(style, locale)),
       });
@@ -127,11 +134,18 @@ export function useMap(ref: RefObject<HTMLDivElement | null>, initial: { center:
     if (!map) return;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
-      if (lookRef.current === 'streets') apply('streets');
+      if (lookRef.current === 'streets' && darkRef.current === null) apply('streets');
     };
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
   }, [map, apply]);
+
+  // Day / night forced by the screen (driver navigation): load the other street map when it changes.
+  useEffect(() => {
+    if (!map || darkRef.current === forcedDark) return;
+    darkRef.current = forcedDark;
+    if (lookRef.current === 'streets') apply('streets');
+  }, [map, forcedDark, apply]);
 
   return { ...state, look, setLook, styleKey };
 }

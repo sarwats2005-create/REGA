@@ -2626,6 +2626,30 @@
 .map-tools .map-ctrls {
   inset-block-start: calc(env(safe-area-inset-top, 0px) + 4.25rem);
 }
+/* Driver navigation: the map buttons sit under the turn banner (NavScreen measures it into --nav-top),
+   and stop above the bottom card (--nav-bottom). */
+.nav-map .map-ctrls {
+  inset-block-start: var(--nav-top, 11rem);
+  max-block-size: calc(100% - var(--nav-top, 11rem) - var(--nav-bottom, 16rem));
+  overflow: hidden;
+}
+/* A blocked road the driver reported: a small red no-entry sign on the map. */
+.map-blocked {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 999px;
+  background: var(--danger);
+  border: 2px solid #fff;
+  display: grid;
+  place-items: center;
+}
+.map-blocked::after {
+  content: '';
+  inline-size: 0.75rem;
+  block-size: 0.2rem;
+  border-radius: 1px;
+  background: #fff;
+}
 
 /* Scale bar (metres / km), small and quiet like phone map apps. */
 .map-box .maplibregl-ctrl-scale {

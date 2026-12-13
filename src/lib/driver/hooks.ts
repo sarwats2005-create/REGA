@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 import { readNavApp, subscribeNavApp, withMotion, type NavApp } from './geo';
+import { checkPoint, GPS_RULES, steadyHeading } from './gps';
 import { flush, readFailed, readQueue, type FailedTap, type QueueItem } from './queue';
 
 export interface Fix {
@@ -20,7 +21,12 @@ export type GpsProblem = 'denied' | 'unavailable' | 'unsupported';
 
 const noop = () => () => {};
 
-/** Live GPS while `active`: high accuracy, as often as the phone gives it. */
+/**
+ * Live GPS while `active`: high accuracy, as often as the phone gives it. Only TRUSTED points come out
+ * (master prompt §6): old or impossible points and jumps faster than a bus are dropped; when the phone
+ * keeps saying the bus is somewhere else (3 jumps that agree), that place is accepted. The direction of
+ * travel is steadied (kept while the bus stands, small wobbles ignored).
+ */
 export function useGps(active: boolean): { fix: Fix | null; problem: GpsProblem | null } {
   const supported = useSyncExternalStore(noop, () => 'geolocation' in navigator, () => true);
   const [fix, setFix] = useState<Fix | null>(null);
@@ -29,6 +35,9 @@ export function useGps(active: boolean): { fix: Fix | null; problem: GpsProblem 
   useEffect(() => {
     if (!active || !supported) return;
     let anchor: Fix | null = null;
+    let trusted: Fix | null = null;
+    let jumps: Fix[] = [];
+    let heading: number | null = null;
     const id = navigator.geolocation.watchPosition(
       (position) => {
         const c = position.coords;
@@ -41,11 +50,24 @@ export function useGps(active: boolean): { fix: Fix | null; problem: GpsProblem 
           heading: c.heading !== null && Number.isFinite(c.heading) ? c.heading : null,
           at: position.timestamp,
         };
+        setProblem(null);
+        const rejected = checkPoint(trusted, raw, Date.now());
+        if (rejected === 'jump') {
+          // Accept the new place only when the next points agree with each other (a real move, not one bad point).
+          jumps = [...jumps, raw].slice(-GPS_RULES.JUMPS_TO_ACCEPT);
+          const agree = jumps.length === GPS_RULES.JUMPS_TO_ACCEPT && jumps.every((j, i) => i === 0 || checkPoint(jumps[i - 1] ?? null, j, j.at) === null);
+          if (!agree) return;
+          anchor = null;
+        } else if (rejected) {
+          return;
+        }
+        jumps = [];
         // Heading and speed worked out from the movement when the phone does not give them.
         const filled = withMotion(anchor, raw);
         anchor = filled.anchor;
-        setFix(filled.fix);
-        setProblem(null);
+        heading = steadyHeading(heading, filled.fix);
+        trusted = { ...filled.fix, heading };
+        setFix(trusted);
       },
       (error) => setProblem(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable'),
       // maximumAge 0: never a cached point; the bus moves 10+ m a second.

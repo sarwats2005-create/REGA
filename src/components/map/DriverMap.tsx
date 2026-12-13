@@ -168,7 +168,7 @@ export function DriverMap({
     fetch(`/api/trips/${tripId}/directions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: { lat: next.lat, lng: next.lng } }),
+      body: JSON.stringify({ from, stopId: next.id, to: { lat: next.lat, lng: next.lng }, steps: false }),
       signal: controller.signal,
     })
       .then((response) => (response.ok ? response.json() : null))

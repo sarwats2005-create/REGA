@@ -67,11 +67,15 @@ export function roadRoute(from: LatLng, to: LatLng, withSteps: boolean): Promise
 /** OpenRouteService takes at most this many points in one route. */
 export const MAX_ROAD_POINTS = 50;
 
-/** Road route through the points in order (first = start, last = end). */
-export async function roadThrough(points: LatLng[], withSteps: boolean): Promise<RoadRoute | null> {
+/** Closed rings ([lng, lat] … first = last) the route must not drive through (reported blocked roads). */
+export type AvoidRings = [number, number][][];
+
+/** Road route through the points in order (first = start, last = end), around `avoid`. */
+export async function roadThrough(points: LatLng[], withSteps: boolean, avoid: AvoidRings = []): Promise<RoadRoute | null> {
   const key = orsApiKey();
   if (!key || points.length < 2 || points.length > MAX_ROAD_POINTS) return null;
-  const id = `${withSteps ? 's' : 'l'}:${points.map(cell).join('>')}`;
+  const avoidKey = avoid.map((ring) => cell({ lat: ring[0]?.[1] ?? 0, lng: ring[0]?.[0] ?? 0 })).join('|');
+  const id = `${withSteps ? 's' : 'l'}:${points.map(cell).join('>')}:${avoidKey}`;
   const hit = kept.get(id);
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.route;
 
@@ -85,6 +89,7 @@ export async function roadThrough(points: LatLng[], withSteps: boolean): Promise
         instructions: withSteps,
         radiuses: points.map(() => 1000),
         units: 'm',
+        ...(avoid.length > 0 ? { options: { avoid_polygons: { type: 'MultiPolygon', coordinates: avoid.map((ring) => [ring]) } } } : {}),
       }),
       signal: AbortSignal.timeout(8000),
       cache: 'no-store',
@@ -118,4 +123,31 @@ export async function roadThrough(points: LatLng[], withSteps: boolean): Promise
   if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value ?? '');
   kept.set(id, { at: Date.now(), route });
   return route;
+}
+
+const ORS_MATRIX = 'https://api.heigit.org/openrouteservice/v2/matrix/driving-car';
+const matrixAnswer = z.object({ durations: z.array(z.array(z.number().nullable())) });
+
+/**
+ * Road driving times (seconds) between all the points (OpenRouteService matrix, server only).
+ * Unreachable pairs come back as Infinity. Null when there is no key or OpenRouteService fails.
+ */
+export async function roadMatrix(points: LatLng[]): Promise<number[][] | null> {
+  const key = orsApiKey();
+  if (!key || points.length < 2 || points.length > MAX_ROAD_POINTS) return null;
+  try {
+    const response = await fetch(ORS_MATRIX, {
+      method: 'POST',
+      headers: { Authorization: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locations: points.map((p) => [p.lng, p.lat]), metrics: ['duration'] }),
+      signal: AbortSignal.timeout(10_000),
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error(`OpenRouteService matrix ${response.status}`);
+    const { durations } = matrixAnswer.parse(await response.json());
+    return durations.map((row) => row.map((v) => v ?? Infinity));
+  } catch (error) {
+    console.warn('Directions: no time matrix', error instanceof Error ? error.message : error);
+    return null;
+  }
 }

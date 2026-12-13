@@ -24,9 +24,19 @@ One page for drivers. Print it, or send it to the driver's phone.
 1. Open Rêga Bus. Your routes for today are on the screen.
 2. Tap **Start trip** on the route you are driving.
 3. The big card shows the **next stop**: the child's name, a note about the home, and how far it is.
-4. **Navigate with Google Maps / Waze** opens directions to that home.
-   ⚠️ While you are in the other app, parents cannot see the bus. Come back to Rêga Bus right after.
-5. At each stop, tap:
+4. **Start navigation** shows the road to that home inside Rêga Bus (turn arrows, distance, minutes, arrival time).
+   - The round buttons on the map: zoom **+ / −**, the **compass** (tap: north up), map / **satellite**, and **find the bus**.
+   - The buttons under the speed: **north up ↔ heading up**, and **whole route**.
+   - **Trip info** (bottom) shows speed, GPS quality, the road name, stops left, and lets you choose map colours
+     (auto / day / night) and spoken turns (off at first).
+   - Leave the planned road? After a few seconds the app finds a new road by itself. No need to tap anything.
+   - Road closed? **Trip info → Road blocked** (or **Road works**). New routes on this route avoid it for 3 hours,
+     and the school sees your report.
+   - No internet? The app keeps showing the last road it got for this stop.
+   - Google Maps / Waze is still there as a small link. ⚠️ While you are in the other app, parents cannot see the bus.
+   - **Find a quicker stop order** (Stops list or Trip info) checks real road times. Nothing changes unless you tap
+     **Use this order**; the school sees that you changed it. **Back to the planned order** undoes it.
+5. When you stop at the home, the app shows **At stop N**. Then tap:
    - **Morning:** **Picked up** or **Absent**
    - **Afternoon:** **Dropped off** or **Absent**
 6. Wrong tap? You have **10 seconds**: tap **Undo**.

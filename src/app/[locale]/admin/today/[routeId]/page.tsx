@@ -37,10 +37,18 @@ export default async function RouteTodayPage({ params }: { params: Params }) {
   const back = { href: '/admin', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: rows, error }, { data: stops, error: stopsError }, { data: school }] = await Promise.all([
+  const [{ data: rows, error }, { data: stops, error: stopsError }, { data: school }, { data: reordered }] = await Promise.all([
     supabase.rpc('admin_today'),
     supabase.rpc('admin_route_today', { p_route_id: routeId }),
     supabase.from('schools').select('school_days').eq('id', profile.school_id ?? '').maybeSingle(),
+    // Never silent (migration 0024): did the driver accept a different stop order on today's trip?
+    supabase
+      .from('trips')
+      .select('stop_order_at, stop_order_saved_s')
+      .eq('route_id', routeId)
+      .eq('trip_date', new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad' }).format(new Date()))
+      .not('stop_order', 'is', null)
+      .maybeSingle(),
   ]);
   if (error || stopsError || !rows || !stops) {
     return (
@@ -106,6 +114,14 @@ export default async function RouteTodayPage({ params }: { params: Params }) {
         </Notice>
       ) : null}
       {state === 'late' ? <Notice tone="warn">{t('today.lateBody')}</Notice> : null}
+      {reordered?.stop_order_at ? (
+        <Notice tone="info">
+          {t('today.orderChanged', {
+            time: time(reordered.stop_order_at),
+            min: Math.max(1, Math.round((reordered.stop_order_saved_s ?? 0) / 60)),
+          })}
+        </Notice>
+      ) : null}
 
       <Card>
         <h2 className="text-lg font-semibold">{t('today.children')}</h2>

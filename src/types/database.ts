@@ -9,6 +9,8 @@ export type UserRole = 'owner' | 'admin' | 'driver' | 'parent';
 export type RouteType = 'morning' | 'afternoon';
 export type TripStatus = 'scheduled' | 'running' | 'finished';
 export type TripEventType = 'picked_up' | 'absent' | 'dropped_off';
+/** A road problem the driver reported (migration 0024). */
+export type RoadReportKind = 'blocked' | 'traffic' | 'works';
 export type AppLocale = 'ckb' | 'ar' | 'en' | 'tr';
 export type ImportBatchStatus = 'ready' | 'running' | 'done';
 export type ImportRowStatus = 'pending' | 'done' | 'skipped' | 'failed';
@@ -233,6 +235,9 @@ export type Database = {
           started_at: string | null;
           ended_at: string | null;
           last_eta_at: string | null;
+          stop_order: string[] | null;
+          stop_order_at: string | null;
+          stop_order_saved_s: number | null;
           created_at: string;
         };
         Insert: {
@@ -244,6 +249,9 @@ export type Database = {
           started_at?: string | null;
           ended_at?: string | null;
           last_eta_at?: string | null;
+          stop_order?: string[] | null;
+          stop_order_at?: string | null;
+          stop_order_saved_s?: number | null;
           created_at?: string;
         };
         Update: {
@@ -255,6 +263,9 @@ export type Database = {
           started_at?: string | null;
           ended_at?: string | null;
           last_eta_at?: string | null;
+          stop_order?: string[] | null;
+          stop_order_at?: string | null;
+          stop_order_saved_s?: number | null;
           created_at?: string;
         };
         Relationships: [];
@@ -289,6 +300,36 @@ export type Database = {
           at?: string;
           location?: unknown;
           created_by?: string | null;
+        };
+        Relationships: [];
+      };
+      road_reports: {
+        Row: {
+          id: string;
+          school_id: string;
+          trip_id: string;
+          reported_by: string | null;
+          kind: RoadReportKind;
+          location: unknown;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          trip_id: string;
+          reported_by?: string | null;
+          kind: RoadReportKind;
+          location: unknown;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          school_id?: string;
+          trip_id?: string;
+          reported_by?: string | null;
+          kind?: RoadReportKind;
+          location?: unknown;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -586,6 +627,18 @@ export type Database = {
       current_driver_school: { Args: NoArgs; Returns: string | null };
       current_parent_school: { Args: NoArgs; Returns: string | null };
       driver_owns_running_trip: { Args: { p_trip_id: string }; Returns: boolean };
+      driver_set_stop_order: {
+        Args: { p_trip_id: string; p_order: string[] | null; p_saved_s?: number | null };
+        Returns: undefined;
+      };
+      driver_report_road: {
+        Args: { p_trip_id: string; p_lat: number; p_lng: number; p_kind: RoadReportKind };
+        Returns: string;
+      };
+      driver_road_reports: {
+        Args: { p_trip_id: string };
+        Returns: { lat: number; lng: number; kind: RoadReportKind; created_at: string }[];
+      };
       driver_today_routes: {
         Args: NoArgs;
         Returns: {

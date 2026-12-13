@@ -220,7 +220,8 @@
     "kpiNotStarted": "Başlamadı",
     "attention": "Dikkat edilecekler",
     "noGpsItem": "{route}: yeni servis konumu yok",
-    "lateItem": "{route} başlamadı ({time})"
+    "lateItem": "{route} başlamadı ({time})",
+    "orderChanged": "Şoför durak sırasını saat {time} itibarıyla değiştirdi (yaklaşık {min} dk kazandırır)."
   },
   "driver": {
     "title": "Bugün",
@@ -326,7 +327,47 @@
         "11": "Yola çıkın",
         "12": "Soldan devam edin",
         "13": "Sağdan devam edin"
-      }
+      },
+      "info": "Sefer bilgisi",
+      "speed": "Hız",
+      "gpsShort": "GPS",
+      "accuracy": "±{m} m",
+      "gpsQuality": {
+        "good": "İyi",
+        "fair": "Orta",
+        "poor": "Zayıf",
+        "lost": "Yok"
+      },
+      "road": "Yol",
+      "roadUnknown": "Adı olmayan yol",
+      "toThisStop": "Bu durağa",
+      "stopsLeft": "Kalan duraklar",
+      "stopsLeftValue": "{left} / {total}",
+      "routeLabel": "Rota",
+      "routeRejoin": "Planlanan yola geri dönüş",
+      "routeDirect": "Buradan en hızlı yol",
+      "routeSaved": "Bu telefonda kayıtlı",
+      "offlineRoute": "İnternet yok: bu telefonda kayıtlı rota gösteriliyor.",
+      "blockedAvoided": "Kaçınılan kapalı yollar",
+      "camera": "Harita yönü",
+      "headingUp": "Gidiş yönü yukarı",
+      "northUp": "Kuzey yukarı",
+      "colours": "Harita renkleri",
+      "theme": {
+        "auto": "Otomatik",
+        "day": "Gündüz",
+        "night": "Gece"
+      },
+      "voice": "Sesli yönlendirme",
+      "voiceOnShort": "Açık",
+      "voiceOffShort": "Kapalı",
+      "voiceMissing": "Bu telefonda bu dil için ses yok. Yönler ekranda kalır.",
+      "report": "Buradaki yolu bildir",
+      "reportBlocked": "Yol kapalı",
+      "reportWorks": "Yol çalışması",
+      "reportSent": "Teşekkürler. Bu hattaki rotalar 3 saat boyunca bu yerden kaçınır ve okul bunu görür.",
+      "reportFailed": "Gönderilemedi. İnterneti kontrol edip tekrar deneyin.",
+      "arrivedHint": "{number}. duraktasınız. Bitince {status} düğmesine dokunun."
     },
     "startAt": "Başlangıç",
     "stopsLabel": "Durak",
@@ -346,6 +387,19 @@
     "near": {
       "waiting": "GPS bekleniyor. Servis evin yakınındayken “{status}” düğmesine basabilirsiniz.",
       "closer": "“{status}” için eve yaklaşın. Şu an {distance} uzakta."
+    },
+    "order": {
+      "button": "Daha hızlı durak sırası bul",
+      "title": "Daha hızlı durak sırası",
+      "checking": "Yol süreleri kontrol ediliyor…",
+      "none": "Sıranız bulduğumuz en hızlı sıra. Hiçbir şey değişmedi.",
+      "failed": "Şu an kontrol edilemedi. Bir dakika sonra tekrar deneyin.",
+      "body": "Bu sıra yaklaşık {min} dk sürüş kazandırır. Velilerin varış saatleri bu sırayı izler ve okul değiştirdiğinizi görür.",
+      "listLabel": "Önerilen sıra",
+      "accept": "Bu sırayı kullan",
+      "keep": "Sıramı koru",
+      "changed": "Durak sırasını değiştirdiniz (yaklaşık {min} dk kazandırır).",
+      "reset": "Planlanan sıraya dön"
     }
   },
   "parent": {
@@ -552,7 +606,8 @@
     "accuracy": "Doğruluk: {meters} m",
     "accuracyWeak": "Henüz kesin değil. Dışarı çıkın veya iğneyi kapınıza sürükleyin.",
     "gpsTip": "Dışarıda, kapınızın yanında, telefon elinizde durun. Kıpırdamayın…",
-    "stopLocating": "Durdur"
+    "stopLocating": "Durdur",
+    "blockedRoad": "Kapalı yol"
   },
   "password": {
     "title": "Şifre",

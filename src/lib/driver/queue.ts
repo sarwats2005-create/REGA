@@ -49,7 +49,7 @@ export interface FailedTap {
 
 const KEY = 'rega-driver-queue';
 const FAILED_KEY = 'rega-driver-failed';
-const MAX_POSITIONS = 600; // about 50 minutes at one position every 5 s
+const MAX_POSITIONS = 1000; // about 50 minutes at one position every 3 s
 
 type Client = SupabaseClient<Database>;
 export type Outcome = 'sent' | 'retry' | 'refused';

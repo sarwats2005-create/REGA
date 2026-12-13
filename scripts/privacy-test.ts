@@ -351,6 +351,7 @@ async function mainChecks(today: string): Promise<void> {
       check('No refused pickup was saved', count === 0, `saved ${count}`);
       await service.from('trip_events').delete().eq('trip_id', tripId);
     }
+    await navigationChecks({ tripId, parentA: parentA.client, adminA, adminB, driver, anon });
     {
       const { data, error } = await parentA.client.rpc('driver_trip_stops', { p_trip_id: tripId });
       check('Parent A cannot read the driver’s stop list', Boolean(error) || (data ?? []).length === 0, `got ${data?.length} stops`);
@@ -1836,5 +1837,103 @@ async function loginLinkChecks(who: { adminA: Client; adminB: Client; parentA: C
     await service.from('login_links').delete().eq('parent_id', parentId);
     await service.from('profiles').delete().eq('id', parentId);
     await service.auth.admin.deleteUser(parentId);
+  }
+}
+
+/**
+ * Migration 0024 (driver navigation): positions every 3 s, the stop order the driver accepts
+ * (saved on the trip, followed by the driver list and the admin list), and blocked-road reports
+ * (read only by the school's own admins; drivers only through their own running trip).
+ */
+async function navigationChecks(who: {
+  tripId: string;
+  parentA: Client;
+  adminA: Client;
+  adminB: Client;
+  driver: Client;
+  anon: Client;
+}): Promise<void> {
+  const { tripId, parentA, adminA, adminB, driver, anon } = who;
+  section('Driver navigation (migration 0024)');
+  try {
+    {
+      // Two positions 3 s apart are both kept (the phone now sends one every 3 s).
+      const base = Date.now() - 60_000;
+      const send = (ms: number) =>
+        driver.rpc('driver_post_position', { p_trip_id: tripId, p_lat: 36.1901, p_lng: 44.0101, p_at: new Date(base + ms).toISOString() });
+      const a = await send(0);
+      const b = await send(3000);
+      const { count } = await service
+        .from('bus_positions')
+        .select('*', { count: 'exact', head: true })
+        .eq('trip_id', tripId)
+        .gte('at', new Date(base - 500).toISOString())
+        .lte('at', new Date(base + 3500).toISOString());
+      check('Two bus positions 3 s apart are both kept', !a.error && !b.error && count === 2, a.error?.message ?? b.error?.message ?? `kept ${count}`);
+      await service.from('bus_positions').delete().eq('trip_id', tripId).gte('at', new Date(base - 500).toISOString()).lte('at', new Date(base + 3500).toISOString());
+    }
+    const planned = [S.student1, S.student2, S.student3, S.student4];
+    const reversed = [...planned].reverse();
+    {
+      const wrong = await driver.rpc('driver_set_stop_order', { p_trip_id: tripId, p_order: [S.student1, S.student2] });
+      check('A stop order that leaves children out is refused', Boolean(wrong.error?.message.includes('bad_order')), wrong.error?.message ?? 'saved');
+      const foreign = await driver.rpc('driver_set_stop_order', { p_trip_id: tripId, p_order: [S.student1, S.student2, S.student3, IDS.studentB1] });
+      check('A stop order with a child from another school is refused', Boolean(foreign.error), 'saved');
+      const parent = await parentA.rpc('driver_set_stop_order', { p_trip_id: tripId, p_order: reversed });
+      check('Parent A cannot change the stop order', Boolean(parent.error), 'saved');
+      const other = await adminB.rpc('driver_set_stop_order', { p_trip_id: tripId, p_order: reversed });
+      check('School B admin cannot change the stop order', Boolean(other.error), 'saved');
+      const loggedOut = await anon.rpc('driver_set_stop_order', { p_trip_id: tripId, p_order: reversed });
+      check('Logged-out visitor cannot change the stop order', Boolean(loggedOut.error), 'saved');
+    }
+    {
+      const ok = await driver.rpc('driver_set_stop_order', { p_trip_id: tripId, p_order: reversed, p_saved_s: 240 });
+      const { data: stops } = await driver.rpc('driver_trip_stops', { p_trip_id: tripId });
+      const first = stops?.[0];
+      check(
+        'Driver can accept a new stop order; the stop list follows it',
+        !ok.error && first?.student_id === S.student4 && first?.stop_order === 1,
+        ok.error?.message ?? `first is ${first?.student_id} #${first?.stop_order}`,
+      );
+      const { data: trip } = await adminA.from('trips').select('stop_order, stop_order_at, stop_order_saved_s').eq('id', tripId).single();
+      check(
+        'School A admin sees that the driver changed the order (when, and the time saved)',
+        trip?.stop_order?.[0] === S.student4 && trip?.stop_order_at != null && trip?.stop_order_saved_s === 240,
+        JSON.stringify(trip),
+      );
+      const { data: adminList } = await adminA.rpc('admin_route_today', { p_route_id: ROUTE_A });
+      check('The admin’s Today list follows the accepted order', adminList?.[0]?.student_id === S.student4, `first is ${adminList?.[0]?.student_id}`);
+      const { data: otherTrips } = await adminB.from('trips').select('stop_order').eq('id', tripId);
+      check('School B admin cannot see the stop order', (otherTrips ?? []).length === 0, `saw ${otherTrips?.length}`);
+      const back = await driver.rpc('driver_set_stop_order', { p_trip_id: tripId, p_order: null });
+      const { data: again } = await driver.rpc('driver_trip_stops', { p_trip_id: tripId });
+      check('Driver can go back to the planned order', !back.error && again?.[0]?.student_id === S.student1, back.error?.message);
+    }
+    {
+      const reported = await driver.rpc('driver_report_road', { p_trip_id: tripId, p_lat: 36.195, p_lng: 44.015, p_kind: 'blocked' });
+      check('Driver can report a blocked road on their own trip', !reported.error && typeof reported.data === 'string', reported.error?.message);
+      const bad = await driver.rpc('driver_report_road', { p_trip_id: tripId, p_lat: 36.195, p_lng: 44.015, p_kind: 'party' as 'blocked' });
+      check('A road report of an unknown kind is refused', Boolean(bad.error));
+      const { data: avoid, error } = await driver.rpc('driver_road_reports', { p_trip_id: tripId });
+      check('Driver gets the blocked places of their own route', !error && (avoid ?? []).length >= 1, error?.message ?? 'none');
+      const parentCall = await parentA.rpc('driver_report_road', { p_trip_id: tripId, p_lat: 36.195, p_lng: 44.015, p_kind: 'blocked' });
+      check('Parent A cannot report roads', Boolean(parentCall.error), 'saved');
+      const parentRead = await parentA.rpc('driver_road_reports', { p_trip_id: tripId });
+      check('Parent A cannot read road reports through the driver function', Boolean(parentRead.error) || (parentRead.data ?? []).length === 0, 'got rows');
+      const otherRead = await adminB.rpc('driver_road_reports', { p_trip_id: tripId });
+      check('School B admin cannot read School A road reports through the driver function', Boolean(otherRead.error), 'got rows');
+      await seesNothing(parentA, 'Parent A', 'road_reports');
+      await seesNothing(driver, 'Driver', 'road_reports');
+      await seesNothing(anon, 'Logged-out visitor', 'road_reports');
+      const { data: b } = await adminB.from('road_reports').select('school_id');
+      check('School B admin sees no School A road reports', (b ?? []).every((r) => r.school_id === IDS.schoolB), `saw ${b?.length}`);
+      const { data: a } = await adminA.from('road_reports').select('id').eq('trip_id', tripId);
+      check('School A admin sees the road report', (a ?? []).length >= 1, 'none');
+      const direct = await driver.from('road_reports').insert({ trip_id: tripId, school_id: IDS.schoolA, kind: 'blocked', location: 'POINT(44 36)' });
+      check('Driver cannot write road reports directly (only through the function)', Boolean(direct.error), 'inserted');
+    }
+  } finally {
+    await service.from('road_reports').delete().eq('trip_id', tripId);
+    await service.from('trips').update({ stop_order: null, stop_order_at: null, stop_order_saved_s: null }).eq('id', tripId);
   }
 }

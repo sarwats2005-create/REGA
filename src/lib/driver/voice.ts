@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 // Spoken turn instructions with the phone's own voice (no sound files, nothing sent anywhere).
 // Many phones have no Kurdish voice: then the driver gets the text only.
+// OFF until the driver turns it on (owner 2026-12-13: navigation is visual first); the choice is kept.
 
 const KEY = 'rega-voice';
 const LANG: Record<string, string[]> = { en: ['en'], ar: ['ar'], tr: ['tr'], ckb: ['ckb', 'ku'] };
@@ -19,9 +20,9 @@ export function useVoice(locale: string): { on: boolean; toggle: () => void; ava
   // Only used on the navigation screen, which opens after a tap (never drawn by the server).
   const [on, setOn] = useState(() => {
     try {
-      return localStorage.getItem(KEY) !== 'off';
+      return localStorage.getItem(KEY) === 'on';
     } catch {
-      return true;
+      return false;
     }
   });
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(() => pickVoice(locale));

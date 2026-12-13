@@ -220,7 +220,8 @@
     "kpiNotStarted": "Not started",
     "attention": "Needs attention",
     "noGpsItem": "{route}: no new bus position",
-    "lateItem": "{route} has not started ({time})"
+    "lateItem": "{route} has not started ({time})",
+    "orderChanged": "The driver changed the stop order at {time} (saves about {min} min)."
   },
   "driver": {
     "title": "Today",
@@ -326,7 +327,47 @@
         "11": "Drive off",
         "12": "Keep left",
         "13": "Keep right"
-      }
+      },
+      "info": "Trip info",
+      "speed": "Speed",
+      "gpsShort": "GPS",
+      "accuracy": "±{m} m",
+      "gpsQuality": {
+        "good": "Good",
+        "fair": "Fair",
+        "poor": "Weak",
+        "lost": "Lost"
+      },
+      "road": "Road",
+      "roadUnknown": "Road with no name",
+      "toThisStop": "To this stop",
+      "stopsLeft": "Stops left",
+      "stopsLeftValue": "{left} of {total}",
+      "routeLabel": "Route",
+      "routeRejoin": "Back onto the planned road",
+      "routeDirect": "Quickest road from here",
+      "routeSaved": "Saved on this phone",
+      "offlineRoute": "No internet: showing the route saved on this phone.",
+      "blockedAvoided": "Blocked roads avoided",
+      "camera": "Map turns",
+      "headingUp": "Heading up",
+      "northUp": "North up",
+      "colours": "Map colours",
+      "theme": {
+        "auto": "Auto",
+        "day": "Day",
+        "night": "Night"
+      },
+      "voice": "Spoken turns",
+      "voiceOnShort": "On",
+      "voiceOffShort": "Off",
+      "voiceMissing": "This phone has no voice for this language. The turns stay on the screen.",
+      "report": "Report the road here",
+      "reportBlocked": "Road blocked",
+      "reportWorks": "Road works",
+      "reportSent": "Thank you. Routes on this route avoid this place for 3 hours, and the school can see it.",
+      "reportFailed": "Not sent. Check the internet and try again.",
+      "arrivedHint": "You are at stop {number}. Tap {status} when it is done."
     },
     "startAt": "Start",
     "stopsLabel": "Stops",
@@ -346,6 +387,19 @@
     "near": {
       "waiting": "Waiting for GPS. You can tap “{status}” when the bus is near the home.",
       "closer": "Get closer to the home to tap “{status}”. Now {distance} away."
+    },
+    "order": {
+      "button": "Find a quicker stop order",
+      "title": "A quicker stop order",
+      "checking": "Checking road times…",
+      "none": "Your order is already the quickest we found. Nothing changed.",
+      "failed": "Could not check now. Try again in a minute.",
+      "body": "This order saves about {min} min of driving. Parents' arrival times follow it, and the school sees that you changed it.",
+      "listLabel": "Suggested order",
+      "accept": "Use this order",
+      "keep": "Keep my order",
+      "changed": "You changed the stop order (saves about {min} min).",
+      "reset": "Back to the planned order"
     }
   },
   "parent": {
@@ -552,7 +606,8 @@
     "accuracy": "Accuracy: {meters} m",
     "accuracyWeak": "Not exact yet. Go outside or drag the pin onto your door.",
     "gpsTip": "Stand outside, near your door, phone in your hand. Keep still…",
-    "stopLocating": "Stop"
+    "stopLocating": "Stop",
+    "blockedRoad": "Blocked road"
   },
   "password": {
     "title": "Password",
