@@ -143,17 +143,14 @@ export function PinPicker({
         setPoint(at);
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const view = mapRef.current;
-        if (firstRef.current)
-          view?.flyTo({
-            center: [at.lng, at.lat],
-            zoom: 18,
-            duration: reduce ? 0 : 800,
-          });
-        else
-          view?.easeTo({
-            center: [at.lng, at.lat],
-            duration: reduce ? 0 : 400,
-          });
+        // Zoom in as the place gets sharper (house level at ≤ 30 m), never back out. Every move carries the
+        // zoom: a new reading cancels the previous animation, which used to leave the map at street level.
+        const target = meters <= 30 ? 18 : meters <= 100 ? 17 : meters <= 500 ? 15 : 13;
+        view?.easeTo({
+          center: [at.lng, at.lat],
+          zoom: Math.max(view.getZoom(), target),
+          duration: reduce ? 0 : firstRef.current ? 800 : 400,
+        });
         firstRef.current = false;
       },
       (error) => {
