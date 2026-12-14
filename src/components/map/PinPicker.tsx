@@ -1,20 +1,22 @@
-'use client';
+"use client";
 
-import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { Crosshair, Square, Trash2 } from 'lucide-react';
-import type { GeoJSONSource, MapMouseEvent, Marker } from 'maplibre-gl';
-import { Button } from '@/components/ui/Button';
-import { Pill } from '@/components/ui/Pill';
-import type { LatLng } from '@/lib/map/cities';
-import { circleRing } from '@/lib/map/geometry';
-import { MapControls } from './MapControls';
-import { MapFrame } from './MapFrame';
-import { useMap } from './useMap';
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Check, Crosshair, Square, X } from "lucide-react";
+import type { GeoJSONSource, MapMouseEvent, Marker } from "maplibre-gl";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { Pill } from "@/components/ui/Pill";
+import { distanceKm } from "@/lib/driver/geo";
+import type { LatLng } from "@/lib/map/cities";
+import { circleRing } from "@/lib/map/geometry";
+import { MapControls } from "./MapControls";
+import { MapFrame } from "./MapFrame";
+import { useMap } from "./useMap";
 
-const ACC = 'rega-pin-accuracy';
-const AREA = 'rega-pin-area';
+const ACC = "rega-pin-accuracy";
+const AREA = "rega-pin-area";
 
 /** The area a school's buses serve (migration 0022): a circle. */
 export interface ServiceArea {
@@ -22,86 +24,226 @@ export interface ServiceArea {
   lng: number;
   radiusM: number;
 }
-/** Listen this long for the best GPS reading; stop early once it is this good. */
-const LISTEN_MS = 30_000;
-const GOOD_M = 20;
-const WEAK_M = 50;
 
-/** green ≤ 20 m · orange 21–50 m · red > 50 m */
-export function accuracyTone(meters: number): 'green' | 'orange' | 'red' {
-  return meters <= GOOD_M ? 'green' : meters <= WEAK_M ? 'orange' : 'red';
+/** What the parent confirmed on the full map. `accuracy` = the GPS error then, null when placed by hand. */
+export interface PinChoice {
+  point: LatLng;
+  accuracy: number | null;
+}
+
+/** Listen this long (the pin follows the phone live meanwhile). */
+const LISTEN_MS = 120_000;
+/**
+ * Meter limits. Phones indoors usually report 20–65 m (65 m = Wi-Fi help) even when the place is right, like
+ * other map apps; the old 20 / 50 m limits showed "weak" almost always. Above 500 m the phone gives only a
+ * rough place (Precise Location off).
+ */
+export const GOOD_M = 25;
+export const WEAK_M = 65;
+const ROUGH_M = 500;
+
+/** green ≤ 25 m · orange 26–65 m · red > 65 m */
+export function accuracyTone(meters: number): "green" | "orange" | "red" {
+  return meters <= GOOD_M ? "green" : meters <= WEAK_M ? "orange" : "red";
 }
 
 /**
- * Home pin on a map: tap the map to drop it, drag it to fix it, or use the phone's GPS.
- * "Use my location" (plan 2026-12-09, Phase C) listens up to 30 s and keeps the best reading, stopping early
- * within 20 m, with a live accuracy meter and a circle on the map. Moving the pin by hand clears the meter.
- * Used only by parents (owner rule 2026-12-13): on the join link and in Change home location. `area` draws the
- * school's service circle (dashed), so the parent sees where a home may be.
+ * The ONLY place a parent sets or moves the home pin (owner 2026-12-14): a full-screen map. It starts the phone's
+ * location at once and the pin follows the phone live (like other map apps), with an accuracy meter and circle.
+ * Dragging the pin or tapping the map places it by hand (live following stops). "Confirm this place" is the first
+ * of two confirmations; the second is the last step of the form (HomePinForm). A weak reading (> 65 m) that was
+ * not moved by hand asks "Move the pin onto your house first". The position never leaves the phone until saved.
  */
 export function PinPicker({
-  value,
-  onChange,
+  start,
   fallbackCenter,
-  allowRemove = true,
-  onAccuracy,
   area = null,
+  onConfirm,
+  onClose,
 }: {
-  value: LatLng | null;
-  onChange: (next: LatLng | null) => void;
+  start: LatLng | null;
   fallbackCenter: LatLng;
-  allowRemove?: boolean;
-  onAccuracy?: (meters: number | null) => void;
   area?: ServiceArea | null;
+  onConfirm: (choice: PinChoice) => void;
+  onClose: () => void;
 }) {
-  const t = useTranslations('map');
+  const t = useTranslations("map");
+  const th = useTranslations("myHome");
+  const tc = useTranslations("common");
   const containerRef = useRef<HTMLDivElement>(null);
-  const { map, lib, failed, look, setLook, styleKey } = useMap(containerRef, { center: value ?? fallbackCenter, zoom: value ? 16 : 13 });
+  const { map, lib, failed, look, setLook, styleKey } = useMap(containerRef, {
+    center: start ?? fallbackCenter,
+    zoom: start ? 17 : 13,
+  });
+  const hasGps = typeof navigator !== "undefined" && "geolocation" in navigator;
+  const [point, setPoint] = useState<LatLng | null>(start);
+  const [locating, setLocating] = useState(hasGps);
+  const [gpsError, setGpsError] = useState<
+    "locationDenied" | "locationFailed" | null
+  >(hasGps ? null : "locationFailed");
+  const [accuracy, setAccuracy] = useState<{
+    meters: number;
+    at: LatLng;
+  } | null>(null);
+  const [askWeak, setAskWeak] = useState(false);
   const markerRef = useRef<Marker | null>(null);
-  const onChangeRef = useRef(onChange);
-  const [locating, setLocating] = useState(false);
-  const [gpsError, setGpsError] = useState<'locationDenied' | 'locationFailed' | null>(null);
-  const [accuracy, setAccuracy] = useState<{ meters: number; at: LatLng } | null>(null);
   const watchRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
-  const bestRef = useRef<number>(Infinity);
+  const liveRef = useRef(false);
+  const firstRef = useRef(true);
+  const heardRef = useRef(false);
+  const mapRef = useRef(map);
 
-  function handMoved() {
-    setAccuracy(null);
-    onAccuracy?.(null);
-  }
+  useEffect(() => {
+    mapRef.current = map;
+  });
 
-  function stopListening() {
-    if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+  const outside = Boolean(
+    area && point && distanceKm(point, area) * 1000 > area.radiusM,
+  );
+
+  function stopWatch() {
+    if (watchRef.current !== null)
+      navigator.geolocation.clearWatch(watchRef.current);
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     watchRef.current = null;
     timerRef.current = null;
+    liveRef.current = false;
+  }
+
+  function stopListening() {
+    stopWatch();
     setLocating(false);
   }
 
-  // Stop the GPS when the page closes.
-  useEffect(
-    () => () => {
-      if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    },
-    [],
-  );
+  /** Start listening. Only refs and browser calls here; state changes happen in the callbacks. */
+  function startWatch() {
+    stopWatch();
+    liveRef.current = true;
+    firstRef.current = true;
+    heardRef.current = false;
+    watchRef.current = navigator.geolocation.watchPosition(
+      (position) => {
+        if (!liveRef.current) return;
+        heardRef.current = true;
+        const meters = Math.max(1, Math.round(position.coords.accuracy));
+        const at = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        // Live: the pin follows the phone's latest reading, in real time.
+        setGpsError(null);
+        setAskWeak(false);
+        setAccuracy({ meters, at });
+        setPoint(at);
+        const reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        const view = mapRef.current;
+        if (firstRef.current)
+          view?.flyTo({
+            center: [at.lng, at.lat],
+            zoom: 18,
+            duration: reduce ? 0 : 800,
+          });
+        else
+          view?.easeTo({
+            center: [at.lng, at.lat],
+            duration: reduce ? 0 : 400,
+          });
+        firstRef.current = false;
+      },
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          stopWatch();
+          setLocating(false);
+          setGpsError("locationDenied");
+          return;
+        }
+        // Indoors the phone may miss a reading now and then: keep listening, and only say so when none came yet.
+        if (!heardRef.current) setGpsError("locationFailed");
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 },
+    );
+    timerRef.current = window.setTimeout(() => {
+      stopWatch();
+      setLocating(false);
+      if (!heardRef.current) setGpsError("locationFailed");
+    }, LISTEN_MS);
+  }
+
+  function locate() {
+    if (!hasGps) return;
+    setGpsError(null);
+    setLocating(true);
+    startWatch();
+  }
+
+  // Opening the full map starts the location at once; closing it stops the GPS.
+  useEffect(() => {
+    if (hasGps) startWatch();
+    return () => stopWatch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the full map opens
+  }, []);
+
+  // Escape closes, like other full-screen maps.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  /** The parent placed the pin by hand: live following stops and the meter goes (the hand is the judge now). */
+  function placeByHand(next: LatLng) {
+    stopWatch();
+    setLocating(false);
+    setAccuracy(null);
+    setAskWeak(false);
+    setPoint(next);
+  }
+  const placeRef = useRef(placeByHand);
+  useEffect(() => {
+    placeRef.current = placeByHand;
+  });
 
   // The light accuracy circle round the pin (a map layer, added again after a change of look).
   useEffect(() => {
     if (!map || map.getSource(ACC)) return;
-    map.addSource(ACC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: ACC, type: 'fill', source: ACC, paint: { 'fill-color': '#1a73e8', 'fill-opacity': 0.14 } });
-    map.addLayer({ id: `${ACC}-edge`, type: 'line', source: ACC, paint: { 'line-color': '#1a73e8', 'line-opacity': 0.4, 'line-width': 1 } });
+    map.addSource(ACC, {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+    });
+    map.addLayer({
+      id: ACC,
+      type: "fill",
+      source: ACC,
+      paint: { "fill-color": "#1a73e8", "fill-opacity": 0.14 },
+    });
+    map.addLayer({
+      id: `${ACC}-edge`,
+      type: "line",
+      source: ACC,
+      paint: { "line-color": "#1a73e8", "line-opacity": 0.4, "line-width": 1 },
+    });
   }, [map, styleKey]);
 
   useEffect(() => {
     const source = map?.getSource(ACC) as GeoJSONSource | undefined;
     source?.setData(
       accuracy
-        ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circleRing(accuracy.at, Math.min(accuracy.meters, 2000))] } }
-        : { type: 'FeatureCollection', features: [] },
+        ? {
+            type: "Feature",
+            properties: {},
+            geometry: {
+              type: "Polygon",
+              coordinates: [
+                circleRing(accuracy.at, Math.min(accuracy.meters, 2000)),
+              ],
+            },
+          }
+        : { type: "FeatureCollection", features: [] },
     );
   }, [map, accuracy, styleKey]);
 
@@ -109,59 +251,75 @@ export function PinPicker({
   useEffect(() => {
     if (!map || !area || map.getSource(AREA)) return;
     map.addSource(AREA, {
-      type: 'geojson',
-      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circleRing(area, area.radiusM, 96)] } },
+      type: "geojson",
+      data: {
+        type: "Feature",
+        properties: {},
+        geometry: {
+          type: "Polygon",
+          coordinates: [circleRing(area, area.radiusM, 96)],
+        },
+      },
     });
-    map.addLayer({ id: AREA, type: 'fill', source: AREA, paint: { 'fill-color': '#0250b0', 'fill-opacity': 0.04 } });
+    map.addLayer({
+      id: AREA,
+      type: "fill",
+      source: AREA,
+      paint: { "fill-color": "#0250b0", "fill-opacity": 0.04 },
+    });
     map.addLayer({
       id: `${AREA}-edge`,
-      type: 'line',
+      type: "line",
       source: AREA,
-      paint: { 'line-color': '#0250b0', 'line-opacity': 0.7, 'line-width': 2, 'line-dasharray': [2, 2] },
+      paint: {
+        "line-color": "#0250b0",
+        "line-opacity": 0.7,
+        "line-width": 2,
+        "line-dasharray": [2, 2],
+      },
     });
   }, [map, area, styleKey]);
 
-  useEffect(() => {
-    onChangeRef.current = onChange;
-  });
-
-  // Tap the map → pin there.
+  // Tap the map → pin there (by hand).
   useEffect(() => {
     if (!map) return;
-    const handler = (event: MapMouseEvent) => {
-      setAccuracy(null);
-      onAccuracy?.(null);
-      onChangeRef.current({ lat: event.lngLat.lat, lng: event.lngLat.lng });
-    };
-    map.on('click', handler);
+    const handler = (event: MapMouseEvent) =>
+      placeRef.current({ lat: event.lngLat.lat, lng: event.lngLat.lng });
+    map.on("click", handler);
     return () => {
-      map.off('click', handler);
+      map.off("click", handler);
     };
-  }, [map, onAccuracy]);
+  }, [map]);
 
-  // Keep the pin where the value says.
+  // Keep the pin where the point says; dragging it places it by hand.
   useEffect(() => {
     if (!map || !lib) return;
-    if (!value) {
+    if (!point) {
       markerRef.current?.remove();
       markerRef.current = null;
       return;
     }
     if (markerRef.current) {
-      markerRef.current.setLngLat([value.lng, value.lat]);
+      markerRef.current.setLngLat([point.lng, point.lat]);
       return;
     }
-    const marker = new lib.Marker({ draggable: true, color: '#0250b0', scale: 1.2 })
-      .setLngLat([value.lng, value.lat])
+    const marker = new lib.Marker({
+      draggable: true,
+      color: "#0250b0",
+      scale: 1.3,
+    })
+      .setLngLat([point.lng, point.lat])
       .addTo(map);
-    marker.on('dragend', () => {
-      const point = marker.getLngLat();
-      setAccuracy(null);
-      onAccuracy?.(null);
-      onChangeRef.current({ lat: point.lat, lng: point.lng });
+    marker.on("dragstart", () => {
+      // Grabbing the pin stops the live following at once, so it does not jump out of the finger.
+      liveRef.current = false;
+    });
+    marker.on("dragend", () => {
+      const p = marker.getLngLat();
+      placeRef.current({ lat: p.lat, lng: p.lng });
     });
     markerRef.current = marker;
-  }, [map, lib, value, onAccuracy]);
+  }, [map, lib, point]);
 
   useEffect(
     () => () => {
@@ -170,89 +328,117 @@ export function PinPicker({
     [],
   );
 
-  function locate() {
-    setGpsError(null);
-    if (!('geolocation' in navigator)) {
-      setGpsError('locationFailed');
+  function confirm(anyway = false) {
+    if (!point || outside) return;
+    if (!anyway && accuracy && accuracy.meters > WEAK_M) {
+      setAskWeak(true);
       return;
     }
-    stopListening();
-    bestRef.current = Infinity;
-    setLocating(true);
-    let first = true;
-    watchRef.current = navigator.geolocation.watchPosition(
-      (position) => {
-        const meters = Math.max(1, Math.round(position.coords.accuracy));
-        // Keep only a better reading than the best so far.
-        if (meters >= bestRef.current) return;
-        bestRef.current = meters;
-        const point = { lat: position.coords.latitude, lng: position.coords.longitude };
-        setAccuracy({ meters, at: point });
-        onAccuracy?.(meters);
-        onChangeRef.current(point);
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (first) map?.flyTo({ center: [point.lng, point.lat], zoom: 18, duration: reduce ? 0 : 800 });
-        else map?.easeTo({ center: [point.lng, point.lat], duration: reduce ? 0 : 400 });
-        first = false;
-        if (meters <= GOOD_M) stopListening();
-      },
-      (error) => {
-        stopListening();
-        // A reading already found is kept; only say "failed" when there is none.
-        if (bestRef.current === Infinity || error.code === error.PERMISSION_DENIED) {
-          setGpsError(error.code === error.PERMISSION_DENIED ? 'locationDenied' : 'locationFailed');
-        }
-      },
-      { enableHighAccuracy: true, timeout: LISTEN_MS, maximumAge: 0 },
-    );
-    timerRef.current = window.setTimeout(() => {
-      stopListening();
-      if (bestRef.current === Infinity) setGpsError('locationFailed');
-    }, LISTEN_MS);
+    stopWatch();
+    onConfirm({ point, accuracy: accuracy?.meters ?? null });
   }
 
+  const status = locating
+    ? point
+      ? t("livePin")
+      : t("gpsTip")
+    : point
+      ? t("pinSet")
+      : t("tapToPin");
+
   return (
-    <div className="flex flex-col gap-3">
-      {/* Map buttons (zoom, compass, satellite); the pin is a separate element, so it stays on a change of look. */}
-      <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('pinMapLabel')} tall>
+    <div role="dialog" aria-modal="true" aria-label={th("fullTitle")}>
+      <MapFrame
+        containerRef={containerRef}
+        ready={Boolean(map)}
+        failed={failed}
+        label={t("pinMapLabel")}
+        full
+      >
         {map ? <MapControls map={map} look={look} setLook={setLook} /> : null}
-      </MapFrame>
-      <p className="text-sm text-muted">{value ? t('pinSet') : t('tapToPin')}</p>
-      {accuracy ? (
-        <p className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
-          <Pill tone={accuracyTone(accuracy.meters)}>
-            <bdi className="num">{t('accuracy', { meters: accuracy.meters })}</bdi>
-          </Pill>
-          {accuracy.meters > WEAK_M ? <span className="text-muted">{t('accuracyWeak')}</span> : null}
-        </p>
-      ) : null}
-      {locating ? <p className="text-sm text-muted">{t('gpsTip')}</p> : null}
-      {gpsError ? (
-        <p role="alert" className="text-sm font-semibold text-bad">
-          {t(gpsError)}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {locating ? (
-          <Button variant="secondary" onClick={stopListening} icon={<Square aria-hidden className="size-5" />} className="flex-1">
-            {t('stopLocating')}
-          </Button>
-        ) : (
-          <Button variant="secondary" onClick={locate} icon={<Crosshair aria-hidden className="size-5" />} className="flex-1">
-            {t('useMyLocation')}
-          </Button>
-        )}
-        {allowRemove && value ? (
+        <span
+          className="pill pointer-events-none absolute start-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2] mt-2.5"
+          data-tone="lime"
+        >
+          {th("fullTitle")}
+        </span>
+        <button
+          type="button"
+          className="map-chip absolute end-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2]"
+          onClick={onClose}
+        >
+          <X aria-hidden className="size-5" />
+          <span>{tc("close")}</span>
+        </button>
+        <div className="absolute inset-x-0 bottom-0 z-[3] flex max-h-[60dvh] flex-col gap-3 overflow-y-auto rounded-t-[1.75rem] border-t border-line bg-app px-4 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]">
+          <p className="text-sm" aria-live="polite">
+            {status}
+          </p>
+          {accuracy ? (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <Pill tone={accuracyTone(accuracy.meters)}>
+                <bdi className="num">
+                  {t("accuracy", { meters: accuracy.meters })}
+                </bdi>
+              </Pill>
+              <span className="text-muted">
+                {accuracy.meters > ROUGH_M
+                  ? t("precise")
+                  : accuracy.meters > WEAK_M
+                    ? t("accuracyWeak")
+                    : t("accuracyOk")}
+              </span>
+            </p>
+          ) : null}
+          {gpsError ? (
+            <p role="alert" className="text-sm font-semibold text-bad">
+              {t(gpsError)}
+            </p>
+          ) : null}
+          {outside ? <Notice tone="error">{th("outside")}</Notice> : null}
+          {askWeak && accuracy ? (
+            <Notice tone="warn">
+              <p className="font-semibold">{th("weakTitle")}</p>
+              <p>{th("weakBody", { meters: accuracy.meters })}</p>
+              <Button
+                variant="secondary"
+                className="mt-2"
+                onClick={() => confirm(true)}
+              >
+                {th("saveAnyway")}
+              </Button>
+            </Notice>
+          ) : null}
+          {locating ? (
+            <Button
+              variant="secondary"
+              block
+              onClick={stopListening}
+              icon={<Square aria-hidden className="size-5" />}
+            >
+              {t("stopLocating")}
+            </Button>
+          ) : hasGps ? (
+            <Button
+              variant="secondary"
+              block
+              onClick={locate}
+              icon={<Crosshair aria-hidden className="size-5" />}
+            >
+              {t("useMyLocation")}
+            </Button>
+          ) : null}
           <Button
-            variant="ghost"
-            onClick={() => {
-              handMoved();
-              onChange(null);
-            }} icon={<Trash2 aria-hidden className="size-5" />}>
-            {t('removePin')}
+            size="lg"
+            block
+            disabled={!point || outside}
+            onClick={() => confirm()}
+            icon={<Check aria-hidden className="size-5" />}
+          >
+            {th("confirmPlace")}
           </Button>
-        ) : null}
-      </div>
+        </div>
+      </MapFrame>
     </div>
   );
 }

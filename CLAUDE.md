@@ -92,8 +92,15 @@ it is only a suggestion until the driver accepts it, and the accepted order is s
 - Parent: consent first (`/parent/consent`, `parent_give_consent()`; `consent_at` is not writable by clients). Without
   consent `parent_child_live` errors and `can_listen_trip` is false. The bus is hidden from a parent once their own child
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
-- Home pin "Use my location" (Phase C): listens up to 30 s, keeps the best reading, stops at ≤ 20 m; meter green ≤ 20 /
-  orange ≤ 50 / red; a weak reading (> 50 m) not moved by hand asks "Move the pin onto your house first" before saving.
+- Home pin (owner 2026-12-14): the small map in `HomePinForm` only SHOWS the pin (`HomeView`); a parent can place or move it
+  ONLY on the full-screen `PinPicker` (portal over the page). It starts the location at once and the pin follows the phone
+  LIVE (latest reading, up to 2 min; a drag or map tap places it by hand and stops following). Two confirmations before
+  `setMyHome`: "Confirm this place" on the full map, then "Yes, this is my home" on the form's last step (join link + Change
+  home location). Meter green ≤ 25 / orange ≤ 65 / red (phones indoors report 20–65 m; the old 20/50 m showed "weak" almost
+  always); > 500 m = "turn on Precise location"; a weak reading (> 65 m) not moved by hand asks "Move the pin onto your house first".
+- Driver GPS badge (2026-12-14, `gps.ts` / `useGps`): good ≤ 25 m, fair ≤ 65 m. A point's age is judged against the phone/GPS
+  clock difference (`pointAge`), and a standing phone is asked for a fresh reading after 8 s quiet (`STILL_ASK_MS`): both
+  made the badge say "Weak"/"Lost" while the GPS was fine.
 - Driver taps (owner 2026-12-11): "Picked up" / "Dropped off" is locked until the bus is within 150 m of the home
   (`nearHome` in `src/lib/driver/geo.ts`, up to 50 m GPS error forgiven; no home pin or no GPS at all on the phone = not
   locked). "Absent" needs a 3-second hold (`HoldButton`); there is no swipe card any more.

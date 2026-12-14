@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 import { readNavApp, subscribeNavApp, withMotion, type NavApp } from './geo';
-import { checkPoint, GPS_RULES, steadyHeading } from './gps';
+import { checkPoint, GPS_RULES, pointAge, steadyHeading, STILL_ASK_MS } from './gps';
 import { flush, readFailed, readQueue, type FailedTap, type QueueItem } from './queue';
 
 export interface Fix {
@@ -38,42 +38,70 @@ export function useGps(active: boolean): { fix: Fix | null; problem: GpsProblem 
     let trusted: Fix | null = null;
     let jumps: Fix[] = [];
     let heading: number | null = null;
+    let smallestSkew = Infinity;
+    let lastHeard = Date.now();
+    let asking = false;
+    const take = (position: GeolocationPosition) => {
+      const received = Date.now();
+      lastHeard = received;
+      // Judge the point's age against the phone/GPS clock difference, not the raw timestamp (see pointAge).
+      const skew = received - position.timestamp;
+      smallestSkew = Math.min(smallestSkew, skew);
+      const c = position.coords;
+      const raw: Fix = {
+        lat: c.latitude,
+        lng: c.longitude,
+        accuracy: Number.isFinite(c.accuracy) ? c.accuracy : null,
+        speed: c.speed !== null && Number.isFinite(c.speed) ? c.speed : null,
+        // A standing phone reports heading NaN; moving phones report 0–360.
+        heading: c.heading !== null && Number.isFinite(c.heading) ? c.heading : null,
+        at: received - pointAge(skew, smallestSkew),
+      };
+      setProblem(null);
+      const rejected = checkPoint(trusted, raw, received);
+      if (rejected === 'jump') {
+        // Accept the new place only when the next points agree with each other (a real move, not one bad point).
+        jumps = [...jumps, raw].slice(-GPS_RULES.JUMPS_TO_ACCEPT);
+        const agree = jumps.length === GPS_RULES.JUMPS_TO_ACCEPT && jumps.every((j, i) => i === 0 || checkPoint(jumps[i - 1] ?? null, j, j.at) === null);
+        if (!agree) return;
+        anchor = null;
+      } else if (rejected) {
+        return;
+      }
+      jumps = [];
+      // Heading and speed worked out from the movement when the phone does not give them.
+      const filled = withMotion(anchor, raw);
+      anchor = filled.anchor;
+      heading = steadyHeading(heading, filled.fix);
+      trusted = { ...filled.fix, heading };
+      setFix(trusted);
+    };
     const id = navigator.geolocation.watchPosition(
-      (position) => {
-        const c = position.coords;
-        const raw: Fix = {
-          lat: c.latitude,
-          lng: c.longitude,
-          accuracy: Number.isFinite(c.accuracy) ? c.accuracy : null,
-          speed: c.speed !== null && Number.isFinite(c.speed) ? c.speed : null,
-          // A standing phone reports heading NaN; moving phones report 0–360.
-          heading: c.heading !== null && Number.isFinite(c.heading) ? c.heading : null,
-          at: position.timestamp,
-        };
-        setProblem(null);
-        const rejected = checkPoint(trusted, raw, Date.now());
-        if (rejected === 'jump') {
-          // Accept the new place only when the next points agree with each other (a real move, not one bad point).
-          jumps = [...jumps, raw].slice(-GPS_RULES.JUMPS_TO_ACCEPT);
-          const agree = jumps.length === GPS_RULES.JUMPS_TO_ACCEPT && jumps.every((j, i) => i === 0 || checkPoint(jumps[i - 1] ?? null, j, j.at) === null);
-          if (!agree) return;
-          anchor = null;
-        } else if (rejected) {
-          return;
-        }
-        jumps = [];
-        // Heading and speed worked out from the movement when the phone does not give them.
-        const filled = withMotion(anchor, raw);
-        anchor = filled.anchor;
-        heading = steadyHeading(heading, filled.fix);
-        trusted = { ...filled.fix, heading };
-        setFix(trusted);
-      },
+      take,
       (error) => setProblem(error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable'),
       // maximumAge 0: never a cached point; the bus moves 10+ m a second.
       { enableHighAccuracy: true, maximumAge: 0, timeout: 30_000 },
     );
-    return () => navigator.geolocation.clearWatch(id);
+    // A standing bus: phones stop sending points when nothing moves, and the badge then said "Lost" while the
+    // GPS was fine. Ask for one fresh reading after a quiet spell (one question at a time).
+    const still = window.setInterval(() => {
+      if (asking || Date.now() - lastHeard < STILL_ASK_MS) return;
+      asking = true;
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          asking = false;
+          take(position);
+        },
+        () => {
+          asking = false;
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 },
+      );
+    }, 4_000);
+    return () => {
+      navigator.geolocation.clearWatch(id);
+      window.clearInterval(still);
+    };
   }, [active, supported]);
 
   return { fix, problem: supported ? problem : 'unsupported' };

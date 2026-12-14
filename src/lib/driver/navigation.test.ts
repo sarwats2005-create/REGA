@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { arrivalStep, NOT_ARRIVED } from './arrival';
-import { angleBetween, checkPoint, gpsQuality, steadyHeading, turnBetween, type GpsPoint } from './gps';
+import { angleBetween, checkPoint, gpsQuality, pointAge, steadyHeading, turnBetween, type GpsPoint } from './gps';
 import { metres, pointAhead, prepare, progress, snap, type NavRoute } from './nav';
 import { bestOrder, pathSeconds, suggestOrder } from './order';
 import { blockedSquare, offRouteStep, ON_ROUTE, pickRoute, rerouteAllowed, REROUTE_LIMIT } from './reroute';
@@ -78,6 +78,10 @@ test('GPS quality and steady heading', () => {
   assert.equal(gpsQuality({ accuracy: 8, at: 0 }, 1000), 'good');
   assert.equal(gpsQuality({ accuracy: 40, at: 0 }, 1000), 'fair');
   assert.equal(gpsQuality({ accuracy: 90, at: 0 }, 1000), 'poor');
+  assert.equal(gpsQuality({ accuracy: 60, at: 0 }, 1000), 'fair');
+  // A phone clock 3 minutes off: points that arrive at once are not "old".
+  assert.equal(pointAge(180_000, 180_000), 0);
+  assert.equal(pointAge(200_000, 180_000), 20_000);
   assert.equal(gpsQuality({ accuracy: 8, at: 0 }, 40_000), 'lost');
   assert.equal(steadyHeading(90, { heading: 270, speed: 0.5 }), 90);
   assert.equal(steadyHeading(90, { heading: 92, speed: 10 }), 90);

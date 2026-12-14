@@ -50,12 +50,28 @@ export type GpsQuality = 'good' | 'fair' | 'poor' | 'lost';
 /** No trusted point for this long: GPS lost. */
 export const GPS_LOST_MS = 30_000;
 
+/** Badge limits in metres. Phones often report 30–65 m on a clear road (65 m = Wi-Fi/cell help), which is fine for a bus. */
+export const GPS_GOOD_M = 25;
+export const GPS_FAIR_M = 65;
+
 /** How good the GPS is right now, for the badge on the map. */
 export function gpsQuality(point: Pick<GpsPoint, 'accuracy' | 'at'> | null, now: number): GpsQuality {
   if (!point || now - point.at > GPS_LOST_MS) return 'lost';
-  const accuracy = point.accuracy ?? 50;
-  return accuracy <= 20 ? 'good' : accuracy <= 50 ? 'fair' : 'poor';
+  const accuracy = point.accuracy ?? GPS_FAIR_M;
+  return accuracy <= GPS_GOOD_M ? 'good' : accuracy <= GPS_FAIR_M ? 'fair' : 'poor';
 }
+
+/**
+ * How old a phone point really is. The phone's clock and the GPS clock can differ by seconds or minutes, so
+ * "now − timestamp" made every good point look old (then "Weak" / "Lost" while the GPS was fine). `skew` =
+ * arrival time − point timestamp; the smallest skew seen is the clock difference, the rest is real age.
+ */
+export function pointAge(skew: number, smallestSkew: number): number {
+  return Math.max(0, skew - smallestSkew);
+}
+
+/** A standing phone sends no new points; after this long without one, ask the phone for a fresh reading. */
+export const STILL_ASK_MS = 8_000;
 
 /** Slower than this (≈5 km/h) the phone's direction is mostly noise: keep the last good one. */
 export const HEADING_MIN_SPEED_MS = 1.5;
