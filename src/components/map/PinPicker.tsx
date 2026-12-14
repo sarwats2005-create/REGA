@@ -203,7 +203,7 @@ export function PinPicker({
       setPoint(live.at);
       moveView(live.at, live.meters, false);
     }
-    if (!listeningRef.current) {
+    if (!listeningRef.current || gpsError) {
       setGpsError(null);
       setListening(true);
       zoomedRef.current = Boolean(live);
@@ -416,7 +416,32 @@ export function PinPicker({
   return (
     <div role="dialog" aria-modal="true" aria-label={th('fullTitle')}>
       <MapFrame containerRef={containerRef} ready={Boolean(map)} failed={failed} label={t('pinMapLabel')} full>
-        {map ? <MapControls map={map} look={look} setLook={setLook} /> : null}
+        {map ? (
+          <MapControls
+            map={map}
+            look={look}
+            setLook={setLook}
+            locate={
+              hasGps
+                ? {
+                    state: gpsError
+                      ? gpsError === 'locationDenied'
+                        ? 'denied'
+                        : 'failed'
+                      : following
+                        ? 'follow'
+                        : follow && listening
+                          ? 'busy'
+                          : live
+                            ? 'shown'
+                            : 'off',
+                    onPress: backToMine,
+                    label: t('myLocation'),
+                  }
+                : null
+            }
+          />
+        ) : null}
         <span
           className="pill pointer-events-none absolute start-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[2] mt-2.5"
           data-tone="lime"
