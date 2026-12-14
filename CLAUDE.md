@@ -94,7 +94,7 @@ it is only a suggestion until the driver accepts it, and the accepted order is s
   is `dropped_off`/`absent` on that trip. Live screen = private channel `trip:<id>` + `parent_child_live` every 10 s.
 - Home pin (owner 2026-12-14): the small map in `HomePinForm` only SHOWS the pin (`HomeView`); a parent can place or move it
   ONLY on the full-screen `PinPicker` (portal over the page). It starts the location at once and the pin follows the phone
-  LIVE (up to 2 min; `fuse` in src/lib/map/fuse.ts combines the last 20 s of readings, ignores ones > 2x worse than the best, weights 1/error², and follows at once when the phone really moves; a drag or map tap places it by hand and stops following). Two confirmations before
+  LIVE (location runs the whole time the full map is open, up to 5 min, blue dot + meter, restarted when the app comes back to the front; `fuse` in src/lib/map/fuse.ts combines the last 20 s of readings, ignores ones > 2x worse than the best, weights 1/error², and follows at once when the phone really moves; a drag or map tap places it by hand and stops only the FOLLOWING, never the location; "Use my location" snaps the pin back at once). Two confirmations before
   `setMyHome`: "Confirm this place" on the full map, then "Yes, this is my home" on the form's last step (join link + Change
   home location). Meter green ≤ 25 / orange ≤ 65 / red (phones indoors report 20–65 m; the old 20/50 m showed "weak" almost
   always); > 500 m = "turn on Precise location"; a weak reading (> 65 m) not moved by hand asks "Move the pin onto your house first".
