@@ -1,25 +1,20 @@
-"use client";
+'use client';
 
-import { useCallback, useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
-import { useTranslations } from "next-intl";
-import { Expand, House, MapPin } from "lucide-react";
-import { HomeView } from "@/components/map/HomeView";
-import {
-  accuracyTone,
-  PinPicker,
-  type PinChoice,
-  type ServiceArea,
-} from "@/components/map/PinPicker";
-import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
-import { Notice } from "@/components/ui/Notice";
-import { Pill } from "@/components/ui/Pill";
-import { setMyHome } from "@/lib/actions/home";
-import type { ActionFail } from "@/lib/actions/result";
-import { fieldError, useErrorText } from "@/lib/actions/use-error-text";
-import type { LatLng } from "@/lib/map/cities";
-import { normalizeDigits } from "@/lib/phone";
+import { useCallback, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
+import { Expand, House, MapPin } from 'lucide-react';
+import { HomeView } from '@/components/map/HomeView';
+import { accuracyTone, PinPicker, type PinChoice, type ServiceArea } from '@/components/map/PinPicker';
+import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
+import { Notice } from '@/components/ui/Notice';
+import { Pill } from '@/components/ui/Pill';
+import { setMyHome } from '@/lib/actions/home';
+import type { ActionFail } from '@/lib/actions/result';
+import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
+import type { LatLng } from '@/lib/map/cities';
+import { normalizeDigits } from '@/lib/phone';
 
 /**
  * The parent sets their home (owner rules 2026-12-13 and 2026-12-14): ONE pin for all their children, inside the
@@ -41,13 +36,13 @@ export function HomePinForm({
   pin?: string;
   onSaved: () => void;
 }) {
-  const t = useTranslations("myHome");
-  const tm = useTranslations("map");
+  const t = useTranslations('myHome');
+  const tm = useTranslations('map');
   const errorText = useErrorText();
   const [open, setOpen] = useState(false);
   /** Set only by "Confirm this place" on the full map (the first confirmation). */
   const [chosen, setChosen] = useState<PinChoice | null>(null);
-  const [pin, setPin] = useState("");
+  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ActionFail | null>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -58,12 +53,12 @@ export function HomePinForm({
     event.preventDefault();
     setProblem(null);
     if (!chosen) {
-      setProblem({ ok: false, error: "locationInvalid", field: "home" });
+      setProblem({ ok: false, error: 'locationInvalid', field: 'home' });
       return;
     }
     const usePin = knownPin ?? pin;
     if (!/^\d{4}$/.test(usePin)) {
-      setProblem({ ok: false, error: "pinInvalid", field: "pin" });
+      setProblem({ ok: false, error: 'pinInvalid', field: 'pin' });
       return;
     }
     setBusy(true);
@@ -79,24 +74,20 @@ export function HomePinForm({
       }
       setProblem(result);
     } catch {
-      setProblem({ ok: false, error: "generic" });
+      setProblem({ ok: false, error: 'generic' });
     }
     setBusy(false);
   }
 
-  const homeError = fieldError(problem, "home", errorText);
+  const homeError = fieldError(problem, 'home', errorText);
   const general = problem && !problem.field ? errorText(problem) : null;
 
   return (
-    <form
-      onSubmit={(event) => void save(event)}
-      noValidate
-      className="flex flex-col gap-4"
-    >
+    <form onSubmit={(event) => void save(event)} noValidate className="flex flex-col gap-4">
       <ol className="flex list-decimal flex-col gap-1 ps-5 text-sm">
-        <li>{t("step1")}</li>
-        <li>{t("step2")}</li>
-        <li>{t("step3")}</li>
+        <li>{t('step1')}</li>
+        <li>{t('step2')}</li>
+        <li>{t('step3')}</li>
       </ol>
       {/* Look only: the pin cannot be placed or moved here. */}
       {shown ? (
@@ -104,14 +95,12 @@ export function HomePinForm({
       ) : (
         <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-soft p-4 text-center">
           <MapPin aria-hidden className="size-7 text-muted" />
-          <p className="text-sm text-muted">{t("noPinYet")}</p>
+          <p className="text-sm text-muted">{t('noPinYet')}</p>
         </div>
       )}
-      <p className="text-sm text-muted">
-        {chosen ? t("chosenHint") : t("lockedHint")}
-      </p>
+      <p className="text-sm text-muted">{chosen ? t('chosenHint') : t('lockedHint')}</p>
       <Button
-        variant={chosen ? "secondary" : "primary"}
+        variant={chosen ? 'secondary' : 'primary'}
         size="lg"
         block
         onClick={() => {
@@ -120,37 +109,30 @@ export function HomePinForm({
         }}
         icon={<Expand aria-hidden className="size-5" />}
       >
-        {chosen ? t("changeOnMap") : t("openMap")}
+        {chosen ? t('changeOnMap') : t('openMap')}
       </Button>
-      {area ? <p className="text-sm text-muted">{t("areaHint")}</p> : null}
-      {homeError ? (
-        <Notice tone="error">{chosen ? homeError : t("notConfirmed")}</Notice>
-      ) : null}
+      {area ? <p className="text-sm text-muted">{t('areaHint')}</p> : null}
+      {homeError ? <Notice tone="error">{chosen ? homeError : t('notConfirmed')}</Notice> : null}
 
       {chosen ? (
         // The last step: the second confirmation.
-        <section
-          aria-labelledby="home-confirm"
-          className="flex flex-col gap-3 rounded-2xl border border-line p-4"
-        >
+        <section aria-labelledby="home-confirm" className="flex flex-col gap-3 rounded-2xl border border-line p-4">
           <h3 id="home-confirm" className="font-semibold">
-            {t("confirmTitle")}
+            {t('confirmTitle')}
           </h3>
-          <p className="text-sm">{t("confirmBody")}</p>
+          <p className="text-sm">{t('confirmBody')}</p>
           {chosen.accuracy !== null ? (
             <p>
               <Pill tone={accuracyTone(chosen.accuracy)}>
-                <bdi className="num">
-                  {tm("accuracy", { meters: chosen.accuracy })}
-                </bdi>
+                <bdi className="num">{tm('accuracy', { meters: chosen.accuracy })}</bdi>
               </Pill>
             </p>
           ) : null}
           {knownPin === undefined ? (
             <Field
-              label={t("pin")}
-              hint={t("pinHint")}
-              error={fieldError(problem, "pin", errorText)}
+              label={t('pin')}
+              hint={t('pinHint')}
+              error={fieldError(problem, 'pin', errorText)}
               ltr
               inputClassName="input-code"
               type="password"
@@ -158,28 +140,16 @@ export function HomePinForm({
               autoComplete="current-password"
               maxLength={4}
               value={pin}
-              onChange={(event) =>
-                setPin(
-                  normalizeDigits(event.target.value)
-                    .replace(/\D/g, "")
-                    .slice(0, 4),
-                )
-              }
+              onChange={(event) => setPin(normalizeDigits(event.target.value).replace(/\D/g, '').slice(0, 4))}
             />
           ) : null}
           {general ? <Notice tone="error">{general}</Notice> : null}
-          <Button
-            type="submit"
-            size="lg"
-            block
-            loading={busy}
-            icon={<House aria-hidden className="size-5" />}
-          >
-            {busy ? t("saving") : t("confirmSave")}
+          <Button type="submit" size="lg" block loading={busy} icon={<House aria-hidden className="size-5" />}>
+            {busy ? t('saving') : t('confirmSave')}
           </Button>
         </section>
       ) : null}
-      <p className="text-sm text-muted">{t("privacy")}</p>
+      <p className="text-sm text-muted">{t('privacy')}</p>
 
       {/* On top of the whole page (outside any card or form), like other full-screen maps. */}
       {open
