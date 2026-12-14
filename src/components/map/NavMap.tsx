@@ -9,6 +9,7 @@ import { followCamera, type CameraMode } from '@/lib/driver/view';
 import type { LatLng } from '@/lib/map/cities';
 import { MapControls } from './MapControls';
 import { useMap } from './useMap';
+import { useSchoolMarker } from './useSchoolMarker';
 
 const NAV_ARROW =
   '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 18-7-4-7 4z"/></svg>';
@@ -44,6 +45,7 @@ export function NavMap({
   onUserMove,
   onFollow,
   onModeChange,
+  school,
 }: {
   bus: NavMapFix | null;
   line: [number, number][] | null;
@@ -58,6 +60,7 @@ export function NavMap({
   /** "Find the bus": follow it again. */
   onFollow: () => void;
   onModeChange: (mode: CameraMode) => void;
+  school?: LatLng | null;
 }) {
   const t = useTranslations('map');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -66,6 +69,7 @@ export function NavMap({
     { center: bus ?? stop ?? { lat: 36.19, lng: 44.01 }, zoom: 16 },
     { dark },
   );
+  useSchoolMarker(map, lib, school);
   const busMarker = useRef<Marker | null>(null);
   const stopMarker = useRef<Marker | null>(null);
   const blockedMarkers = useRef<Marker[]>([]);

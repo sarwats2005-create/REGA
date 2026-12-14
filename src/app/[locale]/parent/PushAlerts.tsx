@@ -8,23 +8,9 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { removePushSubscription, savePushSubscription } from '@/lib/actions/push';
 import { isIos, isStandalone } from '@/lib/pwa/install-store';
-import { cleanEnv } from '@/lib/env';
+import { phoneSubscription, pushSupported } from '@/lib/push/client';
 
 type State = 'loading' | 'unsupported' | 'iphone' | 'blocked' | 'off' | 'on';
-
-const VAPID_PUBLIC_KEY = cleanEnv(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) ?? '';
-
-function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
-  const base64 = (base64url + '='.repeat((4 - (base64url.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
-  const raw = atob(base64);
-  const bytes = new Uint8Array(new ArrayBuffer(raw.length));
-  for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
-  return bytes;
-}
-
-function pushSupported(): boolean {
-  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && VAPID_PUBLIC_KEY !== '';
-}
 
 async function readState(): Promise<State> {
   if (!pushSupported()) return isIos() && !isStandalone() ? 'iphone' : 'unsupported';
@@ -65,11 +51,7 @@ export function PushAlerts() {
         setState(permission === 'denied' ? 'blocked' : 'off');
         return;
       }
-      const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
-      await navigator.serviceWorker.ready;
-      const subscription =
-        (await registration.pushManager.getSubscription()) ??
-        (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }));
+      const subscription = await phoneSubscription();
       const result = await savePushSubscription({ ...subscription.toJSON(), locale });
       if (!result.ok) throw new Error(result.error);
       setState('on');

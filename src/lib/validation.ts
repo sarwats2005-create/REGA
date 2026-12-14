@@ -62,6 +62,9 @@ export const ParentHomeInput = point.extend({ pin: z.string().regex(PIN_PATTERN)
 export type ParentHomeInput = z.infer<typeof ParentHomeInput>;
 
 /** The area a school's buses serve: a circle, 1–60 km across from its centre. */
+export const SchoolPlaceInput = point;
+export type SchoolPlaceInput = z.infer<typeof SchoolPlaceInput>;
+
 export const ServiceAreaInput = point.extend({ radiusKm: z.number().min(1).max(60) });
 export type ServiceAreaInput = z.infer<typeof ServiceAreaInput>;
 

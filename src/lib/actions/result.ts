@@ -50,6 +50,10 @@ export const ACTION_ERRORS = [
   'homeOutsideArea',
   'homeParentOnly',
   'areaInvalid',
+  'schoolOutsideArea',
+  'schoolPinOutsideCircle',
+  'tripNotRunning',
+  'stopsOpen',
 ] as const;
 
 export type ActionError = (typeof ACTION_ERRORS)[number];
@@ -91,6 +95,11 @@ export function dbError(error: { code?: string; message?: string; details?: stri
   if (message.includes('home_invalid')) return fail('locationInvalid', 'home');
   // Migration 0022: only the parent sets the home, inside the area the school serves.
   if (message.includes('home_outside_area')) return fail('homeOutsideArea', 'home');
+  // Migration 0025: the school pin stays inside the circle; a trip ends only when every child is done.
+  if (message.includes('school_outside_area')) return fail('schoolPinOutsideCircle');
+  if (message.includes('outside_area')) return fail('schoolOutsideArea');
+  if (message.includes('trip_not_running')) return fail('tripNotRunning');
+  if (message.includes('stops_open')) return fail('stopsOpen');
   if (message.includes('home_parent_only')) return fail('homeParentOnly', 'home');
   if (message.includes('area_invalid')) return fail('areaInvalid');
   if (message.includes('hours_invalid')) return fail('hoursInvalid');

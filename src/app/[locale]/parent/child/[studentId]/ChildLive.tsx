@@ -67,6 +67,7 @@ export function ChildLive({
   today,
   next,
   fallbackCenter,
+  school,
 }: {
   studentId: string;
   initial: LiveState;
@@ -74,6 +75,7 @@ export function ChildLive({
   today: ChildStatus;
   next: NextTrip | null;
   fallbackCenter: LatLng;
+  school: LatLng | null;
 }) {
   const t = useTranslations('parent');
   const tAvatar = useTranslations('avatar');
@@ -233,6 +235,7 @@ export function ChildLive({
             bus={bus}
             stale={stale}
             fallbackCenter={fallbackCenter}
+            school={school}
             radar={Boolean(eta)}
             hero
             full={full}

@@ -40,6 +40,16 @@ export async function getParentContext(): Promise<ParentContext | null> {
   return { supabase: await createServerSupabase(), profile, schoolId: profile.school_id };
 }
 
+export type DriverContext = ParentContext;
+
+/** The logged-in driver of an active school, or null. */
+export async function getDriverContext(): Promise<DriverContext | null> {
+  const { profile, school } = await getSession();
+  if (!profile || profile.role !== 'driver' || !profile.active || !profile.school_id) return null;
+  if (!school?.active || school.id !== profile.school_id) return null;
+  return { supabase: await createServerSupabase(), profile, schoolId: profile.school_id };
+}
+
 /** The logged-in platform owner, or null. */
 export async function getOwnerContext(): Promise<OwnerContext | null> {
   const { profile } = await getSession();

@@ -35,6 +35,22 @@ export function nearHome(distanceM: number, accuracy: number | null): boolean {
   return distanceM - forgiven <= NEAR_HOME_M;
 }
 
+/** "Arrived at school" works within this distance of the school pin (owner 2026-12-14). */
+export const NEAR_SCHOOL_M = 100;
+/** The morning trip finishes by itself after the bus stayed this long within NEAR_SCHOOL_M of the school. */
+export const SCHOOL_STAY_MS = 60_000;
+
+/** Is the bus at the school for the "Arrived at school" button (same GPS error forgiven as for homes)? */
+export function nearSchool(distanceM: number, accuracy: number | null): boolean {
+  const forgiven = Math.min(Math.max(accuracy ?? 0, 0), MAX_FORGIVEN_ERROR_M);
+  return distanceM - forgiven <= NEAR_SCHOOL_M;
+}
+
+/** For the automatic finish only the measured place counts (no error forgiven): really inside the 100 m zone. */
+export function insideSchoolZone(distanceM: number): boolean {
+  return distanceM <= NEAR_SCHOOL_M;
+}
+
 export interface MotionFix extends LatLng {
   speed: number | null;
   heading: number | null;

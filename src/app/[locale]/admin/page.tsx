@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Bus, ChevronRight, CircleCheck, GraduationCap, MapPinned, SignalZero, SteeringWheel } from 'lucide-react';
 import { CountTile } from '@/components/admin/CountTile';
+import { SchoolPlaceMissing } from '@/components/admin/SchoolPlaceMissing';
 import { KpiCard } from '@/components/admin/KpiCard';
 import { Calendar, Clock01, Route, TriangleAlert, UserCheck01, UserRemove01, Users } from '@/components/icons/animated';
 import { AdminLiveMap, type AdminBus } from '@/components/map/AdminLiveMap';
@@ -52,12 +53,14 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
 
   const supabase = await createServerSupabase();
   const schoolId = profile.school_id ?? '';
-  const [{ data: o, error }, { data: rows, error: todayError }, { data: schoolDays }, center] = await Promise.all([
+  const [{ data: o, error }, { data: rows, error: todayError }, { data: schoolDays }, center, { data: placeRows }] = await Promise.all([
     supabase.from('school_overview').select('*').eq('id', schoolId).maybeSingle(),
     supabase.rpc('admin_today'),
     supabase.from('schools').select('school_days, service_radius_m').eq('id', schoolId).maybeSingle(),
     schoolMapCenter(supabase, schoolId),
+    supabase.rpc('school_place'),
   ]);
+  const schoolPlace = placeRows?.[0] ?? null;
 
   const nowDate = new Date();
   const now = nowDate.getTime();
@@ -138,6 +141,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
           {profile.full_name ? t('home.welcome', { name: profile.full_name }) : t('home.welcomeNoName')}
         </h2>
       </header>
+      {schoolPlace ? null : <SchoolPlaceMissing />}
       {tempPassword ? <TempPasswordNotice /> : null}
 
       {/* Each part loads on its own: if one query fails, the other part still shows (with a retry for the failed one). */}
@@ -188,6 +192,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
                 <AdminLiveMap
                   buses={buses}
                   fallbackCenter={roughCenter}
+                  school={schoolPlace}
                   status={running.length > 0 ? t('map.live') : t('today.noneOnRoad')}
                 />
 
@@ -317,6 +322,13 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
                 value={t('area.tile', { km: Math.round(schoolDays.service_radius_m / 1000) })}
               />
             ) : null}
+            <CountTile
+              wide
+              href="/admin/school-place"
+              icon={<GraduationCap size={20} strokeWidth={1.7} />}
+              label={t('schoolPlace.title')}
+              value={schoolPlace ? t('schoolPlace.tile') : t('schoolPlace.notSet')}
+            />
           </section>
           )}
       </>

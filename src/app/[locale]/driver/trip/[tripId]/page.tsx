@@ -33,11 +33,12 @@ export default async function TripPage({ params }: { params: Params }) {
   const back = { href: '/driver', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: routes, error }, { data: stops, error: stopsError }, { data: trip }] = await Promise.all([
+  const [{ data: routes, error }, { data: stops, error: stopsError }, { data: trip }, { data: placeRows }] = await Promise.all([
     supabase.rpc('driver_today_routes'),
     supabase.rpc('driver_trip_stops', { p_trip_id: tripId }),
     // The driver may read their own route's trip (RLS): did they accept a new stop order?
     supabase.from('trips').select('stop_order_saved_s').eq('id', tripId).not('stop_order', 'is', null).maybeSingle(),
+    supabase.rpc('school_place'),
   ]);
   const route = (routes ?? []).find((r) => r.trip_id === tripId);
 
@@ -87,6 +88,7 @@ export default async function TripPage({ params }: { params: Params }) {
         finished={route.trip_status === 'finished'}
         stops={list}
         orderSavedSeconds={trip ? (trip.stop_order_saved_s ?? 0) : null}
+        school={placeRows?.[0] ?? null}
         fallbackCenter={first && first.lat !== null && first.lng !== null ? { lat: first.lat, lng: first.lng } : ERBIL}
       />
     </AppShell>

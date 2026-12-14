@@ -14,6 +14,7 @@ import { MapFrame } from './MapFrame';
 import { useFullScreen } from './useFullScreen';
 import { useMap } from './useMap';
 import { useMyLocation } from './useMyLocation';
+import { useSchoolMarker } from './useSchoolMarker';
 
 export interface MapStop extends LatLng {
   /** The student id (the road line is asked for by student ids only). */
@@ -32,7 +33,17 @@ const EMPTY = { type: 'FeatureCollection' as const, features: [] };
  * line; once the server has the road route it shows the real roads in blue with the total minutes and km.
  * Map buttons like a phone map app (compass, zoom, satellite, my location) and a Full screen button.
  */
-export function RouteMap({ stops, fallbackCenter, className = '' }: { stops: MapStop[]; fallbackCenter: LatLng; className?: string }) {
+export function RouteMap({
+  stops,
+  fallbackCenter,
+  className = '',
+  school,
+}: {
+  stops: MapStop[];
+  fallbackCenter: LatLng;
+  className?: string;
+  school?: LatLng | null;
+}) {
   const t = useTranslations('map');
   const td = useTranslations('driver');
   const tc = useTranslations('common');
@@ -43,6 +54,7 @@ export function RouteMap({ stops, fallbackCenter, className = '' }: { stops: Map
     center: first ? { lat: first.lat, lng: first.lng } : fallbackCenter,
     zoom: 13,
   });
+  useSchoolMarker(map, lib, school);
   const me = useMyLocation(map, lib, styleKey);
   const markersRef = useRef<Marker[]>([]);
   const [road, setRoad] = useState<{ key: string; line: [number, number][]; distance: number; duration: number } | null>(null);

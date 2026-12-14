@@ -34,7 +34,7 @@ export default async function RoutePage({ params }: { params: Params }) {
   const back = { href: '/admin/routes', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: route, error }, { data: stops }, { data: students }, { data: buses }, { data: drivers }, center, people, kids, school] =
+  const [{ data: route, error }, { data: stops }, { data: students }, { data: buses }, { data: drivers }, center, people, kids, school, { data: placeRows }] =
     await Promise.all([
       supabase.from('routes').select('*').eq('id', id).maybeSingle(),
       supabase.from('route_stops').select('student_id, stop_order').eq('route_id', id).order('stop_order'),
@@ -45,6 +45,7 @@ export default async function RoutePage({ params }: { params: Params }) {
       loadAvatars(supabase, 'profiles'),
       loadAvatars(supabase, 'students'),
       loadSchoolHours(supabase, profile.school_id ?? ''),
+      supabase.rpc('school_place'),
     ]);
   if (error) {
     return (
@@ -90,6 +91,7 @@ export default async function RoutePage({ params }: { params: Params }) {
         drivers={driverOptions}
         fallbackCenter={center}
         hours={school.hours}
+        school={placeRows?.[0] ?? null}
         footer={
           <ConfirmButton
             block

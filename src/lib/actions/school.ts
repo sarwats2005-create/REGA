@@ -4,6 +4,7 @@ import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { getAdminContext } from '@/lib/auth/guards';
 import { dbError, fail, ok, type ActionResult } from '@/lib/actions/result';
+import { firstIssue, SchoolPlaceInput } from '@/lib/validation';
 
 // School admin: the school's normal school days (0 = Sunday … 6 = Saturday).
 
@@ -33,4 +34,31 @@ export async function saveSchoolHours(raw: { start: string; end: string }): Prom
   if (error) return dbError(error);
   refresh();
   return ok(parsed.data);
+}
+
+// School pin + stuck trips (owner 2026-12-14, migration 0025). Only a school admin sets the pin of their own school,
+// and the database refuses a place outside the school's service circle.
+export async function setSchoolPlace(raw: SchoolPlaceInput): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return fail('notAllowed');
+  const parsed = SchoolPlaceInput.safeParse(raw);
+  if (!parsed.success) {
+    const issue = firstIssue(parsed.error);
+    return fail(issue.error, issue.field);
+  }
+  const { error } = await ctx.supabase.rpc('admin_set_school_point', { p_lat: parsed.data.lat, p_lng: parsed.data.lng });
+  if (error) return dbError(error);
+  refresh();
+  return ok(null);
+}
+
+/** The admin closes a running trip of their own school (the driver's phone broke, no GPS, …). */
+export async function endTripAsAdmin(tripId: string): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return fail('notAllowed');
+  if (!z.guid().safeParse(tripId).success) return fail('generic');
+  const { error } = await ctx.supabase.rpc('admin_end_trip', { p_trip_id: tripId });
+  if (error) return dbError(error);
+  refresh();
+  return ok(null);
 }

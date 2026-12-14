@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { locales } from '@/i18n/routing';
-import { getParentContext } from '@/lib/auth/guards';
+import { getDriverContext, getParentContext } from '@/lib/auth/guards';
 import { dbError, fail, ok, type ActionResult } from './result';
 
 const subscription = z.object({
@@ -33,5 +33,20 @@ export async function removePushSubscription(endpoint: unknown): Promise<ActionR
   const parsed = z.url().max(1000).safeParse(endpoint);
   if (!parsed.success) return fail('generic');
   const { error } = await context.supabase.rpc('push_unsubscribe', { p_endpoint: parsed.data });
+  return error ? dbError(error) : ok(null);
+}
+
+/** Saves the driver's phone for "Trip still running" reminders (migration 0026; own row, the database checks again). */
+export async function saveDriverPushSubscription(input: unknown): Promise<ActionResult> {
+  const context = await getDriverContext();
+  if (!context) return fail('notAllowed');
+  const parsed = subscription.safeParse(input);
+  if (!parsed.success) return fail('generic');
+  const { endpoint, keys, locale } = parsed.data;
+  const { error } = await context.supabase.rpc('driver_push_subscribe', {
+    p_endpoint: endpoint,
+    p_subscription: { endpoint, keys },
+    p_locale: locale,
+  });
   return error ? dbError(error) : ok(null);
 }

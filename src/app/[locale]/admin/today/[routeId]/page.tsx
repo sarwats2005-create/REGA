@@ -1,18 +1,20 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Bus, Pencil, Phone, SignalZero } from 'lucide-react';
+import { Bus, CircleStop, Pencil, Phone, SignalZero } from 'lucide-react';
 import { z } from 'zod';
 import { AutoRefresh } from '@/components/shell/AutoRefresh';
 import { RoleShell } from '@/components/shell/RoleShell';
 import { buttonClass } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { ConfirmButton } from '@/components/ui/ConfirmButton';
 import { LoadError } from '@/components/ui/LoadError';
 import { Notice } from '@/components/ui/Notice';
 import { Pill } from '@/components/ui/Pill';
 import { localeFromParams } from '@/i18n/params';
 import { EVENT_TONE, hasNoGps, ROUTE_STATE_TONE, isSchoolDay, routeState, stopsDone } from '@/lib/admin/today';
+import { endTripAsAdmin } from '@/lib/actions/school';
 import { requireRole } from '@/lib/auth/roles';
 import { gradeText, isGrade } from '@/lib/grades';
 import { baghdadClock } from '@/lib/parent/status';
@@ -155,6 +157,18 @@ export default async function RouteTodayPage({ params }: { params: Params }) {
           </ol>
         )}
       </Card>
+
+      {route.trip_status === 'running' && route.trip_id ? (
+        <ConfirmButton
+          label={t('today.endTrip')}
+          icon={<CircleStop aria-hidden className="size-5" />}
+          title={t('today.endTripTitle')}
+          body={t('today.endTripBody')}
+          confirmLabel={t('today.endTripConfirm')}
+          action={endTripAsAdmin.bind(null, route.trip_id)}
+          block
+        />
+      ) : null}
 
       <ButtonLink href={`/admin/routes/${route.route_id}`} variant="secondary" block icon={<Pencil aria-hidden className="size-5" />}>
         {t('today.editRoute')}

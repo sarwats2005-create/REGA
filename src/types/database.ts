@@ -246,6 +246,7 @@ export type Database = {
           stop_order_saved_s: number | null;
           /** How the trip ended (migration 0025); null = older trips / 4-hour clean-up. */
           end_reason: TripEndReason | null;
+          driver_reminded_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -261,6 +262,7 @@ export type Database = {
           stop_order_at?: string | null;
           stop_order_saved_s?: number | null;
           end_reason?: TripEndReason | null;
+          driver_reminded_at?: string | null;
           created_at?: string;
         };
         Update: {
@@ -276,6 +278,7 @@ export type Database = {
           stop_order_at?: string | null;
           stop_order_saved_s?: number | null;
           end_reason?: TripEndReason | null;
+          driver_reminded_at?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -751,6 +754,11 @@ export type Database = {
       parent_give_consent: { Args: NoArgs; Returns: string };
       push_subscribe: { Args: { p_endpoint: string; p_subscription: Json; p_locale: AppLocale }; Returns: undefined };
       push_unsubscribe: { Args: { p_endpoint: string }; Returns: undefined };
+      driver_push_subscribe: { Args: { p_endpoint: string; p_subscription: Json; p_locale: AppLocale }; Returns: undefined };
+      trip_driver_reminders: {
+        Args: NoArgs;
+        Returns: { trip_id: string; route_name: string; locale: AppLocale; subscription_id: string; subscription: Json }[];
+      };
       trip_tick_state: { Args: { p_trip_id: string }; Returns: Json };
       trip_claim_eta: { Args: { p_trip_id: string; p_every_seconds: number }; Returns: boolean };
       cleanup_old_data: { Args: NoArgs; Returns: undefined };

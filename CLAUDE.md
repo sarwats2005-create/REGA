@@ -140,7 +140,20 @@ it is only a suggestion until the driver accepts it, and the accepted order is s
   driver|school_arrival|school_auto)` refuses `stops_open` (P0001), is quiet on an already ended trip; the last afternoon
   drop-off finishes the trip itself (`end_reason` last_drop); `admin_end_trip` closes a stuck trip of the admin's own school.
   The live DB now has a real school, so `scripts/lib/guard.ts` stops the privacy test there: it needs a test project in
-  `.env.test.local`. 0025 was checked on live read-only (grants) only; the new privacy checks have NOT run yet.
+  `.env.test.local` (owner 2026-12-14: no test database for now). 0025 + 0026 were checked on live read-only only; the new
+  privacy checks (school pin, trip end, driver reminders) are written but have NOT run.
+  Screens: /admin/school-place (map, `setSchoolPlace`), a "School location not set" warning on admin home + routes,
+  "End trip" on the admin Today route page (`endTripAsAdmin`). The school pin (`useSchoolMarker`, `.map-school`) is on
+  every parent, driver, route and admin map. Driver: End trip only when every child is marked; morning = "Arrived at
+  school" (within 100 m + up to 50 m GPS error, `nearSchool`) and an automatic finish after 60 s inside 100 m
+  (`insideSchoolZone`, `SCHOOL_STAY_MS`, reason school_auto); afternoon = "Journey finished" after the last drop-off
+  (Undo window first), the Absent hold reads "Did not come on the bus". The outbox end item carries `reason`.
+- Driver reminder (owner 2026-12-14, migration 0026, applied to Frankfurt with `supabase db push`): `DriverReminder` asks
+  once for notifications; leaving the app during a trip shows a notification that stays until tapped (closed on return /
+  trip end). Server push every 5 min while the phone sent no position for 5 min: pg_cron `rega-bus-driver-reminders` →
+  pg_net POST `/api/cron/driver-reminders` with `Authorization: Bearer` = Vault secret `rega_cron_secret` = Vercel
+  `CRON_SECRET` (Sensitive; also in the main `.env.local`). `trip_driver_reminders` (service_role only) claims due trips
+  (`trips.driver_reminded_at`); drivers save phones with `driver_push_subscribe` (parents' alerts never reach them).
 - Parent road line: `GET /api/parent/route?student=` reads `parent_child_live` with the parent's own login and returns
   ONLY the line bus → own home (no stops, no other homes); empty once picked up / dropped off / absent. Asked at most
   once a minute and only after the bus moved 300 m. Full-screen map = `.map-box-full`.

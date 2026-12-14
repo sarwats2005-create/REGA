@@ -2296,6 +2296,19 @@
   .map-stop {
     cursor: pointer;
   }
+  /* The school (migration 0025): navy rounded square, so it never looks like a home or a stop. */
+  .map-school {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: 0.75rem;
+    display: grid;
+    place-items: center;
+    color: var(--bg);
+    background: var(--ink);
+    border: 3px solid var(--lime);
+    box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.4);
+    cursor: pointer;
+  }
 
   /* The driver's bus: a small arrow round the badge points where the bus drives (owner 2026-12-12). */
   .map-bus {

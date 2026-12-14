@@ -12,6 +12,7 @@ export interface NavLabels {
   routes: string;
   schoolDays: string;
   serviceArea: string;
+  schoolPlace: string;
   account: string;
 }
 
@@ -28,6 +29,7 @@ export async function getNavLabels(): Promise<NavLabels> {
     routes: t('nav.routes'),
     schoolDays: t('schoolDays.title'),
     serviceArea: t('area.title'),
+    schoolPlace: t('schoolPlace.title'),
     account: t('nav.account'),
   };
 }
@@ -70,6 +72,7 @@ export function roleSideNav(role: UserRole, labels: NavLabels): { items: NavItem
         { href: '/admin/routes', label: labels.routes, icon: 'routes' },
         { href: '/admin/school-days', label: labels.schoolDays, icon: 'days' },
         { href: '/admin/service-area', label: labels.serviceArea, icon: 'area' },
+        { href: '/admin/school-place', label: labels.schoolPlace, icon: 'school' },
       ],
       bottom: account,
     };

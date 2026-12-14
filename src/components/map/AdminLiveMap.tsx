@@ -12,6 +12,7 @@ import { MapControls } from './MapControls';
 import { MapFrame } from './MapFrame';
 import { useMap } from './useMap';
 import { useMyLocation } from './useMyLocation';
+import { useSchoolMarker } from './useSchoolMarker';
 
 export interface AdminBus extends LatLng {
   /** Route id. */
@@ -28,17 +29,20 @@ export function AdminLiveMap({
   buses,
   fallbackCenter,
   status,
+  school,
 }: {
   buses: AdminBus[];
   fallbackCenter: LatLng;
   /** Short line in the pill over the map ("Live map" / "No bus on the road"). */
   status: string;
+  school?: LatLng | null;
 }) {
   const t = useTranslations('map');
   const tc = useTranslations('common');
   const [full, setFull] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { map, lib, failed, look, setLook, styleKey } = useMap(containerRef, { center: buses[0] ?? fallbackCenter, zoom: buses.length ? 13 : 12 });
+  useSchoolMarker(map, lib, school);
   const me = useMyLocation(map, lib, styleKey);
   const markers = useRef(new Map<string, Marker>());
   const framedFor = useRef<string | null>(null);

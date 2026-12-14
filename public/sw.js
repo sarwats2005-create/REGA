@@ -98,6 +98,9 @@ self.addEventListener('push', (event) => {
       lang: data.lang,
       dir: data.dir || 'auto',
       data: { url: data.url || '/' },
+      // Driver "Trip still running" (migration 0026): ring again and stay until tapped.
+      renotify: Boolean(data.renotify && data.tag),
+      requireInteraction: Boolean(data.renotify),
     }),
   );
 });

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowDownUp, ChevronDown, CircleCheck, ListOrdered, Lock, MapPin, Navigation, Square, UserCheck, UserX } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, CircleCheck, ListOrdered, Lock, MapPin, Navigation, School, Square, UserCheck, UserX } from 'lucide-react';
 import { DriverMap, type DriverMapStop } from '@/components/map/DriverMap';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
@@ -12,13 +12,14 @@ import { Pill } from '@/components/ui/Pill';
 import { Sheet } from '@/components/ui/Sheet';
 import { EmptyState } from '@/components/ui/States';
 import { useRouter } from '@/i18n/navigation';
-import { distanceKm, navigateUrl, nearHome } from '@/lib/driver/geo';
+import { distanceKm, insideSchoolZone, navigateUrl, nearHome, nearSchool, SCHOOL_STAY_MS } from '@/lib/driver/geo';
 import { useGps, useNavApp, useOnline, useOutbox, usePausedFor, useTicker, useWakeLock } from '@/lib/driver/hooks';
-import { cancel, clearFailed, enqueue, pendingFor, releaseWaiting } from '@/lib/driver/queue';
+import { cancel, clearFailed, enqueue, pendingFor, releaseWaiting, type DriverEndReason } from '@/lib/driver/queue';
 import type { LatLng } from '@/lib/map/cities';
 import { getBrowserSupabase } from '@/lib/supabase/client';
 import type { RouteType, TripEventType } from '@/types/database';
 import { NavAppChoice } from '../../DriverRoutes';
+import { DriverReminder } from './DriverReminder';
 import { HoldButton } from './HoldButton';
 import { NavScreen } from './NavScreen';
 
@@ -75,6 +76,7 @@ export function DriverTrip({
   stops,
   fallbackCenter,
   orderSavedSeconds,
+  school,
 }: {
   tripId: string;
   routeType: RouteType;
@@ -83,6 +85,8 @@ export function DriverTrip({
   fallbackCenter: LatLng;
   /** The driver accepted a new stop order on this trip (seconds it saves); null = the planned order. */
   orderSavedSeconds: number | null;
+  /** The school's pin (migration 0025): shown on the maps, used for "Arrived at school". Null while not set. */
+  school: LatLng | null;
 }) {
   const t = useTranslations('driver');
   const tc = useTranslations('common');
@@ -103,7 +107,9 @@ export function DriverTrip({
     Object.fromEntries(stops.flatMap((s) => (s.last ? [[s.studentId, { type: s.last, eventId: null, until: 0 }]] : []))),
   );
   const [selected, setSelected] = useState<string | null>(null);
-  const [endOpen, setEndOpen] = useState(false);
+  /** Set while the End is being saved, so the automatic finish never queues it twice. */
+  const ending = useRef(false);
+  const [zoneSince, setZoneSince] = useState<number | null>(null);
   /** In-app turn-by-turn navigation (stays open from stop to stop until closed). */
   const [navOpen, setNavOpen] = useState(false);
   const lastSent = useRef(0);
@@ -192,6 +198,28 @@ export function DriverTrip({
     .filter(([, m]) => m.eventId && m.until > now)
     .sort((a, b) => b[1].until - a[1].until)[0];
 
+  // Finishing the trip (owner 2026-12-14, migration 0025): only once every child is marked.
+  const allDone = stops.length > 0 && remaining.length === 0;
+  const schoolM = school && here ? distanceKm(here, school) * 1000 : null;
+  /** Morning: "Arrived at school" works near the school (and always when there is no school pin or no GPS at all). */
+  const atSchool = schoolM === null || nearSchool(schoolM, fix?.accuracy ?? null);
+  // The 1-minute stay inside the 100 m zone is timed while drawing (like the reload restore above).
+  const inZone = routeType === 'morning' && allDone && !ended && schoolM !== null && insideSchoolZone(schoolM);
+  if (inZone && zoneSince === null) setZoneSince(now);
+  if (!inZone && zoneSince !== null) setZoneSince(null);
+  const autoLeftMs = inZone && zoneSince !== null ? Math.max(0, SCHOOL_STAY_MS - (now - zoneSince)) : null;
+  /** Afternoon: the last drop-off ends the journey (the database finishes the trip itself), once its Undo is over. */
+  const journeyDone = routeType === 'afternoon' && allDone && !undoable && !ended;
+  const finish = useEffectEvent((reason: DriverEndReason) => {
+    void endTrip(reason);
+  });
+  useEffect(() => {
+    if (autoLeftMs === 0) finish('school_auto');
+  }, [autoLeftMs]);
+  useEffect(() => {
+    if (journeyDone) finish('driver');
+  }, [journeyDone]);
+
   const mapStops: DriverMapStop[] = useMemo(
     () =>
       stops.flatMap((s) =>
@@ -247,17 +275,18 @@ export function DriverTrip({
     }
   }
 
-  async function endTrip() {
+  async function endTrip(reason: DriverEndReason) {
+    if (ending.current) return;
+    ending.current = true;
     try {
       await releaseWaiting(tripId);
-      await enqueue({ id: crypto.randomUUID(), kind: 'end', tripId });
+      await enqueue({ id: crypto.randomUUID(), kind: 'end', tripId, reason });
     } catch {
-      setEndOpen(false);
+      ending.current = false;
       setSaveFailed(true);
       return;
     }
     setEnded(true);
-    setEndOpen(false);
     navigator.vibrate?.(60);
     refresh();
   }
@@ -342,8 +371,8 @@ export function DriverTrip({
           <EmptyState
             icon={<CircleCheck className="size-7" />}
             tone="green"
-            title={t('endedTitle')}
-            body={t('endedBody', { done: doneCount, total: stops.length })}
+            title={routeType === 'afternoon' && allDone ? t('journeyFinished') : t('endedTitle')}
+            body={routeType === 'afternoon' && allDone ? t('journeyFinishedBody') : t('endedBody', { done: doneCount, total: stops.length })}
             action={
               <ButtonLink href="/driver" size="driver" block>
                 {t('backToday')}
@@ -378,6 +407,7 @@ export function DriverTrip({
   return (
     <>
       {problems}
+      <DriverReminder tripId={tripId} />
       {pausedMs !== null ? (
         <Notice
           tone="warn"
@@ -399,7 +429,7 @@ export function DriverTrip({
 
       <div className="flex flex-col">
         <div className="relative">
-          <DriverMap tripId={tripId} bus={fix ? { lat: fix.lat, lng: fix.lng, heading: fix.heading } : null} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} />
+          <DriverMap tripId={tripId} bus={fix ? { lat: fix.lat, lng: fix.lng, heading: fix.heading } : null} stops={mapStops} nextId={current?.studentId ?? null} fallbackCenter={fallbackCenter} school={school} />
           <span
             className="pointer-events-none absolute start-3 top-3 z-[1] flex h-10 items-center gap-2 rounded-full bg-[var(--on-lime)] px-3.5 text-sm font-medium text-white"
             role="status"
@@ -464,7 +494,7 @@ export function DriverTrip({
             <>
               <div className="grid grid-cols-2 gap-3 [&_.btn]:px-3">
                 <HoldButton
-                  label={t('events.absent')}
+                  label={routeType === 'afternoon' ? t('notOnBus') : t('events.absent')}
                   holdHint={t('hold.hint')}
                   holdingLabel={(s) => t('hold.keep', { seconds: s })}
                   tapHint={t('hold.tap')}
@@ -513,8 +543,28 @@ export function DriverTrip({
         </div>
       ) : null}
 
-      {!current ? (
-        <Button size="driver" block onClick={() => void endTrip()} icon={<Square aria-hidden className="size-5" />}>
+      {!current && routeType === 'morning' ? (
+        <div className="flex flex-col gap-2">
+          <Button
+            size="driver"
+            block
+            disabled={!atSchool}
+            onClick={() => void endTrip('school_arrival')}
+            icon={atSchool ? <School aria-hidden className="size-5" /> : <Lock aria-hidden className="size-5" />}
+          >
+            {t('arrivedSchool')}
+          </Button>
+          <p className="text-center text-sm text-muted" role="status">
+            {autoLeftMs !== null
+              ? t('autoFinishing', { seconds: Math.ceil(autoLeftMs / 1000) })
+              : atSchool
+                ? t('arrivedHint')
+                : t('farFromSchool')}
+          </p>
+        </div>
+      ) : null}
+      {!current && routeType === 'afternoon' && stops.length === 0 ? (
+        <Button size="driver" block onClick={() => void endTrip('driver')} icon={<Square aria-hidden className="size-5" />}>
           {t('endTrip')}
         </Button>
       ) : null}
@@ -589,11 +639,7 @@ export function DriverTrip({
               {t('order.button')}
             </Button>
           ) : null}
-          {current ? (
-            <Button variant="secondary" size="driver" block onClick={() => setEndOpen(true)} icon={<Square aria-hidden className="size-5" />}>
-              {t('endTrip')}
-            </Button>
-          ) : null}
+          {current ? <p className="text-center text-sm text-muted">{t('markAllFirst', { count: remaining.length })}</p> : null}
           <NavAppChoice />
         </div>
       </details>
@@ -609,10 +655,11 @@ export function DriverTrip({
           stopsLeft={remaining.length}
           doneLabel={t(`events.${DONE_TYPE}`)}
           doneLocked={doneLocked}
-          absentLabel={t('events.absent')}
+          absentLabel={routeType === 'afternoon' ? t('notOnBus') : t('events.absent')}
           onDone={() => void mark(current, DONE_TYPE)}
           onAbsent={() => void mark(current, 'absent')}
           onClose={() => setNavOpen(false)}
+          school={school}
           onCheckOrder={canCheckOrder ? () => void checkOrder() : null}
           externalHref={navigateUrl(navApp, target)}
           externalLabel={t(`navApps.${navApp}`)}
@@ -629,18 +676,6 @@ export function DriverTrip({
           }
         />
       ) : null}
-
-      <Sheet open={endOpen} onClose={() => setEndOpen(false)} title={t('endTitle')} closeLabel={tc('close')}>
-        <p className="text-muted">{remaining.length > 0 ? t('endBodyLeft', { count: remaining.length }) : t('endBody')}</p>
-        <div className="mt-5 flex flex-col gap-2">
-          <Button variant="danger" size="driver" block onClick={() => void endTrip()}>
-            {t('endTrip')}
-          </Button>
-          <Button variant="ghost" block onClick={() => setEndOpen(false)}>
-            {tc('cancel')}
-          </Button>
-        </div>
-      </Sheet>
 
       <Sheet open={orderCheck !== null} onClose={() => setOrderCheck(null)} title={t('order.title')} closeLabel={tc('close')}>
         {orderCheck?.state === 'checking' ? <p className="text-muted" role="status">{t('order.checking')}</p> : null}

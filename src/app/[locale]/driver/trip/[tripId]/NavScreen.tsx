@@ -128,6 +128,7 @@ export function NavScreen({
   onDone,
   onAbsent,
   onClose,
+  school,
   onCheckOrder,
   externalHref,
   externalLabel,
@@ -145,6 +146,7 @@ export function NavScreen({
   onDone: () => void;
   onAbsent: () => void;
   onClose: () => void;
+  school: LatLng | null;
   /** "Find a quicker stop order" (the trip screen shows the suggestion; nothing changes without the driver). */
   onCheckOrder: (() => void) | null;
   externalHref: string;
@@ -359,6 +361,7 @@ export function NavScreen({
   return (
     <div ref={rootRef} className="fixed inset-0 z-50 overflow-hidden bg-app" role="dialog" aria-modal="true" aria-label={t('title')}>
       <NavMap
+        school={school}
         bus={fix ? { lat: fix.lat, lng: fix.lng, heading: fix.heading, speed: fix.speed } : null}
         line={route?.line ?? null}
         stop={stop}

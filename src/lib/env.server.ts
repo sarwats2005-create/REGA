@@ -34,6 +34,12 @@ export function vapidConfig(): VapidConfig | null {
   return publicKey && privateKey && subject ? { subject, publicKey, privateKey } : null;
 }
 
+/** Shared secret for the database timer that calls /api/cron/* (migration 0026). Null = those calls are refused. */
+export function cronSecret(): string | null {
+  const value = cleanEnv(process.env.CRON_SECRET);
+  return value && value.length >= 32 ? value : null;
+}
+
 export function driverPinPepper(): string {
   // Not cleaned: the PIN key must stay exactly as it was, or every driver PIN stops working.
   const value = process.env.DRIVER_PIN_PEPPER;

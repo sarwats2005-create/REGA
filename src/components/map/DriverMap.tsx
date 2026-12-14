@@ -13,6 +13,7 @@ import { MapControls } from './MapControls';
 import { MapFrame } from './MapFrame';
 import { useFullScreen } from './useFullScreen';
 import { useMap } from './useMap';
+import { useSchoolMarker } from './useSchoolMarker';
 
 export interface DriverMapStop extends LatLng {
   id: string;
@@ -48,12 +49,15 @@ export function DriverMap({
   stops,
   nextId,
   fallbackCenter,
+  school,
 }: {
   tripId: string;
   bus: DriverMapBus | null;
   stops: DriverMapStop[];
   nextId: string | null;
   fallbackCenter: LatLng;
+  /** The school's pin, or null while the admin has not set it. */
+  school?: LatLng | null;
 }) {
   const t = useTranslations('map');
   const td = useTranslations('driver');
@@ -64,6 +68,7 @@ export function DriverMap({
     center: bus ?? (first ? { lat: first.lat, lng: first.lng } : fallbackCenter),
     zoom: 14,
   });
+  useSchoolMarker(map, lib, school);
   const [full, setFull] = useFullScreen(containerRef);
   const [follow, setFollow] = useState(false);
   const [road, setRoad] = useState<{ stop: string; line: [number, number][]; distance: number; duration: number } | null>(null);

@@ -63,6 +63,7 @@ export function RouteEditor({
   fallbackCenter,
   hours,
   footer,
+  school,
 }: {
   routeId: string;
   initialDetails: RouteDetailsValues;
@@ -74,6 +75,8 @@ export function RouteEditor({
   hours: SchoolHours;
   /** Turn off / on, under the details. */
   footer: ReactNode;
+  /** The school's pin (shown on the map), null while not set. */
+  school: LatLng | null;
 }) {
   const t = useTranslations('routes');
   const tc = useTranslations('common');
@@ -285,7 +288,7 @@ export function RouteEditor({
 
         <div className="route-col">
           <div className="route-map">
-            <RouteMap stops={mapStops} fallbackCenter={fallbackCenter} />
+            <RouteMap stops={mapStops} fallbackCenter={fallbackCenter} school={school} />
           </div>
           <div className="route-details flex flex-col gap-4">
             <RouteDetailsFields

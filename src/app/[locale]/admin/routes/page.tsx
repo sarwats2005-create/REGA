@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Plus, Route } from 'lucide-react';
+import { SchoolPlaceMissing } from '@/components/admin/SchoolPlaceMissing';
 import { RoleShell } from '@/components/shell/RoleShell';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card } from '@/components/ui/Card';
@@ -25,13 +26,15 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
   const t = await getTranslations();
 
   const supabase = await createServerSupabase();
-  const [{ data: routes, error }, { data: stops }, { data: buses }, { data: drivers }, people] = await Promise.all([
+  const [{ data: routes, error }, { data: stops }, { data: buses }, { data: drivers }, people, { data: placeRows }] = await Promise.all([
     supabase.from('routes').select('id, name, type, start_time, active, bus_id, driver_id').order('start_time'),
     supabase.from('route_stops').select('route_id'),
     supabase.from('buses').select('id, plate'),
     supabase.from('profiles').select('id, full_name').eq('role', 'driver'),
     loadAvatars(supabase, 'profiles'),
+    supabase.rpc('school_place'),
   ]);
+  const hasSchoolPlace = Boolean(placeRows?.[0]);
   const stopCount = new Map<string, number>();
   for (const stop of stops ?? []) stopCount.set(stop.route_id, (stopCount.get(stop.route_id) ?? 0) + 1);
   const plate = new Map((buses ?? []).map((b) => [b.id, b.plate]));
@@ -51,6 +54,7 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
 
   return (
     <RoleShell role="admin" title={t('routes.title')} wide>
+      {hasSchoolPlace ? null : <SchoolPlaceMissing />}
       <div className="lg:max-w-sm">
         <ButtonLink href="/admin/routes/new" size="lg" block icon={<Plus aria-hidden className="size-5" />}>
           {t('routes.add')}

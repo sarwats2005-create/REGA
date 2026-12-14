@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bearingDeg, distanceKm, NEAR_HOME_M, nearHome, withMotion, type MotionFix } from './geo';
+import {
+  bearingDeg,
+  distanceKm,
+  insideSchoolZone,
+  NEAR_HOME_M,
+  NEAR_SCHOOL_M,
+  nearHome,
+  nearSchool,
+  withMotion,
+  type MotionFix,
+} from './geo';
 
 const ERBIL = { lat: 36.19, lng: 44.01 };
 /** A point `m` metres north of ERBIL (1° latitude ≈ 111.2 km). */
@@ -62,4 +72,14 @@ test('values from the phone are kept, and an old anchor is forgotten', () => {
   const late = withMotion(start, fix(north(50), 60_000));
   assert.equal(late.fix.heading, null);
   assert.equal(late.anchor, late.fix);
+});
+
+test('at the school: the button forgives a little GPS error, the automatic finish none', () => {
+  assert.equal(NEAR_SCHOOL_M, 100);
+  assert.ok(nearSchool(100, null));
+  assert.ok(!nearSchool(101, null));
+  assert.ok(nearSchool(140, 40));
+  assert.ok(!nearSchool(160, 300));
+  assert.ok(insideSchoolZone(distanceKm(ERBIL, north(99)) * 1000));
+  assert.ok(!insideSchoolZone(distanceKm(ERBIL, north(101)) * 1000));
 });

@@ -438,6 +438,7 @@ async function mainChecks(today: string): Promise<void> {
     tripId = null;
     await schoolPlaceChecks({ adminA, adminB, parentA: parentA.client, driver, anon });
     await tripEndChecks({ adminA, driver });
+    await driverReminderChecks({ parentA: parentA.client, driver, anon });
 
     // ════════════════ Driver PIN lock (T-09) ════════════════
     section('Driver PIN lock');
@@ -541,6 +542,35 @@ async function schoolPlaceChecks(who: { adminA: Client; adminB: Client; parentA:
 }
 
 /** Migration 0025: an afternoon trip finishes itself after the last drop-off; a school admin can end a stuck trip. */
+async function driverReminderChecks(who: { parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  section('Driver reminders (migration 0026)');
+  const sub = {
+    p_endpoint: 'https://push.example.com/rega-privacy-test-driver',
+    p_subscription: { endpoint: 'https://push.example.com/rega-privacy-test-driver', keys: { p256dh: 'x'.repeat(20), auth: 'y'.repeat(10) } },
+    p_locale: 'en' as const,
+  };
+  try {
+    const parent = await who.parentA.rpc('driver_push_subscribe', sub);
+    check('A parent cannot save a phone as a driver', parent.error !== null);
+    const anon = await who.anon.rpc('driver_push_subscribe', sub);
+    check('Not logged in cannot save a driver phone', anon.error !== null);
+    const mine = await who.driver.rpc('driver_push_subscribe', sub);
+    check('The driver can save their own phone for reminders', mine.error === null, mine.error?.message);
+    for (const [name, client] of [
+      ['Parent A', who.parentA],
+      ['The driver', who.driver],
+      ['Not logged in', who.anon],
+    ] as const) {
+      const { error } = await client.rpc('trip_driver_reminders');
+      check(`${name} cannot read who gets a reminder`, error !== null);
+    }
+    const server = await service.rpc('trip_driver_reminders');
+    check('The server can read due reminders', server.error === null, server.error?.message);
+  } finally {
+    await service.from('push_subscriptions').delete().eq('endpoint', sub.p_endpoint);
+  }
+}
+
 async function tripEndChecks(who: { adminA: Client; driver: Client }): Promise<void> {
   section('When a trip ends (migration 0025)');
   const today = todayBaghdad();

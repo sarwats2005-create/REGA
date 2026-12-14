@@ -221,7 +221,11 @@
     "attention": "Needs attention",
     "noGpsItem": "{route}: no new bus position",
     "lateItem": "{route} has not started ({time})",
-    "orderChanged": "The driver changed the stop order at {time} (saves about {min} min)."
+    "orderChanged": "The driver changed the stop order at {time} (saves about {min} min).",
+    "endTrip": "End trip",
+    "endTripTitle": "End this trip?",
+    "endTripBody": "Only do this when the driver’s phone cannot finish the trip. The bus location stops being shared.",
+    "endTripConfirm": "Yes, end it"
   },
   "driver": {
     "title": "Today",
@@ -400,7 +404,19 @@
       "keep": "Keep my order",
       "changed": "You changed the stop order (saves about {min} min).",
       "reset": "Back to the planned order"
-    }
+    },
+    "notOnBus": "Did not come on the bus",
+    "arrivedSchool": "Arrived at school",
+    "arrivedHint": "Press when the bus is at the school.",
+    "farFromSchool": "Get within 100 m of the school to finish.",
+    "autoFinishing": "At the school: the trip finishes by itself in {seconds} s",
+    "journeyFinished": "Journey finished",
+    "journeyFinishedBody": "Every child is home. The trip has ended.",
+    "markAllFirst": "{count, plural, one {# child is} other {# children are}} not marked yet. Mark every child before you finish.",
+    "reminderTitle": "Trip still running",
+    "reminderBody": "Open Rêga Bus: you still need to finish the journey.",
+    "notifyAsk": "Allow notifications so the app can remind you to finish the trip.",
+    "notifyAllow": "Allow reminders"
   },
   "parent": {
     "title": "My children",
@@ -565,7 +581,11 @@
     "pinLocked": "Too many wrong tries. Try again in {minutes} minutes.",
     "homeOutsideArea": "This place is outside the area the school’s buses serve.",
     "homeParentOnly": "Only the parent can set the home, with their own phone.",
-    "areaInvalid": "Choose a centre and a size between 1 and 60 km."
+    "areaInvalid": "Choose a centre and a size between 1 and 60 km.",
+    "schoolOutsideArea": "The school must be inside the area your buses serve.",
+    "schoolPinOutsideCircle": "The school would be outside this circle. Make the circle include the school.",
+    "tripNotRunning": "This trip is not running any more.",
+    "stopsOpen": "Every child must be marked before the trip can end."
   },
   "share": {
     "copy": "Copy",
@@ -610,7 +630,8 @@
     "blockedRoad": "Blocked road",
     "livePin": "Live: the pin follows your phone. If it is not on your house, drag it there.",
     "accuracyOk": "Good enough. Check the pin is on your house.",
-    "precise": "Your phone gives only a rough place. Turn on “Precise location” for this browser in the phone settings."
+    "precise": "Your phone gives only a rough place. Turn on “Precise location” for this browser in the phone settings.",
+    "school": "School"
   },
   "password": {
     "title": "Password",
@@ -1135,5 +1156,20 @@
     "openTitle": "Then open the app",
     "openBody": "Close this page. Open Rêga Bus from your home screen and log in with your phone number and the PIN you just chose.",
     "continueBrowser": "I can’t install it: continue in the browser"
+  },
+  "schoolPlace": {
+    "title": "School location",
+    "hint": "Put the pin on the school gate. Drivers, parents and admins see it on their maps. It must be inside your service area.",
+    "tapHint": "Tap the map or drag the pin to the school.",
+    "save": "Save school location",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "mapLabel": "Map of the school location",
+    "outside": "This place is outside your service area. Move the pin inside the circle.",
+    "notSet": "Not set",
+    "tile": "Set",
+    "missingTitle": "School location not set",
+    "missingBody": "Set the school’s location so drivers can finish trips at the school and everyone sees it on the map.",
+    "missingAction": "Set school location"
   }
 }

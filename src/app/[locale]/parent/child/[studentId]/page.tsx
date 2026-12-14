@@ -35,9 +35,10 @@ export default async function ChildPage({ params }: { params: Params }) {
   const back = { href: '/parent', label: t('common.back') };
 
   const supabase = await createServerSupabase();
-  const [{ data: rows, error }, { data: live, error: liveError }] = await Promise.all([
+  const [{ data: rows, error }, { data: live, error: liveError }, { data: placeRows }] = await Promise.all([
     supabase.rpc('parent_children'),
     supabase.rpc('parent_child_live', { p_student_id: studentId }),
+    supabase.rpc('school_place'),
   ]);
   if (error) {
     return (
@@ -71,6 +72,7 @@ export default async function ChildPage({ params }: { params: Params }) {
         today={day.status}
         next={day.next}
         fallbackCenter={ERBIL}
+        school={placeRows?.[0] ?? null}
       />
     </AppShell>
   );

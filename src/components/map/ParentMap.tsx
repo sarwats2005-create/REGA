@@ -11,6 +11,7 @@ import { MapControls } from './MapControls';
 import { MapFrame } from './MapFrame';
 import { useMap } from './useMap';
 import { useMyLocation } from './useMyLocation';
+import { useSchoolMarker } from './useSchoolMarker';
 
 const ROAD = 'rega-parent-road';
 
@@ -74,6 +75,7 @@ export function ParentMap({
   road = null,
   onUserMove,
   onFollowBus,
+  school,
 }: {
   home: LatLng | null;
   bus: LatLng | null;
@@ -93,10 +95,12 @@ export function ParentMap({
   onUserMove?: () => void;
   /** The "show the bus" map button was pressed (start following). */
   onFollowBus?: () => void;
+  school?: LatLng | null;
 }) {
   const t = useTranslations('map');
   const containerRef = useRef<HTMLDivElement>(null);
   const { map, lib, failed, look, setLook, styleKey } = useMap(containerRef, { center: bus ?? home ?? fallbackCenter, zoom: bus || home ? 15 : 12 });
+  useSchoolMarker(map, lib, school);
   const homeMarker = useRef<Marker | null>(null);
   const busMarker = useRef<Marker | null>(null);
   /** Where the bus is drawn right now (part-way through a glide). */

@@ -4,6 +4,9 @@ import { get, update } from 'idb-keyval';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, TripEventType } from '@/types/database';
 
+/** Why the driver's phone ends the trip (the database refuses until every child is done). */
+export type DriverEndReason = 'driver' | 'school_arrival' | 'school_auto';
+
 // The driver's "outbox", saved on the phone (IndexedDB). Every bus position, every
 // Picked up / Absent / Dropped off and the End trip go in here first, then are sent.
 // With no internet they wait here (even if the app is closed) and are sent when it is back.
@@ -34,7 +37,8 @@ export type QueueItem =
       /** Not sent before this time (ms): the 10-second Undo window. */
       sendAfter: number;
     }
-  | { id: string; kind: 'end'; tripId: string };
+  /** `reason` (migration 0025): driver, school_arrival (the button) or school_auto (1 minute at the school). Older items have none. */
+  | { id: string; kind: 'end'; tripId: string; reason?: DriverEndReason };
 
 export type EventItem = Extract<QueueItem, { kind: 'event' }>;
 
@@ -145,7 +149,7 @@ async function send(supabase: Client, item: QueueItem): Promise<Outcome> {
             p_at: item.at,
             p_event_id: item.id,
           })
-        : await supabase.rpc('driver_end_trip', { p_trip_id: item.tripId });
+        : await supabase.rpc('driver_end_trip', { p_trip_id: item.tripId, p_reason: item.reason ?? 'driver' });
   return classify(error);
 }
 

@@ -221,7 +221,11 @@
     "attention": "Dikkat edilecekler",
     "noGpsItem": "{route}: yeni servis konumu yok",
     "lateItem": "{route} başlamadı ({time})",
-    "orderChanged": "Şoför durak sırasını saat {time} itibarıyla değiştirdi (yaklaşık {min} dk kazandırır)."
+    "orderChanged": "Şoför durak sırasını saat {time} itibarıyla değiştirdi (yaklaşık {min} dk kazandırır).",
+    "endTrip": "Seferi bitir",
+    "endTripTitle": "Bu sefer bitirilsin mi?",
+    "endTripBody": "Bunu yalnızca şoförün telefonu seferi bitiremiyorsa yapın. Otobüsün konumu artık paylaşılmaz.",
+    "endTripConfirm": "Evet, bitir"
   },
   "driver": {
     "title": "Bugün",
@@ -400,7 +404,19 @@
       "keep": "Sıramı koru",
       "changed": "Durak sırasını değiştirdiniz (yaklaşık {min} dk kazandırır).",
       "reset": "Planlanan sıraya dön"
-    }
+    },
+    "notOnBus": "Otobüsle dönmedi",
+    "arrivedSchool": "Okula vardım",
+    "arrivedHint": "Otobüs okula varınca basın.",
+    "farFromSchool": "Bitirmek için okula 100 m kadar yaklaşın.",
+    "autoFinishing": "Okuldasınız: sefer {seconds} sn içinde kendiliğinden biter",
+    "journeyFinished": "Sefer bitti",
+    "journeyFinishedBody": "Bütün çocuklar evde. Sefer sona erdi.",
+    "markAllFirst": "{count, plural, one {# çocuk} other {# çocuk}} henüz işaretlenmedi. Bitirmeden önce her çocuğu işaretleyin.",
+    "reminderTitle": "Sefer hâlâ devam ediyor",
+    "reminderBody": "Rêga Bus’ı açın: seferi hâlâ bitirmeniz gerekiyor.",
+    "notifyAsk": "Uygulamanın seferi bitirmeyi hatırlatabilmesi için bildirimlere izin verin.",
+    "notifyAllow": "Hatırlatmalara izin ver"
   },
   "parent": {
     "title": "Çocuklarım",
@@ -565,7 +581,11 @@
     "pinLocked": "Çok fazla yanlış deneme. {minutes} dakika sonra tekrar deneyin.",
     "homeOutsideArea": "Bu yer okul servislerinin hizmet alanının dışında.",
     "homeParentOnly": "Evi yalnızca veli kendi telefonuyla belirleyebilir.",
-    "areaInvalid": "1 ile 60 km arasında bir merkez ve boyut seçin."
+    "areaInvalid": "1 ile 60 km arasında bir merkez ve boyut seçin.",
+    "schoolOutsideArea": "Okul, otobüslerinizin hizmet verdiği bölgenin içinde olmalı.",
+    "schoolPinOutsideCircle": "Okul bu dairenin dışında kalır. Daireyi okulu içine alacak şekilde ayarlayın.",
+    "tripNotRunning": "Bu sefer artık devam etmiyor.",
+    "stopsOpen": "Sefer bitmeden önce her çocuk işaretlenmeli."
   },
   "share": {
     "copy": "Kopyala",
@@ -610,7 +630,8 @@
     "blockedRoad": "Kapalı yol",
     "livePin": "Canlı: işaret telefonunuzu izliyor. Evinizin üzerinde değilse oraya sürükleyin.",
     "accuracyOk": "Yeterince iyi. İşaretin evinizin üzerinde olduğunu kontrol edin.",
-    "precise": "Telefonunuz yalnızca yaklaşık bir yer veriyor. Telefon ayarlarında bu tarayıcı için “Hassas konum”u açın."
+    "precise": "Telefonunuz yalnızca yaklaşık bir yer veriyor. Telefon ayarlarında bu tarayıcı için “Hassas konum”u açın.",
+    "school": "Okul"
   },
   "password": {
     "title": "Şifre",
@@ -1135,5 +1156,20 @@
     "openTitle": "Sonra uygulamayı açın",
     "openBody": "Bu sayfayı kapatın. Rêga Bus’ı ana ekranınızdan açın ve telefon numaranız ile az önce seçtiğiniz PIN ile giriş yapın.",
     "continueBrowser": "Yükleyemiyorum: tarayıcıda devam et"
+  },
+  "schoolPlace": {
+    "title": "Okul konumu",
+    "hint": "İğneyi okul kapısına koyun. Şoförler, veliler ve yöneticiler haritalarında görür. Hizmet bölgesinin içinde olmalı.",
+    "tapHint": "Haritaya dokunun veya iğneyi okula sürükleyin.",
+    "save": "Okul konumunu kaydet",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi",
+    "mapLabel": "Okul konumu haritası",
+    "outside": "Bu yer hizmet bölgesinin dışında. İğneyi dairenin içine taşıyın.",
+    "notSet": "Ayarlanmadı",
+    "tile": "Ayarlandı",
+    "missingTitle": "Okul konumu ayarlanmadı",
+    "missingBody": "Şoförlerin seferleri okulda bitirebilmesi ve herkesin haritada görmesi için okulun konumunu ayarlayın.",
+    "missingAction": "Okul konumunu ayarla"
   }
 }
