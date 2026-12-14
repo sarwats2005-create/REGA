@@ -47,7 +47,7 @@ interface Focus {
 
 /**
  * Parent home. On top, ONE big card for the child whose trip matters now (live minutes while the
- * bus comes, else the next trip time). Under it, a short list of all own children.
+ * bus comes, else the next trip time). Under it, the list of all own children (always, even one).
  * Data: parent_children (own children only) and parent_child_live for the running child.
  */
 export default async function ParentHome({ params }: { params: Promise<{ locale: string }> }) {
@@ -114,7 +114,8 @@ export default async function ParentHome({ params }: { params: Promise<{ locale:
         <>
           <FocusHero focus={focus} />
 
-          {children.length > 1 ? (
+          {/* Always listed, even one child (owner 2026-12-14): a parent must see their child plainly. */}
+          {children.length > 0 ? (
             <section className="flex flex-col gap-2">
               <h2 className="lab">{t('parent.yourChildren')}</h2>
               <ul className="surface overflow-hidden">
