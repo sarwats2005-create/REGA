@@ -133,6 +133,14 @@ it is only a suggestion until the driver accepts it, and the accepted order is s
   last 3 h through `driver_road_reports`; deleted after 30 days by `cleanup_old_data`). Google Maps link stays as a backup.
   A web app cannot track GPS with the screen off or the app in the background (platform limit): Wake Lock + the paused
   notice stay; background tracking would need a native wrapper, which the owner has not approved.
+- School pin + trip end (owner 2026-12-14, migration 0025, applied to Frankfurt 2026-12-14): `schools.school_point`, set ONLY by
+  `admin_set_school_point` (own school, refused outside the service circle `outside_area`; the circle can't move away from it,
+  `school_outside_area`), read by everyone of that school with `school_place()`. A trip ends only when every child is done
+  (morning: picked up/absent, afternoon: dropped off/absent; `trip_open_stops`, service_role only): `driver_end_trip(p_reason
+  driver|school_arrival|school_auto)` refuses `stops_open` (P0001), is quiet on an already ended trip; the last afternoon
+  drop-off finishes the trip itself (`end_reason` last_drop); `admin_end_trip` closes a stuck trip of the admin's own school.
+  The live DB now has a real school, so `scripts/lib/guard.ts` stops the privacy test there: it needs a test project in
+  `.env.test.local`. 0025 was checked on live read-only (grants) only; the new privacy checks have NOT run yet.
 - Parent road line: `GET /api/parent/route?student=` reads `parent_child_live` with the parent's own login and returns
   ONLY the line bus → own home (no stops, no other homes); empty once picked up / dropped off / absent. Asked at most
   once a minute and only after the bus moved 300 m. Full-screen map = `.map-box-full`.

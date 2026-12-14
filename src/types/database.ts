@@ -3,6 +3,8 @@
 // regenerate this file with:  npm run db:types
 // (then keep the helper types at the bottom).
 
+/** How a trip ended (migration 0025). */
+export type TripEndReason = 'driver' | 'school_arrival' | 'school_auto' | 'last_drop' | 'admin';
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type UserRole = 'owner' | 'admin' | 'driver' | 'parent';
@@ -40,6 +42,8 @@ export type Database = {
           /** The area the buses serve: a circle (migration 0022). Read it with school_service_area(). */
           service_center: unknown;
           service_radius_m: number;
+          /** The school building (migration 0025), inside the circle. Read it with school_place(). */
+          school_point: unknown | null;
           created_at: string;
         };
         Insert: {
@@ -55,6 +59,7 @@ export type Database = {
           school_end?: string;
           service_center?: unknown;
           service_radius_m?: number;
+          school_point?: unknown | null;
           created_at?: string;
         };
         Update: {
@@ -70,6 +75,7 @@ export type Database = {
           school_end?: string;
           service_center?: unknown;
           service_radius_m?: number;
+          school_point?: unknown | null;
           created_at?: string;
         };
         Relationships: [];
@@ -238,6 +244,8 @@ export type Database = {
           stop_order: string[] | null;
           stop_order_at: string | null;
           stop_order_saved_s: number | null;
+          /** How the trip ended (migration 0025); null = older trips / 4-hour clean-up. */
+          end_reason: TripEndReason | null;
           created_at: string;
         };
         Insert: {
@@ -252,6 +260,7 @@ export type Database = {
           stop_order?: string[] | null;
           stop_order_at?: string | null;
           stop_order_saved_s?: number | null;
+          end_reason?: TripEndReason | null;
           created_at?: string;
         };
         Update: {
@@ -266,6 +275,7 @@ export type Database = {
           stop_order?: string[] | null;
           stop_order_at?: string | null;
           stop_order_saved_s?: number | null;
+          end_reason?: TripEndReason | null;
           created_at?: string;
         };
         Relationships: [];
@@ -653,7 +663,8 @@ export type Database = {
         }[];
       };
       driver_start_trip: { Args: { p_route_id: string }; Returns: string };
-      driver_end_trip: { Args: { p_trip_id: string }; Returns: undefined };
+      driver_end_trip: { Args: { p_trip_id: string; p_reason?: 'driver' | 'school_arrival' | 'school_auto' }; Returns: undefined };
+      admin_end_trip: { Args: { p_trip_id: string }; Returns: undefined };
       driver_trip_stops: {
         Args: { p_trip_id: string };
         Returns: {
@@ -817,6 +828,8 @@ export type Database = {
       // Migration 0022: only the parent sets the home, inside the school's service area.
       admin_set_service_area: { Args: { p_lat: number; p_lng: number; p_radius_m: number }; Returns: undefined };
       school_service_area: { Args: NoArgs; Returns: { lat: number; lng: number; radius_m: number }[] };
+      admin_set_school_point: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
+      school_place: { Args: NoArgs; Returns: { lat: number; lng: number }[] };
       parent_set_home: { Args: { p_lat: number; p_lng: number }; Returns: number };
       parent_home: {
         Args: NoArgs;

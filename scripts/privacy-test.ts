@@ -379,8 +379,24 @@ async function mainChecks(today: string): Promise<void> {
     // ════════════════ 3. Trip finished ════════════════
     section('Trip finished');
     {
-      const { error } = await driver.rpc('driver_end_trip', { p_trip_id: tripId });
-      check('Driver can end the trip', !error, error?.message);
+      // Migration 0025: a trip ends only when every child is done (morning: picked up or absent).
+      const open = await driver.rpc('driver_end_trip', { p_trip_id: tripId });
+      check('Driver cannot end the trip while children are not marked', Boolean(open.error?.message.includes('stops_open')), open.error?.message ?? 'ended');
+      const { error: adminBEnd } = await adminB.rpc('admin_end_trip', { p_trip_id: tripId });
+      check('School B admin cannot end a School A trip', Boolean(adminBEnd));
+      const { error: parentEnd } = await parentA.client.rpc('admin_end_trip', { p_trip_id: tripId });
+      check('Parent A cannot end a trip', Boolean(parentEnd));
+      const { error: parentDriverEnd } = await parentA.client.rpc('driver_end_trip', { p_trip_id: tripId });
+      check('Parent A cannot end the driver’s trip', Boolean(parentDriverEnd));
+      for (const id of [S.student1, S.student2, S.student3, S.student4]) {
+        await driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: id, p_type: 'absent' });
+      }
+      const { error } = await driver.rpc('driver_end_trip', { p_trip_id: tripId, p_reason: 'school_arrival' });
+      check('Driver can end the trip once every child is marked', !error, error?.message);
+      const { data: ended } = await service.from('trips').select('status, end_reason').eq('id', tripId).single();
+      check('The trip records how it ended', ended?.status === 'finished' && ended?.end_reason === 'school_arrival', JSON.stringify(ended));
+      const { error: again } = await driver.rpc('driver_end_trip', { p_trip_id: tripId });
+      check('Ending an already ended trip again is accepted quietly (offline retry)', !again, again?.message);
       const { data } = await parentA.client.rpc('parent_child_live', { p_student_id: S.student1 });
       check('Parent A sees NO bus position after the trip ends', data?.[0]?.bus_lat == null, 'bus position was returned');
       const { data: listen } = await parentA.client.rpc('can_listen_trip', { p_topic: `trip:${tripId}` });
@@ -416,6 +432,12 @@ async function mainChecks(today: string): Promise<void> {
         error?.message ?? `kept ${left?.length}`,
       );
     }
+
+    // ════════════════ School pin, afternoon auto-finish, admin End trip (migration 0025) ════════════════
+    await service.from('trips').delete().eq('id', tripId);
+    tripId = null;
+    await schoolPlaceChecks({ adminA, adminB, parentA: parentA.client, driver, anon });
+    await tripEndChecks({ adminA, driver });
 
     // ════════════════ Driver PIN lock (T-09) ════════════════
     section('Driver PIN lock');
@@ -456,6 +478,107 @@ async function mainChecks(today: string): Promise<void> {
 
   console.log(failures === 0 ? '\n✓ ALL PRIVACY CHECKS PASSED\n' : `\n✗ ${failures} PRIVACY CHECK(S) FAILED. Do not go live.\n`);
   process.exitCode = failures === 0 ? 0 : 1;
+}
+
+/**
+ * Migration 0025: the school pin. Only a school's own admin sets it, only inside the service circle; the circle can
+ * no longer be moved away from it; everyone of that school reads it, nobody else. School A is the owner's real
+ * school, so its pin and circle are put back exactly as they were.
+ */
+async function schoolPlaceChecks(who: { adminA: Client; adminB: Client; parentA: Client; driver: Client; anon: Client }): Promise<void> {
+  section('School pin (migration 0025)');
+  const { data: before } = await service.from('schools').select('school_point, service_center, service_radius_m').eq('id', IDS.schoolA).single();
+  const { data: beforeB } = await service.from('schools').select('school_point').eq('id', IDS.schoolB).single();
+  try {
+    const { data: area } = await who.adminA.rpc('school_service_area');
+    const center = area?.[0];
+    if (!center) throw new Error('School A has no service area');
+    // About 1 km north of the circle's middle: inside any circle (1 km is the smallest allowed).
+    const inside = { p_lat: center.lat + 0.005, p_lng: center.lng };
+    const far = { p_lat: center.lat + 1, p_lng: center.lng };
+
+    const out = await who.adminA.rpc('admin_set_school_point', far);
+    check('Admin cannot put the school pin outside the service circle', Boolean(out.error?.message.includes('outside_area')), out.error?.message ?? 'saved');
+    const ok = await who.adminA.rpc('admin_set_school_point', inside);
+    check('Admin A can set their own school pin inside the circle', !ok.error, ok.error?.message);
+
+    const { data: setA } = await service.from('schools').select('school_point').eq('id', IDS.schoolA).single();
+    const elsewhere = { p_lat: inside.p_lat + 0.002, p_lng: inside.p_lng + 0.002 };
+    for (const [name, client] of [
+      ['School B admin', who.adminB],
+      ['Parent A', who.parentA],
+      ['Driver', who.driver],
+      ['Logged-out visitor', who.anon],
+    ] as const) {
+      const { error } = await client.rpc('admin_set_school_point', elsewhere);
+      const { data: after } = await service.from('schools').select('school_point').eq('id', IDS.schoolA).single();
+      // School B admin may set School B's own pin (that is allowed); it must never move School A's.
+      const refused = name === 'School B admin' || Boolean(error);
+      check(`${name} cannot change School A’s pin`, refused && after?.school_point === setA?.school_point, error?.message);
+    }
+    // School B admin's call can only ever touch School B: put School B back.
+    await service.from('schools').update({ school_point: beforeB?.school_point ?? null }).eq('id', IDS.schoolB);
+
+    const near = (rows: { lat: number; lng: number }[] | null) =>
+      (rows ?? []).length === 1 && Math.abs((rows?.[0]?.lat ?? 0) - inside.p_lat) < 1e-6 && Math.abs((rows?.[0]?.lng ?? 0) - inside.p_lng) < 1e-6;
+    const { data: p, error: pe } = await who.parentA.rpc('school_place');
+    check('Parent A sees their own school’s pin', !pe && near(p), pe?.message);
+    const { data: d, error: de } = await who.driver.rpc('school_place');
+    check('The driver sees their own school’s pin', !de && near(d), de?.message);
+    const { data: b } = await who.adminB.rpc('school_place');
+    check('School B admin does NOT see School A’s pin', !near(b));
+    const { error: ae } = await who.anon.rpc('school_place');
+    check('Logged-out visitor cannot read a school pin', Boolean(ae));
+
+    const moved = await who.adminA.rpc('admin_set_service_area', { p_lat: center.lat + 2, p_lng: center.lng, p_radius_m: 5000 });
+    check('The circle cannot be moved away from the school pin', Boolean(moved.error?.message.includes('school_outside_area')), moved.error?.message ?? 'moved');
+  } finally {
+    await service
+      .from('schools')
+      .update({ school_point: before?.school_point ?? null, service_center: before?.service_center, service_radius_m: before?.service_radius_m })
+      .eq('id', IDS.schoolA);
+  }
+}
+
+/** Migration 0025: an afternoon trip finishes itself after the last drop-off; a school admin can end a stuck trip. */
+async function tripEndChecks(who: { adminA: Client; driver: Client }): Promise<void> {
+  section('When a trip ends (migration 0025)');
+  const today = todayBaghdad();
+  try {
+    await service.from('trips').delete().eq('route_id', ROUTE_A).eq('trip_date', today);
+    await service.from('routes').update({ type: 'afternoon', start_time: '13:30' }).eq('id', ROUTE_A);
+    const { data: tripId, error } = await who.driver.rpc('driver_start_trip', { p_route_id: ROUTE_A });
+    if (error || !tripId) throw new Error(`Driver could not start the afternoon trip: ${error?.message}`);
+    for (const id of [S.student1, S.student2, S.student3]) {
+      await who.driver.rpc('driver_mark_stop', { p_trip_id: tripId, p_student_id: id, p_type: 'absent' });
+    }
+    const { data: mid } = await service.from('trips').select('status').eq('id', tripId).single();
+    check('Afternoon trip keeps running while a child is still on the bus', mid?.status === 'running', mid?.status);
+    const eventId = crypto.randomUUID();
+    const last = { p_trip_id: tripId, p_student_id: S.student4, p_type: 'dropped_off' as const, p_event_id: eventId };
+    const drop = await who.driver.rpc('driver_mark_stop', last);
+    const { data: done } = await service.from('trips').select('status, end_reason').eq('id', tripId).single();
+    check(
+      'The last drop-off finishes the afternoon trip by itself',
+      !drop.error && done?.status === 'finished' && done?.end_reason === 'last_drop',
+      drop.error?.message ?? JSON.stringify(done),
+    );
+    const retry = await who.driver.rpc('driver_mark_stop', last);
+    check('The last drop-off sent again (offline retry) is accepted', !retry.error, retry.error?.message);
+
+    await service.from('trips').delete().eq('id', tripId);
+    await service.from('routes').update({ type: 'morning', start_time: '07:00' }).eq('id', ROUTE_A);
+    const { data: stuck } = await who.driver.rpc('driver_start_trip', { p_route_id: ROUTE_A });
+    if (!stuck) throw new Error('Driver could not start the stuck-trip test');
+    const end = await who.adminA.rpc('admin_end_trip', { p_trip_id: stuck });
+    const { data: closed } = await service.from('trips').select('status, end_reason').eq('id', stuck).single();
+    check('School A admin can end a stuck trip of their own school', !end.error && closed?.status === 'finished' && closed?.end_reason === 'admin', end.error?.message);
+    const twice = await who.adminA.rpc('admin_end_trip', { p_trip_id: stuck });
+    check('Ending a finished trip again tells the admin it is not running', Boolean(twice.error?.message.includes('trip_not_running')), twice.error?.message);
+  } finally {
+    await service.from('trips').delete().eq('route_id', ROUTE_A).eq('trip_date', today);
+    await service.from('routes').update({ type: 'morning', start_time: '07:00' }).eq('id', ROUTE_A);
+  }
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
