@@ -438,6 +438,7 @@ async function mainChecks(today: string): Promise<void> {
     tripId = null;
     await schoolPlaceChecks({ adminA, adminB, parentA: parentA.client, driver, anon });
     await tripEndChecks({ adminA, driver });
+    await twoTripChecks({ adminA, adminB, parentA: parentA.client, parentAId: parentA.userId, driver, anon });
     await driverReminderChecks({ parentA: parentA.client, driver, anon });
 
     // ════════════════ Driver PIN lock (T-09) ════════════════
@@ -608,6 +609,174 @@ async function tripEndChecks(who: { adminA: Client; driver: Client }): Promise<v
   } finally {
     await service.from('trips').delete().eq('route_id', ROUTE_A).eq('trip_date', today);
     await service.from('routes').update({ type: 'morning', start_time: '07:00' }).eq('id', ROUTE_A);
+  }
+}
+
+/** A throw-away afternoon driver for School A (fake number, deleted at the end). */
+const PM_DRIVER_PHONE = '+9647500000088';
+const PM_DRIVER_PIN = '4321';
+
+async function dropPmDriver(): Promise<void> {
+  const { data: profile } = await service.from('profiles').select('id').eq('role', 'driver').eq('phone', PM_DRIVER_PHONE).maybeSingle();
+  if (profile) {
+    await service.from('routes').update({ pm_driver_id: null }).eq('pm_driver_id', profile.id);
+    await service.from('profiles').delete().eq('id', profile.id);
+    await service.auth.admin.deleteUser(profile.id);
+  }
+}
+
+/**
+ * Migration 0028: every route does a morning and an afternoon trip. Who sees which trip ("morning only" children,
+ * another afternoon driver), the afternoon order, the 2-hour end, and "Completed for today".
+ */
+async function twoTripChecks(who: { adminA: Client; adminB: Client; parentA: Client; parentAId: string; driver: Client; anon: Client }): Promise<void> {
+  section('Two trips a day: morning + afternoon (migration 0028)');
+  const today = todayBaghdad();
+  const kids = [S.student1, S.student2, S.student3, S.student4];
+  const statusOf = async (client: Client) => {
+    const { data, error } = await client.rpc('route_day_status', {});
+    return { row: (data ?? []).find((r) => r.route_id === ROUTE_A), error, count: (data ?? []).length };
+  };
+  await dropPmDriver();
+  try {
+    await service.from('trips').delete().eq('route_id', ROUTE_A).eq('trip_date', today);
+    await service.from('routes').update({ type: 'morning', start_time: '07:00', pm_driver_id: null, pm_bus_id: null }).eq('id', ROUTE_A);
+    await service.from('route_stops').update({ rides: 'both', pm_order: null }).eq('route_id', ROUTE_A);
+
+    const { data: route } = await service.from('routes').select('afternoon_start').eq('id', ROUTE_A).single();
+    check('A new route gets an afternoon start by itself', Boolean(route?.afternoon_start), route?.afternoon_start);
+
+    // ── morning trip ──
+    const { data: morning, error: mErr } = await who.driver.rpc('driver_start_trip', { p_route_id: ROUTE_A, p_leg: 'morning' });
+    if (mErr || !morning) throw new Error(`Driver could not start the morning trip: ${mErr?.message}`);
+    for (const id of kids) await who.driver.rpc('driver_mark_stop', { p_trip_id: morning, p_student_id: id, p_type: 'absent' });
+    const endM = await who.driver.rpc('driver_end_trip', { p_trip_id: morning });
+    check('The driver ends the morning trip when every child is marked', !endM.error, endM.error?.message);
+    const afterMorning = await statusOf(who.adminA);
+    check(
+      'After the morning trip only, the route is NOT completed for today',
+      afterMorning.row?.morning_status === 'finished' && afterMorning.row?.afternoon_status === null && afterMorning.row?.completed === false,
+      afterMorning.error?.message ?? JSON.stringify(afterMorning.row),
+    );
+
+    // ── "morning only" child + afternoon order ──
+    const rides = await who.adminA.from('route_stops').update({ rides: 'morning' }).eq('route_id', ROUTE_A).eq('student_id', S.student2).select('rides');
+    check('School A admin can mark a child "morning only"', !rides.error && rides.data?.[0]?.rides === 'morning', rides.error?.message);
+    const ridesB = await who.adminB.from('route_stops').update({ rides: 'afternoon' }).eq('route_id', ROUTE_A).select('rides');
+    check('School B admin cannot change who rides on a School A route', (ridesB.data ?? []).length === 0);
+
+    const { data: afternoon, error: aErr } = await who.driver.rpc('driver_start_trip', { p_route_id: ROUTE_A, p_leg: 'afternoon' });
+    if (aErr || !afternoon) throw new Error(`Driver could not start the afternoon trip: ${aErr?.message}`);
+    check('Morning and afternoon are two separate trips', afternoon !== morning);
+    const { data: pmStops } = await who.driver.rpc('driver_trip_stops', { p_trip_id: afternoon });
+    const pmIds = (pmStops ?? []).map((s) => s.student_id);
+    check(
+      'Afternoon list: without the "morning only" child, in reverse order',
+      JSON.stringify(pmIds) === JSON.stringify([S.student4, S.student3, S.student1]),
+      `${pmIds.length} stops`,
+    );
+    const onlyMorning = await who.driver.rpc('driver_mark_stop', { p_trip_id: afternoon, p_student_id: S.student2, p_type: 'absent' });
+    check('The driver cannot mark a "morning only" child on the afternoon trip', Boolean(onlyMorning.error));
+
+    const live2 = await who.parentA.rpc('parent_child_live', { p_student_id: S.student2 });
+    check('Parent of a "morning only" child does not see the afternoon bus', !live2.error && live2.data?.[0]?.trip_id === null, live2.error?.message);
+    const live1 = await who.parentA.rpc('parent_child_live', { p_student_id: S.student1 });
+    check(
+      'Parent of a child who rides home sees the afternoon trip',
+      !live1.error && live1.data?.[0]?.trip_id === afternoon && live1.data?.[0]?.route_type === 'afternoon',
+      live1.error?.message,
+    );
+
+    const badOrder = await who.adminA.rpc('admin_set_afternoon_order', { p_route_id: ROUTE_A, p_student_ids: kids });
+    check('The afternoon order must hold exactly the children who ride home', Boolean(badOrder.error?.message.includes('bad_order')), badOrder.error?.message);
+    const orderB = await who.adminB.rpc('admin_set_afternoon_order', { p_route_id: ROUTE_A, p_student_ids: [S.student1, S.student3, S.student4] });
+    check('School B admin cannot set a School A afternoon order', Boolean(orderB.error));
+    const orderA = await who.adminA.rpc('admin_set_afternoon_order', { p_route_id: ROUTE_A, p_student_ids: [S.student1, S.student3, S.student4] });
+    const { data: ordered } = await who.driver.rpc('driver_trip_stops', { p_trip_id: afternoon });
+    check(
+      'School A admin sets an afternoon order and the driver follows it',
+      !orderA.error && JSON.stringify((ordered ?? []).map((s) => s.student_id)) === JSON.stringify([S.student1, S.student3, S.student4]),
+      orderA.error?.message,
+    );
+    const resave = await who.adminA.rpc('admin_set_route_stops', { p_route_id: ROUTE_A, p_student_ids: kids });
+    const { data: kept } = await service.from('route_stops').select('rides').eq('route_id', ROUTE_A).eq('student_id', S.student2).single();
+    check('Saving the morning order again keeps "morning only"', !resave.error && kept?.rides === 'morning', resave.error?.message);
+
+    // ── another afternoon driver ──
+    const pmPassword = deriveDriverPassword(need('DRIVER_PIN_PEPPER'), PM_DRIVER_PHONE, PM_DRIVER_PIN);
+    const { data: made, error: makeErr } = await service.auth.admin.createUser({
+      email: driverEmail(PM_DRIVER_PHONE),
+      email_confirm: true,
+      password: pmPassword,
+      app_metadata: { kind: 'driver' },
+    });
+    if (makeErr || !made.user) throw new Error(`Could not make the afternoon test driver: ${makeErr?.message}`);
+    const pmDriverId = made.user.id;
+    const { error: profErr } = await service
+      .from('profiles')
+      .insert({ id: pmDriverId, school_id: IDS.schoolA, full_name: 'TEST PRIVACY PM DRIVER', phone: PM_DRIVER_PHONE, role: 'driver', locale: 'en' });
+    if (profErr) throw new Error(`Could not make the afternoon test driver profile: ${profErr.message}`);
+    const pmDriver = await loginWithPassword(driverEmail(PM_DRIVER_PHONE), pmPassword);
+
+    const notDriver = await who.adminA.from('routes').update({ pm_driver_id: who.parentAId }).eq('id', ROUTE_A).select('id');
+    check('Only a driver of the same school can be the afternoon driver', Boolean(notDriver.error));
+    const pmB = await who.adminB.from('routes').update({ pm_driver_id: pmDriverId }).eq('id', ROUTE_A).select('id');
+    check('School B admin cannot pick the afternoon driver of a School A route', (pmB.data ?? []).length === 0);
+    const pmA = await who.adminA.from('routes').update({ pm_driver_id: pmDriverId }).eq('id', ROUTE_A).select('id');
+    check('School A admin picks another driver for the afternoon', !pmA.error && (pmA.data ?? []).length === 1, pmA.error?.message);
+
+    const { data: oldDriverStops } = await who.driver.rpc('driver_trip_stops', { p_trip_id: afternoon });
+    check('The morning driver no longer sees the afternoon homes', (oldDriverStops ?? []).length === 0);
+    const oldMark = await who.driver.rpc('driver_mark_stop', { p_trip_id: afternoon, p_student_id: S.student1, p_type: 'absent' });
+    check('The morning driver cannot mark children on the afternoon trip', Boolean(oldMark.error));
+    const { data: pmMorning } = await pmDriver.rpc('driver_trip_stops', { p_trip_id: morning });
+    check('The afternoon driver does not see the morning trip', (pmMorning ?? []).length === 0);
+    const { data: pmSees } = await pmDriver.rpc('driver_trip_stops', { p_trip_id: afternoon });
+    check('The afternoon driver sees the afternoon homes', (pmSees ?? []).length === 3, `${pmSees?.length ?? 0} stops`);
+
+    for (const id of [S.student1, S.student3, S.student4]) {
+      await pmDriver.rpc('driver_mark_stop', { p_trip_id: afternoon, p_student_id: id, p_type: 'absent' });
+    }
+    const { data: pmDone } = await service.from('trips').select('status, end_reason').eq('id', afternoon).single();
+    check('The last child marked finishes the afternoon trip', pmDone?.status === 'finished' && pmDone?.end_reason === 'last_drop', JSON.stringify(pmDone));
+
+    // ── completed for today: who sees it ──
+    const done = await statusOf(who.adminA);
+    check('Both trips finished → School A admin sees "Completed for today"', done.row?.completed === true, done.error?.message ?? JSON.stringify(done.row));
+    check('The morning driver sees their route\'s day', (await statusOf(who.driver)).row?.completed === true);
+    check('The afternoon driver sees their route\'s day', (await statusOf(pmDriver)).row?.completed === true);
+    check('School B admin does not see School A routes', (await statusOf(who.adminB)).row === undefined);
+    const parentStatus = await statusOf(who.parentA);
+    check('A parent sees no route list', parentStatus.count === 0);
+    const anonStatus = await statusOf(who.anon);
+    check('Not logged in sees no route list', anonStatus.count === 0);
+
+    // ── 2-hour end ──
+    await service.from('trips').delete().eq('route_id', ROUTE_A).eq('trip_date', today);
+    const long = new Date(Date.now() - 130 * 60_000).toISOString();
+    const short = new Date(Date.now() - 30 * 60_000).toISOString();
+    const { data: made2, error: insErr } = await service
+      .from('trips')
+      .insert([
+        { route_id: ROUTE_A, school_id: IDS.schoolA, trip_date: today, leg: 'morning', status: 'running', started_at: long },
+        { route_id: ROUTE_A, school_id: IDS.schoolA, trip_date: today, leg: 'afternoon', status: 'running', started_at: short },
+      ])
+      .select('id, leg');
+    if (insErr) throw new Error(`Could not make the 2-hour test trips: ${insErr.message}`);
+    const clean = await service.rpc('cleanup_old_data');
+    const { data: after } = await service.from('trips').select('leg, status, end_reason').in('id', (made2 ?? []).map((t) => t.id));
+    const m = (after ?? []).find((t) => t.leg === 'morning');
+    const a = (after ?? []).find((t) => t.leg === 'afternoon');
+    check('A trip running for more than 2 hours ends by itself', !clean.error && m?.status === 'finished' && m?.end_reason === 'auto_2h', clean.error?.message ?? JSON.stringify(m));
+    check('A trip running for 30 minutes keeps running', a?.status === 'running', JSON.stringify(a));
+    check('One trip still running → not completed', (await statusOf(who.adminA)).row?.completed === false);
+    await service.from('trips').update({ status: 'finished', ended_at: new Date().toISOString(), end_reason: 'auto_2h' }).eq('route_id', ROUTE_A).eq('leg', 'afternoon').eq('trip_date', today);
+    check('Trips ended by the clock count: completed for today', (await statusOf(who.adminA)).row?.completed === true);
+  } finally {
+    await service.from('trips').delete().eq('route_id', ROUTE_A).eq('trip_date', today);
+    await service.from('route_stops').update({ rides: 'both', pm_order: null }).eq('route_id', ROUTE_A);
+    await service.from('routes').update({ type: 'morning', start_time: '07:00', pm_driver_id: null, pm_bus_id: null }).eq('id', ROUTE_A);
+    await dropPmDriver();
   }
 }
 

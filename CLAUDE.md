@@ -20,6 +20,9 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
 - Home rule (owner 2026-12-13): migration 0022 applied to Frankfurt 2026-12-13, privacy test 289/289 there. Phase 2 screens:
   join link home step, /parent/home (Account → Change home location, PIN again; parents without a home are sent there),
   look-only home map on the student page, /admin/service-area (circle), import without home columns.
+- Two trips a day (owner 2026-12-16, `docs/plan-2026-12-16-two-trip-routes.md`): Phase 1 (database) DONE, migrations 0028 +
+  0029 applied to Frankfurt 2026-12-16; checked with `scripts/sql/smoke-0028.sql` (fake school, ONE transaction, rolled
+  back) 25/25. Phase 2 (screens) waits for the owner's "go".
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
@@ -165,8 +168,21 @@ it is only a suggestion until the driver accepts it, and the accepted order is s
   `trip_tick_state` / `trip_claim_eta` / `trip_alert_recipients` / `cleanup_old_data` are service_role only.
   Parents turn alerts on with `push_subscribe` (server action `src/lib/actions/push.ts`). VAPID keys are in
   `.env.local` and Vercel. Real push can't be tested in Playwright (no push service): test on a phone.
-- Clean-up: pg_cron job `rega-bus-cleanup` every 15 min runs `cleanup_old_data()` (positions > 30 days, trips
-  running > 4 h, old ETAs / lockouts / location links).
+- Clean-up: pg_cron job `rega-bus-cleanup` every 5 min runs `cleanup_old_data()` (positions > 30 days, trips running
+  > 2 h after their start end with `end_reason` auto_2h (owner 2026-12-16), old ETAs / lockouts / location links).
+- Two trips a day (owner 2026-12-16, migrations 0028 + 0029): EVERY route has a morning trip (homes → school) and an
+  afternoon trip (school → homes). `trips.leg` (morning|afternoon), one trip per route + leg + day; `routes.start_time` =
+  morning start, `afternoon_start`; `pm_bus_id` / `pm_driver_id` = afternoon bus / driver (null = same). "The trip's driver"
+  is ALWAYS `leg_driver_id(t.leg, …)` (functions, RLS, channel). `route_stops.rides` both|morning|afternoon: a child who
+  does not ride a leg is not on that trip (driver list, marks, alerts, the parent's bus, the channel). Afternoon order =
+  `route_stops.pm_order` (`admin_set_afternoon_order`) else the morning order reversed (`leg_stop_order`); stop lists
+  return stop_order 1, 2, 3 …. A morning absent child stays on the afternoon list (owner). `route_day_status(p_date)`:
+  "Completed for today" = every leg that has children is finished, for ANY reason (driver, last drop-off, admin,
+  auto_2h); owner all, admin own school, either-leg driver today only, parents none. `routes.type` is now only the default
+  leg for an app that sends none (`driver_start_trip(p_route_id, p_leg default null)`); old one-row-per-route lists
+  (`driver_today_routes`, `admin_today`, `admin_route_today`, `parent_children`) keep their columns until Phase 2.
+  `admin_set_route_stops` keeps `rides` / `pm_order`. The unmerged bus-backup Part 1 (branch
+  `claude/funny-brahmagupta-15272e`, migration 0027) touches the same functions: rebuild it on top of 0028/0029.
 - Supabase Realtime must be ENABLED for the project (only "public access" off). If the privacy test says
   "Parent A can join the private live bus channel" FAIL, check Supabase → Realtime settings first.
 - Vercel functions run in Frankfurt (`fra1`, `vercel.json`), next to the database (moved from Tokyo 2026-12, `docs/region-move.md`). `/api/health` = 200 when app + Supabase Auth answer (no data).

@@ -4,7 +4,9 @@
 // (then keep the helper types at the bottom).
 
 /** How a trip ended (migration 0025). */
-export type TripEndReason = 'driver' | 'school_arrival' | 'school_auto' | 'last_drop' | 'admin';
+export type TripEndReason = 'driver' | 'school_arrival' | 'school_auto' | 'last_drop' | 'admin' | 'auto_2h';
+/** Which trips of a route a child rides (migration 0028). */
+export type StopRides = 'both' | 'morning' | 'afternoon';
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type UserRole = 'owner' | 'admin' | 'driver' | 'parent';
@@ -198,6 +200,11 @@ export type Database = {
           bus_id: string | null;
           driver_id: string | null;
           start_time: string;
+          /** Afternoon trip start (0028); start_time = morning start. */
+          afternoon_start: string;
+          /** Afternoon bus / driver; null = same as the morning (0028). */
+          pm_bus_id: string | null;
+          pm_driver_id: string | null;
           active: boolean;
           created_at: string;
         };
@@ -209,6 +216,9 @@ export type Database = {
           bus_id?: string | null;
           driver_id?: string | null;
           start_time: string;
+          afternoon_start?: string;
+          pm_bus_id?: string | null;
+          pm_driver_id?: string | null;
           active?: boolean;
           created_at?: string;
         };
@@ -220,15 +230,18 @@ export type Database = {
           bus_id?: string | null;
           driver_id?: string | null;
           start_time?: string;
+          afternoon_start?: string;
+          pm_bus_id?: string | null;
+          pm_driver_id?: string | null;
           active?: boolean;
           created_at?: string;
         };
         Relationships: [];
       };
       route_stops: {
-        Row: { route_id: string; student_id: string; school_id: string; stop_order: number };
-        Insert: { route_id: string; student_id: string; school_id: string; stop_order: number };
-        Update: { route_id?: string; student_id?: string; school_id?: string; stop_order?: number };
+        Row: { route_id: string; student_id: string; school_id: string; stop_order: number; rides: StopRides; pm_order: number | null };
+        Insert: { route_id: string; student_id: string; school_id: string; stop_order: number; rides?: StopRides; pm_order?: number | null };
+        Update: { route_id?: string; student_id?: string; school_id?: string; stop_order?: number; rides?: StopRides; pm_order?: number | null };
         Relationships: [];
       };
       trips: {
@@ -237,6 +250,8 @@ export type Database = {
           route_id: string;
           school_id: string;
           trip_date: string;
+          /** morning = homes → school, afternoon = school → homes (0028). */
+          leg: RouteType;
           status: TripStatus;
           started_at: string | null;
           ended_at: string | null;
@@ -244,7 +259,7 @@ export type Database = {
           stop_order: string[] | null;
           stop_order_at: string | null;
           stop_order_saved_s: number | null;
-          /** How the trip ended (migration 0025); null = older trips / 4-hour clean-up. */
+          /** How the trip ended (0025; 'auto_2h' = ended by itself 2 h after the start, 0028); null = older trips. */
           end_reason: TripEndReason | null;
           driver_reminded_at: string | null;
           created_at: string;
@@ -254,6 +269,7 @@ export type Database = {
           route_id: string;
           school_id: string;
           trip_date: string;
+          leg?: RouteType;
           status?: TripStatus;
           started_at?: string | null;
           ended_at?: string | null;
@@ -270,6 +286,7 @@ export type Database = {
           route_id?: string;
           school_id?: string;
           trip_date?: string;
+          leg?: RouteType;
           status?: TripStatus;
           started_at?: string | null;
           ended_at?: string | null;
@@ -665,7 +682,26 @@ export type Database = {
           trip_status: TripStatus | null;
         }[];
       };
-      driver_start_trip: { Args: { p_route_id: string }; Returns: string };
+      driver_start_trip: { Args: { p_route_id: string; p_leg?: RouteType }; Returns: string };
+      route_day_status: {
+        Args: { p_date?: string };
+        Returns: {
+          route_id: string;
+          school_id: string;
+          route_name: string;
+          trip_date: string;
+          day_off: boolean;
+          morning_needed: boolean;
+          morning_trip_id: string | null;
+          morning_status: TripStatus | null;
+          morning_end_reason: TripEndReason | null;
+          afternoon_needed: boolean;
+          afternoon_trip_id: string | null;
+          afternoon_status: TripStatus | null;
+          afternoon_end_reason: TripEndReason | null;
+          completed: boolean;
+        }[];
+      };
       driver_end_trip: { Args: { p_trip_id: string; p_reason?: 'driver' | 'school_arrival' | 'school_auto' }; Returns: undefined };
       admin_end_trip: { Args: { p_trip_id: string }; Returns: undefined };
       driver_trip_stops: {
@@ -811,6 +847,7 @@ export type Database = {
         Returns: { student_id: string; parent_id: string; locale: AppLocale; subscription_id: string; subscription: Json }[];
       };
       admin_set_route_stops: { Args: { p_route_id: string; p_student_ids: string[] }; Returns: number };
+      admin_set_afternoon_order: { Args: { p_route_id: string; p_student_ids: string[] | null }; Returns: number };
       server_find_auth_user: { Args: { p_email: string | null; p_phone: string | null }; Returns: string | null };
       admin_mark_invited: { Args: { p_profile_id: string }; Returns: string };
       server_login_link_info: {
