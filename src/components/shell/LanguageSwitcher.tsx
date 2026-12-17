@@ -66,7 +66,7 @@ export function LanguageSwitcher({
             className={`btn btn-sm ${look}`}
           >
             <Globe02 aria-hidden size={20} className="flex-none" />
-            <span>{localeNames[locale]}</span>
+            <span className="language-name">{localeNames[locale]}</span>
             <span className="sr-only">· {t('language')}</span>
           </button>
         </AnimateIcon>

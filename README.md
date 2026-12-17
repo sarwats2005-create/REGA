@@ -9,6 +9,10 @@ see the audit in `docs/audit-2026-12-05.md` and the list at the end of this file
 
 ---
 
+## Vehicle GPS and fleet dashboard
+
+See the [FMC920 installation and operations guide](docs/FMC920.md) for migrations 0030 and 0031, Traccar, enrollment, privacy and pilot checks. The fleet extension requires migrations through 0031. Use Owner → Test an FMC920 for a private car test without creating a school or trip. Skip the separate experimental 0027 branch.
+
 ## First-time setup (about 30 minutes)
 
 You need: a computer with **Node.js 22 or newer**, a free **Supabase** account, and this folder.

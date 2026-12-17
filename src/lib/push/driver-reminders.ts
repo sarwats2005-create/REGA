@@ -18,9 +18,9 @@ import type { AppLocale } from '@/types/database';
 
 type Admin = ReturnType<typeof createAdminSupabase>;
 
-const MESSAGES: Record<AppLocale, typeof en> = { ckb, ar, en, tr };
+export const MESSAGES: Record<AppLocale, typeof en> = { ckb, ar, en, tr };
 
-const subscriptionShape = z.object({
+export const subscriptionShape = z.object({
   endpoint: z.url(),
   keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
 });

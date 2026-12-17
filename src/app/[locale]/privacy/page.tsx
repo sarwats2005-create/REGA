@@ -23,7 +23,7 @@ import { AppShell } from '@/components/shell/AppShell';
 import { IconTile, type Tone } from '@/components/ui/Card';
 import { localeFromParams } from '@/i18n/params';
 
-const UPDATED = new Date('2026-12-06T00:00:00Z');
+const UPDATED = new Date('2026-12-17T00:00:00Z');
 
 type Icon = ComponentType<{ className?: string }>;
 /** The six promises, each with a picture that says what it is about. Colour = meaning. */

@@ -19,6 +19,7 @@ export interface AdminBus extends LatLng {
   id: string;
   label: string;
   stale: boolean;
+  heading?: number;
 }
 
 /**
@@ -57,7 +58,7 @@ export function AdminLiveMap({
         // The bus icon is the marker; the route name hangs under it (CSS .map-tag).
         const element = document.createElement('div');
         element.className = 'map-bus';
-        element.innerHTML = BUS_SVG;
+        element.innerHTML = '<span class="map-bus-arrow" hidden></span>' + BUS_SVG;
         const tag = document.createElement('span');
         tag.className = 'map-tag';
         element.append(tag);
@@ -68,6 +69,11 @@ export function AdminLiveMap({
         marker.setLngLat([bus.lng, bus.lat]);
       }
       const element = marker.getElement();
+      const arrow = element.querySelector<HTMLElement>('.map-bus-arrow');
+      if (arrow) {
+        arrow.hidden = bus.heading == null;
+        arrow.style.setProperty('--heading', ((bus.heading ?? 0) - map.getBearing()) + 'deg');
+      }
       const tag = element.querySelector('.map-tag');
       if (tag) tag.textContent = bus.label;
       element.classList.toggle('map-bus-stale', bus.stale);

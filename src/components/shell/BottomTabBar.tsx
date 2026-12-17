@@ -1,17 +1,13 @@
 'use client';
 
 import { useState, type CSSProperties } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+
 import { Link, usePathname } from '@/i18n/navigation';
 import { activeNavHref, NAV_ICONS, type NavItem } from './navIcons';
 
 export type { NavIcon, NavItem } from './navIcons';
 
-/**
- * Floating bottom tab bar (phones and tablets; computers get the side menu). Only the open tab shows its
- * word, in a lime pill; the others are icons. A tapped tab opens at once with a smooth slide, before the next
- * page has loaded. Every word stays in the page for screen readers. "Reduce motion" = no slide.
- */
+/** Stable tab positions and visible destinations, including on narrow screens. */
 export function BottomTabBar({ items, label }: { items: NavItem[]; label: string }) {
   const pathname = usePathname();
   const current = activeNavHref(items, pathname);
@@ -24,14 +20,11 @@ export function BottomTabBar({ items, label }: { items: NavItem[]; label: string
     setTapped(null);
   }
   const activeHref = tapped && tapped.from === pathname ? tapped.href : current;
-  const reduce = useReducedMotion();
-  const slide = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 36 };
-
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 mobile-dock lg:hidden">
       <nav aria-label={label} className="mx-auto max-w-md">
         <ul
-          className="tab-bar flex items-center justify-between gap-0.5 rounded-full p-1.5"
+          className="tab-bar"
           style={{ '--tabs': items.length } as CSSProperties}
         >
           {items.map((item) => {
@@ -47,14 +40,7 @@ export function BottomTabBar({ items, label }: { items: NavItem[]; label: string
                   onClick={() => setTapped({ href: item.href, from: pathname })}
                 >
                   <Icon aria-hidden size={22} animate={active} initial={false} />
-                  <motion.span
-                    className="tab-label"
-                    initial={false}
-                    animate={{ width: active ? 'auto' : 0, opacity: active ? 1 : 0 }}
-                    transition={slide}
-                  >
-                    <span className="tab-word">{item.label}</span>
-                  </motion.span>
+                  <span className="tab-word">{item.label}</span>
                 </Link>
               </li>
             );

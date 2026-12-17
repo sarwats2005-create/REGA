@@ -44,6 +44,7 @@ export default async function OwnerHome({ params }: { params: Promise<{ locale: 
         subtitle={t('owner.summary', { schools: list.length, buses })}
       />
       {tempPassword ? <TempPasswordNotice /> : null}
+      <ButtonLink href="/owner/tracker" variant="secondary" block>{t('tracker.title')}</ButtonLink>
       <ButtonLink href="/owner/schools/new" size="lg" block icon={<Plus aria-hidden className="size-5" />}>
         {t('owner.addSchool')}
       </ButtonLink>

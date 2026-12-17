@@ -130,7 +130,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
   ];
 
   return (
-    <RoleShell role="admin" title={t('today.title')} end={<LanguageSwitcher saveToProfile />} wide>
+    <RoleShell role="admin" title={t('today.title')} end={<><ButtonLink href="/admin/fleet" variant="secondary" size="sm" icon={<Bus aria-hidden size={18} />}>{t('fleet.title')}</ButtonLink><LanguageSwitcher saveToProfile /></>} wide>
       <AutoRefresh seconds={15} />
       <header>
         <p className="text-sm text-muted">
@@ -181,7 +181,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
             <LoadError retryHref="/admin" />
           ) : today.length > 0 ? (
             <>
-              <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t('today.summary')}>
+              <section className="today-stats grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t('today.summary')}>
                 <KpiCard tone="brand" icon={<Route size={22} />} value={running.length} label={t('today.kpiOnRoad', { count: running.length })} />
                 <KpiCard tone="green" icon={<UserCheck01 size={22} />} value={picked} label={t('today.kpiPicked')} />
                 <KpiCard tone="red" icon={<UserRemove01 size={22} />} value={absent} label={t('today.kpiAbsent')} />

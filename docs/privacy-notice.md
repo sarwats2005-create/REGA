@@ -22,6 +22,7 @@ The school is responsible for the data it enters; Rêga Bus stores and processes
 | Parents | Name, mobile number, language, which children they are linked to, when they accepted this notice, phones that turned on alerts |
 | Drivers | Name, mobile number, a protected form of the PIN (never the PIN itself) |
 | School staff | Name, email |
+| Optional fleet devices | School administrators can see bus location, speed, heading, ignition, signal and voltage around the clock, including outside trips. Drivers must receive notice before activation. |
 | Trips | When a trip started and ended; bus positions during the trip; pick-up, absent and drop-off records with their time |
 
 We do **not** collect: photos, ID numbers, health information, or the location of parents' phones.
@@ -42,7 +43,7 @@ automatically before every change.
 
 | Data | Kept |
 |---|---|
-| Bus positions during trips | **30 days**, then deleted automatically |
+| Fleet telemetry and trip positions | **30 days**, then deleted automatically |
 | Where exactly a stop was marked | 30 days, then removed from the record |
 | Pick-up / absent / drop-off records | Until the school deletes the child, or the school's account is deleted |
 | Children, parents, drivers, staff | Until the school deletes them, or the school's account is deleted |
@@ -53,6 +54,7 @@ automatically before every change.
 |---|---|---|
 | Supabase (database, logins) | All data above | Servers in Frankfurt, Germany |
 | Vercel (runs the app) | Requests to the app | Servers in Frankfurt, Germany |
+| Traccar [HOST AND REGION] | Processes vehicle telemetry for equipped buses | [COUNTRY] |
 | OpenRouteService (HeiGIT) | Bus position and stop locations **without names**, to estimate arrival times | Germany |
 | Google / Apple / your browser's push service | Alert text (your child's name and status) | Their servers |
 | [SMS COMPANY] | Parent mobile numbers and login codes | [COUNTRY] |

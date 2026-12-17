@@ -39,8 +39,8 @@ export function Sheet({
     >
       <div className="sheet-panel">
         <div aria-hidden className="mx-auto mb-3 h-[5px] w-[42px] rounded-full bg-line-2" />
-        <div className="mb-4 flex items-center gap-2">
-          <h2 className="disp flex-1 text-2xl">{title}</h2>
+        <div className="sheet-heading mb-4 flex items-center gap-2">
+          <h2 className="screen-name flex-1">{title}</h2>
           <AnimateIcon animateOnHover animateOnTap asChild>
             <button type="button" onClick={onClose} className="btn btn-secondary btn-icon" aria-label={closeLabel}>
               <Cancel01 aria-hidden size={20} />

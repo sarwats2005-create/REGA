@@ -65,9 +65,7 @@ Licences: React Bits and Animate UI are MIT + Commons Clause (use inside the app
 - Fixed full-screen layers need entry animations with fill `backwards` (not `both`), or they get trapped in `main`.
 
 ## Login (approved by the owner 2026-12-06: "Mix" — bold blue step 1, calm light step 2)
-- Step 1 `/login`: the whole top is Elite Blue with the big title (`login.heroTitle`, the word in `<hl>` gets a lime
-  block, `.login-mark`) and a lime ring; a light sheet (`.login-sheet`) holds 3 big role cards (icon tile xl + name +
-  one-line hint + chevron). No form on this screen.
+- Step 1 uses a short headline and SchoolRun illustration over three tappable rows. The illustration mirrors with RTL.
 - Step 2 `/login?as=parent|driver|staff`: light page, Back + language at the top, role icon tile, role name (`lab`),
   "Log in" title, one sentence what to type, only that role's form, privacy note at the bottom.
   Changing language keeps `?as=`. Kurdish/Arabic titles are smaller (`rtl:text-*`), Turkish hero smaller too.
@@ -100,9 +98,8 @@ Licences: React Bits and Animate UI are MIT + Commons Clause (use inside the app
 - Never emojis as icons: line icons only (animated ones from `src/components/icons/animated`, lucide when none exists:
   bus, steering wheel, school, cap).
 - Menus live in the role layout (`RoleNavLayout`, `src/components/shell/RoleNav.tsx`) so they stay on screen between
-  pages. Computer (≥ 1024 px): side menu (`SideNav`, icon + word, current = lime). Phone: navy bottom tab bar where
-  ONLY the open tab shows its word in a lime pill; the others are 48 px icons (words stay in the page for screen
-  readers). A tapped tab slides open at once (Motion width spring; none with "reduce motion").
+  pages. Computer (≥ 1024 px): side menu (`SideNav`, icon + word, current = lime). Phone tabs keep a fixed position and show every label. The active icon has a lime background.
+- Fleet opens from Today or Buses. Filter by vehicle state or plate and expand a row to inspect telemetry, focus the map or review history.
 - Home `/admin` = Today (old `/admin/today` forwards here): date + school, greeting; 4 small `.kpi` cards (icon tile +
   big rolling number + word; "on the road" is the blue one with a lime tile; icons play once when seen); big live map
   (`.map-tools`, "Live map" pill, **Full screen** button → `.map-box-full`, Close / Esc) next to "Routes today"

@@ -6,7 +6,7 @@ import { SideNav } from './SideNav';
 
 /**
  * The owner's / school admin's menus: bottom tabs on phones, side menu on computers. Rendered by the role's
- * layout, so the menus stay on screen while the next page loads (the tapped tab can slide open).
+ * layout, so the menus stay on screen while the next page loads.
  */
 export async function RoleNav({ role }: { role: 'owner' | 'admin' }) {
   const t = await getTranslations();

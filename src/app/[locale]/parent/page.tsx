@@ -1,3 +1,4 @@
+import { SchoolRun } from '@/components/shell/SchoolRun';
 import type { TripEventType } from '@/types/database';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -99,7 +100,7 @@ export default async function ParentHome({ params }: { params: Promise<{ locale:
         </ButtonLink>
       }
     >
-      <div>
+      <div className="parent-greeting">
         <p className="text-sm text-muted">{t('parent.hello')}</p>
         <p className="text-xl font-semibold">{profile.full_name ?? t('roles.parent')}</p>
       </div>
@@ -129,7 +130,7 @@ export default async function ParentHome({ params }: { params: Promise<{ locale:
                         {initials(name)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{name}</span>
+                        <span className="block break-words font-semibold">{name}</span>
                         <span className="mt-1 flex flex-wrap items-center gap-1.5">
                           <Pill tone={STATUS_TONE[day.status]}>{t(`parent.status.${day.status}`)}</Pill>
                           {!day.running && day.next ? (
@@ -168,7 +169,7 @@ async function FocusHero({ focus }: { focus: Focus }) {
   return (
     <section className="bg-hero flex flex-col gap-4 p-5" aria-live="polite">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="pill max-w-full truncate" data-tone="frost">
+        <span className="pill max-w-full whitespace-normal break-words" data-tone="frost">
           {focus.name}
           {day.route ? ` · ${tRoutes(`types.${day.route.routeType}`)}` : ''}
         </span>
@@ -197,7 +198,10 @@ async function FocusHero({ focus }: { focus: Focus }) {
       ) : day.next ? (
         <div>
           <p className="lab text-on-accent opacity-85">{day.next.today ? t('nextTripToday') : t('nextTripLater')}</p>
-          <p className="disp num mt-1 text-[4.5rem]">{day.next.time}</p>
+          <div className="next-departure">
+            <p className="disp num mt-1 text-[4.5rem]"><bdi>{day.next.time}</bdi></p>
+            <SchoolRun />
+          </div>
           {day.status !== 'waiting' ? (
             <p className="mt-2">
               <span className="pill" data-tone="frost">

@@ -28,6 +28,7 @@ export interface DriverRoute {
 }
 
 /** Today's routes, each with one big button: Start trip / Continue trip. */
+const routeKey = (r: DriverRoute) => r.routeId + r.type;
 export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
   const t = useTranslations('driver');
   const tr = useTranslations('routes');
@@ -51,8 +52,9 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
   }, [waiting, outbox.items, router]);
 
   // The trip that gets the big orange card: running, else the next one not finished.
-  const heroId =
-    (routes.find((r) => r.tripStatus === 'running') ?? routes.find((r) => r.tripStatus !== 'finished' && r.stopCount > 0))?.routeId ?? null;
+  const heroRoute =
+    (routes.find((r) => r.tripStatus === 'running') ?? routes.find((r) => r.tripStatus !== 'finished' && r.stopCount > 0));
+  const heroId = heroRoute && routeKey(heroRoute);
   // Baghdad time on the phone (null while the server draws the page), for the "starts in" ring.
   const [clock, setClock] = useState<string | null>(null);
   useEffect(() => {
@@ -71,13 +73,13 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
   }
 
   async function start(route: DriverRoute) {
-    setBusy(route.routeId);
+    setBusy(routeKey(route));
     setProblem(null);
     try {
-      const { data, error } = await supabase.rpc('driver_start_trip', { p_route_id: route.routeId });
+      const { data, error } = await supabase.rpc('driver_start_trip', { p_route_id: route.routeId, p_leg: route.type });
       if (error || !data) {
         setProblem({
-          routeId: route.routeId,
+          routeId: routeKey(route),
           text: error?.message.includes('trip_already_finished') ? t('alreadyFinished') : t('startFailed'),
         });
         return;
@@ -85,7 +87,7 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
       navigator.vibrate?.(40);
       router.push(`/driver/trip/${data}`);
     } catch {
-      setProblem({ routeId: route.routeId, text: t('startFailed') });
+      setProblem({ routeId: routeKey(route), text: t('startFailed') });
     } finally {
       setBusy(null);
     }
@@ -106,7 +108,7 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
       {waiting > 0 ? <Notice tone="warn">{t('waitingToSend', { count: waiting })}</Notice> : null}
       <ul className="stagger flex flex-col gap-3">
         {routes.map((route, index) => {
-          const hero = route.routeId === heroId;
+          const hero = routeKey(route) === heroId;
           const action =
             route.tripStatus === 'finished' ? (
               <Notice tone="success">{t('finished')}</Notice>
@@ -130,11 +132,11 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
                 block
                 variant={hero ? 'primary' : 'secondary'}
                 className={hero ? 'btn-light' : ''}
-                loading={busy === route.routeId}
+                loading={busy === routeKey(route)}
                 onClick={() => void start(route)}
                 icon={<Play aria-hidden className="size-5 rtl:-scale-x-100" />}
               >
-                {busy === route.routeId ? t('starting') : t('startTrip')}
+                {busy === routeKey(route) ? t('starting') : t('startTrip')}
               </Button>
             );
           const facts = (
@@ -152,8 +154,8 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
           if (hero) {
             const mins = route.tripStatus === 'running' ? null : minutesUntil(route.startTime, clock);
             return (
-              <li key={route.routeId}>
-                <section className="bg-hero flex flex-col gap-4 p-5" aria-label={route.name}>
+              <li key={routeKey(route)}>
+                <section className="driver-departure bg-hero flex flex-col gap-4 p-5" aria-label={route.name}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="pill" data-tone="frost">
                       {tr(`types.${route.type}`)}
@@ -193,15 +195,15 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
                     ) : null}
                   </div>
                   {action}
-                  {problem?.routeId === route.routeId ? <Notice tone="error">{problem.text}</Notice> : null}
+                  {problem?.routeId === routeKey(route) ? <Notice tone="error">{problem.text}</Notice> : null}
                 </section>
               </li>
             );
           }
 
-          const firstOther = routes.findIndex((r) => r.routeId !== heroId) === index;
+          const firstOther = routes.findIndex((r) => routeKey(r) !== heroId) === index;
           return (
-            <li key={route.routeId} className="flex flex-col gap-2">
+            <li key={routeKey(route)} className="flex flex-col gap-2">
               {firstOther && heroId ? <h2 className="lab mt-2">{t('laterToday')}</h2> : null}
               <Card>
                 <div className="flex items-center gap-3">
@@ -211,16 +213,16 @@ export function DriverRoutes({ routes }: { routes: DriverRoute[] }) {
                   <div className="min-w-0 flex-1">
                     {/* Under the "Other trips today" heading: h3; with no hero (all trips done) there is none: h2. */}
                     {heroId ? (
-                      <h3 className="truncate font-semibold">{route.name}</h3>
+                      <h3 className="break-words font-semibold">{route.name}</h3>
                     ) : (
-                      <h2 className="truncate font-semibold">{route.name}</h2>
+                      <h2 className="break-words font-semibold">{route.name}</h2>
                     )}
-                    <p className="truncate text-sm text-muted">{facts}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{facts}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-col gap-2">
                   {action}
-                  {problem?.routeId === route.routeId ? <Notice tone="error">{problem.text}</Notice> : null}
+                  {problem?.routeId === routeKey(route) ? <Notice tone="error">{problem.text}</Notice> : null}
                 </div>
               </Card>
             </li>

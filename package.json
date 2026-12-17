@@ -15,6 +15,7 @@
     "icons": "tsx scripts/make-icons.ts",
     "avatars": "tsx scripts/make-avatars.ts",
     "seed": "tsx scripts/seed.ts",
+    "test:fmc920": "node --conditions=react-server --import tsx scripts/fleet-http-test.mjs",
     "test:privacy": "tsx scripts/privacy-test.ts",
     "demo": "tsx scripts/demo.ts",
     "db:login": "supabase login",

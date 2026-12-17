@@ -1,3 +1,4 @@
+import { Link } from '@/i18n/navigation';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { RoleShell } from '@/components/shell/RoleShell';
@@ -47,6 +48,7 @@ export default async function BusesPage({ params }: { params: Promise<{ locale: 
       back={{ href: '/admin', label: t('common.back') }}
       end={error ? null : <span className="count-badge num">{(buses ?? []).length}</span>}
     >
+      <Link className="btn btn-primary btn-md" href="/admin/fleet">{t('fleet.title')}</Link>
       {error ? (
         <LoadError retryHref="/admin/buses" />
       ) : (

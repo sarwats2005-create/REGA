@@ -649,6 +649,27 @@ export type Database = {
       };
     };
     Functions: {
+      fleet_ingest: { Args: { p: Json }; Returns: string };
+      owner_tracker_trial: { Args: { p_command: string; p_imei?: string }; Returns: Json };
+      owner_fleet_devices: { Args: { p_school: string }; Returns: Json };
+      owner_fleet_pair: { Args: { p_school: string; p_bus: string; p_imei: string; p_limit: number; p_command: string }; Returns: undefined };
+      fleet_receive: { Args: { p: Json }; Returns: undefined };
+      fleet_overview: { Args: NoArgs; Returns: Json };
+      fleet_history: { Args: { p_bus: string; p_day: string }; Returns: Json };
+      admin_push_subscribe: { Args: { p_endpoint: string; p_subscription: Json; p_locale: AppLocale }; Returns: undefined };
+      trip_silent_alerts: {
+        Args: NoArgs;
+        Returns: {
+          trip_id: string;
+          route_id: string;
+          route_name: string;
+          silent_since: string;
+          locale: AppLocale;
+          subscription_id: string;
+          subscription: Json;
+        }[];
+      };
+
       auth_role: { Args: NoArgs; Returns: UserRole | null };
       auth_school_id: { Args: NoArgs; Returns: string | null };
       is_owner: { Args: NoArgs; Returns: boolean };

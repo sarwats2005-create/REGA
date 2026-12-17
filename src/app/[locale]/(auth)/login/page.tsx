@@ -1,3 +1,4 @@
+import { SchoolRun } from '@/components/shell/SchoolRun';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -89,18 +90,18 @@ async function ChooseRole() {
         </div>
       </header>
 
-      <div className="relative mx-auto w-full max-w-md flex-1 overflow-hidden px-5 pt-4 pb-10">
-        <span aria-hidden className="login-ring" />
-        <h1 className="disp relative text-[3.4rem] rtl:text-[2.35rem] rtl:leading-[1.45] [html[lang=tr]_&]:text-[2.75rem]">{t.rich('login.heroTitle', { hl })}</h1>
+      <div className="login-scene">
+        <h1>{t.rich('login.heroTitle', { hl })}</h1>
+        <SchoolRun />
       </div>
 
       <main id="main" className="login-sheet rise-in">
         <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-6 pb-safe">
-          <h2 className="mb-1 text-lg font-medium">{t('login.subtitle')}</h2>
-          <ul className="stagger flex flex-col gap-3">
+          <h2 className="text-xl font-bold">{t('login.subtitle')}</h2>
+          <ul className="role-choices">
             {ROLES.map(({ who, label, hint, tone, Icon }) => (
               <li key={who}>
-                <Link href={`/login?as=${who}`} className="surface surface-tap flex items-center gap-4 p-3.5">
+                <Link href={`/login?as=${who}`} className="role-choice">
                   <span aria-hidden className="icon-tile xl" data-tone={tone}>
                     <Icon className="size-7" />
                   </span>
@@ -115,7 +116,7 @@ async function ChooseRole() {
               </li>
             ))}
           </ul>
-          <PrivacyNote className="mt-3 justify-center px-2" />
+          <PrivacyNote className="mt-1 justify-center px-2" />
         </div>
       </main>
     </div>
@@ -129,7 +130,7 @@ async function RoleLogin({ who }: { who: Who }) {
   const { Icon } = role;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="role-login flex min-h-dvh flex-col">
       <header className="pt-safe">
         <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-2 py-3">
           <BackLink href="/login" label={t('common.back')} />

@@ -1,3 +1,4 @@
+import { PairDevices, type DeviceRow } from '../../tracker/PairDevices';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -58,6 +59,7 @@ export default async function SchoolPage({ params }: { params: Params }) {
     }),
   );
 
+  const devices = await supabase.rpc('owner_fleet_devices', {p_school: school.id});
   const stats = [
     { label: t('owner.statBuses'), value: t('owner.busesUsed', { count: school.bus_count, limit: school.bus_limit }) },
     { label: t('owner.statStudents'), value: String(school.student_count) },
@@ -86,6 +88,7 @@ export default async function SchoolPage({ params }: { params: Params }) {
           defaultLocale: isLocale(school.default_locale) ? school.default_locale : 'ckb',
         }}
       />
+      <PairDevices school={school.id} devices={devices.data as unknown as DeviceRow[] | null}/>
       <SchoolAdmins schoolId={school.id} admins={admins} />
     </RoleShell>
   );

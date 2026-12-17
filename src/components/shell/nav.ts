@@ -7,6 +7,7 @@ export interface NavLabels {
   schools: string;
   students: string;
   parents: string;
+  fleet: string;
   buses: string;
   drivers: string;
   routes: string;
@@ -24,6 +25,7 @@ export async function getNavLabels(): Promise<NavLabels> {
     schools: t('nav.schools'),
     students: t('nav.students'),
     parents: t('nav.parents'),
+    fleet: t('fleet.title'),
     buses: t('admin.buses'),
     drivers: t('admin.drivers'),
     routes: t('nav.routes'),
@@ -67,6 +69,7 @@ export function roleSideNav(role: UserRole, labels: NavLabels): { items: NavItem
         { href: '/admin', label: labels.today, icon: 'home' },
         { href: '/admin/students', label: labels.students, icon: 'students' },
         { href: '/admin/parents', label: labels.parents, icon: 'parents' },
+        { href: '/admin/fleet', label: labels.fleet, icon: 'area' },
         { href: '/admin/buses', label: labels.buses, icon: 'buses' },
         { href: '/admin/drivers', label: labels.drivers, icon: 'drivers' },
         { href: '/admin/routes', label: labels.routes, icon: 'routes' },
