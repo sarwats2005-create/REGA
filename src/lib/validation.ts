@@ -92,15 +92,34 @@ export const DriverInput = z.object({
 });
 export type DriverInput = z.infer<typeof DriverInput>;
 
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+/** A route (owner 2026-12-16): every route has a morning trip and an afternoon trip. */
 export const RouteInput = z.object({
   id: id.nullable(),
   name: name(80),
-  type: z.enum(ROUTE_TYPES),
-  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  /** Morning start (homes → school). */
+  startTime: hhmm,
+  /** Afternoon start (school → homes). */
+  afternoonStart: hhmm,
   busId: id.nullable(),
   driverId: id.nullable(),
+  /** Afternoon bus / driver; null = the same as the morning. */
+  pmBusId: id.nullable(),
+  pmDriverId: id.nullable(),
 });
 export type RouteInput = z.infer<typeof RouteInput>;
+
+export const STOP_RIDES = ['both', 'morning', 'afternoon'] as const;
+
+/** Which trips each child rides, and the afternoon order (null = the morning order reversed). */
+export const RouteLegsInput = z.object({
+  routeId: id,
+  rides: z.array(z.object({ studentId: id, rides: z.enum(STOP_RIDES) })).max(300),
+  afternoonOrder: z.array(id).max(300).nullable(),
+});
+
+export type RouteLegsInput = z.infer<typeof RouteLegsInput>;
 
 export const RouteStopsInput = z.object({
   routeId: id,
@@ -147,6 +166,7 @@ const FIELD_ERRORS: Record<string, ActionError> = {
   pin: 'pinInvalid',
   email: 'emailInvalid',
   startTime: 'timeInvalid',
+  afternoonStart: 'timeInvalid',
   busLimit: 'busLimitInvalid',
   password: 'passwordShort',
   gender: 'genderRequired',

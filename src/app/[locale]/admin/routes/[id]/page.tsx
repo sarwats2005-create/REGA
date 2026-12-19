@@ -37,7 +37,7 @@ export default async function RoutePage({ params }: { params: Params }) {
   const [{ data: route, error }, { data: stops }, { data: students }, { data: buses }, { data: drivers }, center, people, kids, school, { data: placeRows }] =
     await Promise.all([
       supabase.from('routes').select('*').eq('id', id).maybeSingle(),
-      supabase.from('route_stops').select('student_id, stop_order').eq('route_id', id).order('stop_order'),
+      supabase.from('route_stops').select('student_id, stop_order, rides, pm_order').eq('route_id', id).order('stop_order'),
       supabase.from('students_admin').select('id, full_name, grade, address_note, home_lat, home_lng, active').order('full_name'),
       supabase.from('buses').select('id, plate').order('plate'),
       supabase.from('profiles').select('id, full_name, active').eq('role', 'driver').order('full_name'),
@@ -68,9 +68,10 @@ export default async function RoutePage({ params }: { params: Params }) {
       lat: s.home_lat,
       lng: s.home_lng,
       avatar: kids.get(s.id) ?? null,
+      active: s.active,
     }));
   const driverOptions = (drivers ?? [])
-    .filter((d) => d.active || d.id === route.driver_id)
+    .filter((d) => d.active || d.id === route.driver_id || d.id === route.pm_driver_id)
     .map((d) => ({ id: d.id, fullName: d.full_name, avatar: people.get(d.id) ?? null }));
 
   return (
@@ -80,12 +81,16 @@ export default async function RoutePage({ params }: { params: Params }) {
         routeId={route.id}
         initialDetails={{
           name: route.name,
-          type: route.type,
           startTime: route.start_time.slice(0, 5),
+          afternoonStart: route.afternoon_start.slice(0, 5),
           busId: route.bus_id ?? '',
           driverId: route.driver_id ?? '',
+          pmBusId: route.pm_bus_id ?? '',
+          pmDriverId: route.pm_driver_id ?? '',
         }}
         initialIds={(stops ?? []).map((s) => s.student_id)}
+        initialRides={Object.fromEntries((stops ?? []).map((s) => [s.student_id, s.rides]))}
+        initialPmOrder={customPmOrder(stops ?? [])}
         students={options}
         buses={buses ?? []}
         drivers={driverOptions}
@@ -108,4 +113,11 @@ export default async function RoutePage({ params }: { params: Params }) {
       />
     </RoleShell>
   );
+}
+
+/** The admin's own afternoon order (every afternoon rider has a place), or null = the morning order reversed. */
+function customPmOrder(stops: { student_id: string; rides: string; pm_order: number | null }[]): string[] | null {
+  const riders = stops.filter((s) => s.rides !== 'morning');
+  if (riders.length === 0 || riders.some((s) => s.pm_order === null)) return null;
+  return [...riders].sort((a, b) => (a.pm_order ?? 0) - (b.pm_order ?? 0)).map((s) => s.student_id);
 }

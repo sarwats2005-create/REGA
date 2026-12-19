@@ -152,7 +152,8 @@
     "statStudents": "Öğrenciler",
     "statDrivers": "Şoförler",
     "statRoutes": "Güzergâhlar",
-    "statsLabel": "Okul sayıları"
+    "statsLabel": "Okul sayıları",
+    "routesDoneToday": "Bugün: {total} güzergâhtan {done} tanesi tamamlandı (sabah ve öğleden sonra)"
   },
   "admin": {
     "title": "Okulum",
@@ -299,7 +300,11 @@
     "endTrip": "Seferi bitir",
     "endTripTitle": "Bu sefer bitirilsin mi?",
     "endTripBody": "Bunu yalnızca şoförün telefonu seferi bitiremiyorsa yapın. Otobüsün konumu artık paylaşılmaz.",
-    "endTripConfirm": "Evet, bitir"
+    "endTripConfirm": "Evet, bitir",
+    "completedCount": "{total} güzergâhtan {done} tamam",
+    "completedToday": "Bugün için tamamlandı",
+    "legDone": "bitti",
+    "legTodo": "henüz bitmedi"
   },
   "driver": {
     "title": "Bugün",
@@ -490,7 +495,9 @@
     "reminderTitle": "Sefer hâlâ devam ediyor",
     "reminderBody": "Rêga Bus’ı açın: seferi hâlâ bitirmeniz gerekiyor.",
     "notifyAsk": "Uygulamanın seferi bitirmeyi hatırlatabilmesi için bildirimlere izin verin.",
-    "notifyAllow": "Hatırlatmalara izin ver"
+    "notifyAllow": "Hatırlatmalara izin ver",
+    "doneToday": "Bugünlük bitti",
+    "doneTodayBody": "Sabah ve öğleden sonra, tüm seferler bitti. Teşekkürler!"
   },
   "parent": {
     "title": "Çocuklarım",
@@ -901,7 +908,7 @@
     "title": "Güzergâhlar",
     "add": "Güzergâh ekle",
     "emptyTitle": "Henüz güzergâh yok",
-    "emptyBody": "Güzergâh tek bir servis seferidir: sabah (okula) veya öğleden sonra (eve dönüş).",
+    "emptyBody": "Her güzergâhın günde iki seferi vardır: sabah (evlerden okula) ve öğleden sonra (okuldan evlere).",
     "noDriver": "Şoför yok",
     "noBus": "Servis yok",
     "types": {
@@ -957,7 +964,28 @@
     "filterLabel": "Güzergâhları göster",
     "lateWarning": "Otobüs {time} saatinde çıkıyor ama okul {start} saatinde başlıyor. Çocuklar geç kalabilir.",
     "earlyWarning": "Otobüs {time} saatinde çıkıyor ama okul {end} saatinde bitiyor. Çocuklar hâlâ derste.",
-    "schoolHoursLine": "Okul: {hours}"
+    "schoolHoursLine": "Okul: {hours}",
+    "morningStart": "Sabah başlangıcı",
+    "morningStartHint": "Servisin evlere doğru hareket saati (Irak saati).",
+    "afternoonStart": "Öğleden sonra başlangıcı",
+    "afternoonStartHint": "Servisin çocukları eve götürmek için okuldan hareket saati.",
+    "morningBusAndDriver": "Sabah servisi ve şoförü",
+    "afternoonBusAndDriver": "Öğleden sonra servisi ve şoförü",
+    "afternoonBusHint": "Dönüş seferini başka bir servis veya şoför yapmıyorsa “sabahla aynı” olarak bırakın.",
+    "sameBus": "Sabahki servisle aynı",
+    "sameDriver": "Sabahki şoförle aynı",
+    "ridesTitle": "Bu çocuk hangi seferlere biniyor?",
+    "rides": {
+      "both": "İki sefer",
+      "morning": "Yalnızca sabah",
+      "afternoon": "Yalnızca öğleden sonra"
+    },
+    "pmOrderTitle": "Öğleden sonra sırası (okuldan evlere)",
+    "pmOrderReverseHint": "Sabah sırasının tersi: sabahki son ev öğleden sonra ilk evdir.",
+    "pmOrderCustomHint": "Kendi sıranız. Değiştirmek için noktalara basılı tutup sürükleyin.",
+    "pmOrderNobody": "Öğleden sonra seferine binen çocuk yok.",
+    "pmOrderMakeOwn": "Öğleden sonra sırasını kendim belirleyeyim",
+    "pmOrderUseReverse": "Sabah sırasının tersini kullan"
   },
   "myHome": {
     "title": "Ev konumu",

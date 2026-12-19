@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Route, UserRound } from 'lucide-react';
+import { CircleCheck, Route, UserRound } from 'lucide-react';
 import { AppShell } from '@/components/shell/AppShell';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Card } from '@/components/ui/Card';
 import { LoadError } from '@/components/ui/LoadError';
+import { Notice } from '@/components/ui/Notice';
 import { EmptyState } from '@/components/ui/States';
 import { localeFromParams } from '@/i18n/params';
 import { requireRole } from '@/lib/auth/roles';
@@ -25,7 +26,12 @@ export default async function DriverHome({ params }: { params: Promise<{ locale:
   const t = await getTranslations();
 
   const supabase = await createServerSupabase();
-  const { data: routes, error } = await supabase.rpc('driver_today_routes');
+  const [{ data: routes, error }, { data: days }] = await Promise.all([
+    supabase.rpc('driver_today_routes'),
+    // Two trips a day: a route is done only when its morning AND afternoon trips are finished.
+    supabase.rpc('route_day_status'),
+  ]);
+  const doneForToday = (days ?? []).length > 0 && (days ?? []).every((d) => d.completed);
 
   return (
     <AppShell
@@ -40,6 +46,15 @@ export default async function DriverHome({ params }: { params: Promise<{ locale:
         <p className="text-sm text-muted">{school ? `${t('roles.driver')} · ${school.name}` : t('roles.driver')}</p>
         <p className="text-xl font-semibold">{profile.full_name ?? t('home.welcomeNoName')}</p>
       </div>
+      {doneForToday ? (
+        <Notice tone="success">
+          <p className="flex items-center gap-2 font-semibold">
+            <CircleCheck aria-hidden className="size-5 flex-none" />
+            {t('driver.doneToday')}
+          </p>
+          <p>{t('driver.doneTodayBody')}</p>
+        </Notice>
+      ) : null}
       {error ? (
         <LoadError retryHref="/driver" />
       ) : (routes ?? []).length === 0 ? (

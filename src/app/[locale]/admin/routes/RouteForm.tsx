@@ -11,27 +11,24 @@ import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
 import { defaultRouteStart, type SchoolHours } from '@/lib/school-hours';
 import { RouteDetailsFields, RouteFitNotice, type BusOption, type DriverOption, type RouteDetailsValues } from './RouteDetails';
 
-/** Add a route: name, morning/afternoon, start time, bus and driver. Stops are added on the next screen. */
+/** Add a route: name, morning and afternoon start, bus and driver. Stops are added on the next screen. */
 export function RouteForm({ buses, drivers, hours }: { buses: BusOption[]; drivers: DriverOption[]; hours: SchoolHours }) {
   const t = useTranslations('routes');
   const tc = useTranslations('common');
   const errorText = useErrorText();
   const router = useRouter();
 
+  // Both times start from the school hours: morning = 45 min before school, afternoon = when school ends.
   const [values, setValues] = useState<RouteDetailsValues>({
     name: '',
-    type: 'morning',
     startTime: defaultRouteStart('morning', hours),
+    afternoonStart: defaultRouteStart('afternoon', hours),
     busId: '',
     driverId: '',
+    pmBusId: '',
+    pmDriverId: '',
   });
-  // Until the admin picks a time, Morning / Afternoon also moves the time to fit the school hours.
-  const [timeTouched, setTimeTouched] = useState(false);
-  function change(next: RouteDetailsValues) {
-    if (next.startTime !== values.startTime) setTimeTouched(true);
-    else if (next.type !== values.type && !timeTouched) next = { ...next, startTime: defaultRouteStart(next.type, hours) };
-    setValues(next);
-  }
+  const change = (next: RouteDetailsValues) => setValues(next);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ActionFail | null>(null);
 
@@ -43,10 +40,12 @@ export function RouteForm({ buses, drivers, hours }: { buses: BusOption[]; drive
       const result = await saveRoute({
         id: null,
         name: values.name,
-        type: values.type,
         startTime: values.startTime,
+        afternoonStart: values.afternoonStart,
         busId: values.busId || null,
         driverId: values.driverId || null,
+        pmBusId: values.pmBusId || null,
+        pmDriverId: values.pmDriverId || null,
       });
       if (!result.ok) {
         setProblem(result);
@@ -67,12 +66,16 @@ export function RouteForm({ buses, drivers, hours }: { buses: BusOption[]; drive
       <RouteDetailsFields
         values={values}
         onChange={change}
-        errors={{ name: fieldError(problem, 'name', errorText), startTime: fieldError(problem, 'startTime', errorText) }}
+        errors={{
+          name: fieldError(problem, 'name', errorText),
+          startTime: fieldError(problem, 'startTime', errorText),
+          afternoonStart: fieldError(problem, 'afternoonStart', errorText),
+        }}
         buses={buses}
         drivers={drivers}
         hours={hours}
       />
-      <RouteFitNotice type={values.type} startTime={values.startTime} hours={hours} />
+      <RouteFitNotice startTime={values.startTime} afternoonStart={values.afternoonStart} hours={hours} />
       {general ? <Notice tone="error">{general}</Notice> : null}
       <Button type="submit" size="lg" block loading={busy}>
         {busy ? tc('saving') : t('addButton')}

@@ -152,7 +152,8 @@
     "statStudents": "Students",
     "statDrivers": "Drivers",
     "statRoutes": "Routes",
-    "statsLabel": "School numbers"
+    "statsLabel": "School numbers",
+    "routesDoneToday": "Today: {done} of {total} routes completed (morning and afternoon)"
   },
   "admin": {
     "title": "My school",
@@ -299,7 +300,11 @@
     "endTrip": "End trip",
     "endTripTitle": "End this trip?",
     "endTripBody": "Only do this when the driver’s phone cannot finish the trip. The bus location stops being shared.",
-    "endTripConfirm": "Yes, end it"
+    "endTripConfirm": "Yes, end it",
+    "completedCount": "{done} of {total} done",
+    "completedToday": "Completed for today",
+    "legDone": "finished",
+    "legTodo": "not done yet"
   },
   "driver": {
     "title": "Today",
@@ -490,7 +495,9 @@
     "reminderTitle": "Trip still running",
     "reminderBody": "Open Rêga Bus: you still need to finish the journey.",
     "notifyAsk": "Allow notifications so the app can remind you to finish the trip.",
-    "notifyAllow": "Allow reminders"
+    "notifyAllow": "Allow reminders",
+    "doneToday": "Done for today",
+    "doneTodayBody": "Every trip is finished, morning and afternoon. Thank you!"
   },
   "parent": {
     "title": "My children",
@@ -901,7 +908,7 @@
     "title": "Routes",
     "add": "Add a route",
     "emptyTitle": "No routes yet",
-    "emptyBody": "A route is one bus trip: morning (to school) or afternoon (back home).",
+    "emptyBody": "Every route has two trips a day: morning (homes to school) and afternoon (school to homes).",
     "noDriver": "No driver",
     "noBus": "No bus",
     "types": {
@@ -957,7 +964,28 @@
     "filterLabel": "Show routes",
     "lateWarning": "The bus leaves at {time}, but school starts at {start}. Children may be late.",
     "earlyWarning": "The bus leaves at {time}, but school ends at {end}. Children are still in class.",
-    "schoolHoursLine": "School: {hours}"
+    "schoolHoursLine": "School: {hours}",
+    "morningStart": "Morning start",
+    "morningStartHint": "When the bus leaves for the homes (Iraq time).",
+    "afternoonStart": "Afternoon start",
+    "afternoonStartHint": "When the bus leaves the school to take the children home.",
+    "morningBusAndDriver": "Morning bus and driver",
+    "afternoonBusAndDriver": "Afternoon bus and driver",
+    "afternoonBusHint": "Leave it as “same as morning” unless another bus or driver does the trip home.",
+    "sameBus": "Same bus as the morning",
+    "sameDriver": "Same driver as the morning",
+    "ridesTitle": "Which trips does this child ride?",
+    "rides": {
+      "both": "Both trips",
+      "morning": "Morning only",
+      "afternoon": "Afternoon only"
+    },
+    "pmOrderTitle": "Afternoon order (school to homes)",
+    "pmOrderReverseHint": "The morning order turned around: the last home in the morning is the first in the afternoon.",
+    "pmOrderCustomHint": "Your own order. Hold the dots and drag to change it.",
+    "pmOrderNobody": "No child rides the afternoon trip.",
+    "pmOrderMakeOwn": "Make my own afternoon order",
+    "pmOrderUseReverse": "Use the morning order turned around"
   },
   "myHome": {
     "title": "Home location",

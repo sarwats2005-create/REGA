@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Building2, Plus, School } from 'lucide-react';
+import { Building2, CircleCheck, Plus, School } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shell/LanguageSwitcher';
 import { RoleShell } from '@/components/shell/RoleShell';
 import { TempPasswordNotice } from '@/components/shell/TempPasswordNotice';
@@ -29,10 +29,13 @@ export default async function OwnerHome({ params }: { params: Promise<{ locale: 
   const t = await getTranslations();
 
   const supabase = await createServerSupabase();
-  const { data: schools, error } = await supabase
-    .from('school_overview')
-    .select('id, name, city, bus_limit, bus_count, student_count, active')
-    .order('name');
+  const [{ data: schools, error }, { data: days }] = await Promise.all([
+    supabase.from('school_overview').select('id, name, city, bus_limit, bus_count, student_count, active').order('name'),
+    // Two trips a day: every route of every school today; "completed" = morning and afternoon finished.
+    supabase.rpc('route_day_status'),
+  ]);
+  const schoolDay = (days ?? []).filter((d) => !d.day_off);
+  const routesDone = schoolDay.filter((d) => d.completed).length;
   const list = schools ?? [];
   const buses = list.filter((s) => s.active).reduce((sum, s) => sum + s.bus_count, 0);
 
@@ -44,6 +47,12 @@ export default async function OwnerHome({ params }: { params: Promise<{ locale: 
         subtitle={t('owner.summary', { schools: list.length, buses })}
       />
       {tempPassword ? <TempPasswordNotice /> : null}
+      {schoolDay.length > 0 ? (
+        <p className="surface flex items-center gap-3 p-4">
+          <CircleCheck aria-hidden className="size-5 flex-none text-ok" />
+          <span className="num">{t('owner.routesDoneToday', { done: routesDone, total: schoolDay.length })}</span>
+        </p>
+      ) : null}
       <ButtonLink href="/owner/tracker" variant="secondary" block>{t('tracker.title')}</ButtonLink>
       <ButtonLink href="/owner/schools/new" size="lg" block icon={<Plus aria-hidden className="size-5" />}>
         {t('owner.addSchool')}

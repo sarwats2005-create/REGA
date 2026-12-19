@@ -14,7 +14,7 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowDown, ArrowUp, GripVertical, ListOrdered, School, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, House, ListOrdered, School, Trash2 } from 'lucide-react';
 import { Avatar } from '@/components/admin/Avatar';
 import { SaveBar } from '@/components/admin/SaveBar';
 import { SectionCard } from '@/components/admin/SectionCard';
@@ -28,11 +28,12 @@ import { Sheet } from '@/components/ui/Sheet';
 import { EmptyState } from '@/components/ui/States';
 import { useRouter } from '@/i18n/navigation';
 import type { ActionFail } from '@/lib/actions/result';
-import { saveRoute, saveRouteStops } from '@/lib/actions/routes';
+import { saveRoute, saveRouteLegs, saveRouteStops } from '@/lib/actions/routes';
 import { fieldError, useErrorText } from '@/lib/actions/use-error-text';
 import { gradeText } from '@/lib/grades';
 import type { LatLng } from '@/lib/map/cities';
 import type { SchoolHours } from '@/lib/school-hours';
+import type { StopRides } from '@/types/database';
 import { RouteDetailsFields, RouteFitNotice, type BusOption, type DriverOption, type RouteDetailsValues } from './RouteDetails';
 
 export interface StopStudent {
@@ -43,9 +44,23 @@ export interface StopStudent {
   lat: number | null;
   lng: number | null;
   avatar: string | null;
+  /** A turned-off student still on the route rides no trip. */
+  active: boolean;
 }
 
 const FORM_ID = 'route-form';
+const RIDES: StopRides[] = ['both', 'morning', 'afternoon'];
+
+/**
+ * The afternoon order the driver will get: the admin's own order (kept for children still riding,
+ * new riders at the end), or the morning order reversed.
+ */
+export function afternoonOrder(morningIds: string[], riders: Set<string>, custom: string[] | null): string[] {
+  const reversed = [...morningIds].reverse().filter((id) => riders.has(id));
+  if (!custom) return reversed;
+  const kept = custom.filter((id) => riders.has(id));
+  return [...kept, ...reversed.filter((id) => !kept.includes(id))];
+}
 
 /**
  * One route on one screen: a top card (time, bus, driver), the map, the stops as a line from the school
@@ -57,6 +72,8 @@ export function RouteEditor({
   routeId,
   initialDetails,
   initialIds,
+  initialRides,
+  initialPmOrder,
   students,
   buses,
   drivers,
@@ -68,6 +85,10 @@ export function RouteEditor({
   routeId: string;
   initialDetails: RouteDetailsValues;
   initialIds: string[];
+  /** Which trips each child rides (missing = both). */
+  initialRides: Record<string, StopRides>;
+  /** The admin's own afternoon order, or null = the morning order reversed. */
+  initialPmOrder: string[] | null;
   students: StopStudent[];
   buses: BusOption[];
   drivers: DriverOption[];
@@ -89,6 +110,10 @@ export function RouteEditor({
   const [details, setDetails] = useState(initialDetails);
   const [savedIds, setSavedIds] = useState(initialIds);
   const [ids, setIds] = useState(initialIds);
+  const [savedRides, setSavedRides] = useState(initialRides);
+  const [rides, setRides] = useState(initialRides);
+  const [savedPm, setSavedPm] = useState(initialPmOrder);
+  const [pmCustom, setPmCustom] = useState(initialPmOrder);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
@@ -99,7 +124,17 @@ export function RouteEditor({
 
   const stopsDirty = ids.length !== savedIds.length || ids.some((id, i) => id !== savedIds[i]);
   const detailsDirty = (Object.keys(details) as (keyof RouteDetailsValues)[]).some((key) => details[key] !== savedDetails[key]);
-  const dirty = stopsDirty || detailsDirty;
+  const ridesOf = (id: string): StopRides => rides[id] ?? 'both';
+  const riders = useMemo(
+    () => new Set(ids.filter((id) => byId.get(id)?.active !== false && (rides[id] ?? 'both') !== 'morning')),
+    [ids, rides, byId],
+  );
+  const pmIds = afternoonOrder(ids, riders, pmCustom);
+  const legsDirty =
+    ids.some((id) => (rides[id] ?? 'both') !== (savedRides[id] ?? 'both')) ||
+    (pmCustom === null) !== (savedPm === null) ||
+    (pmCustom !== null && savedPm !== null && pmIds.join() !== afternoonOrder(savedIds, riders, savedPm).join());
+  const dirty = stopsDirty || detailsDirty || legsDirty;
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -142,9 +177,26 @@ export function RouteEditor({
     setPickerOpen(false);
   }
 
+  function changeRides(id: string, next: StopRides) {
+    setRides((current) => ({ ...current, [id]: next }));
+    touched();
+  }
+  function changePm(next: string[] | null) {
+    setPmCustom(next);
+    touched();
+  }
+  function onPmDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return;
+    const from = pmIds.indexOf(String(active.id));
+    const to = pmIds.indexOf(String(over.id));
+    if (from >= 0 && to >= 0) changePm(arrayMove(pmIds, from, to));
+  }
+
   function undo() {
     setDetails(savedDetails);
     setIds(savedIds);
+    setRides(savedRides);
+    setPmCustom(savedPm);
     touched();
   }
 
@@ -158,10 +210,12 @@ export function RouteEditor({
         const result = await saveRoute({
           id: routeId,
           name: details.name,
-          type: details.type,
           startTime: details.startTime,
+          afternoonStart: details.afternoonStart,
           busId: details.busId || null,
           driverId: details.driverId || null,
+          pmBusId: details.pmBusId || null,
+          pmDriverId: details.pmDriverId || null,
         });
         if (!result.ok) {
           setProblem(result);
@@ -176,6 +230,21 @@ export function RouteEditor({
           return;
         }
         setSavedIds(ids);
+      }
+      if (stopsDirty || legsDirty) {
+        const order = pmCustom ? pmIds : null;
+        const result = await saveRouteLegs({
+          routeId,
+          rides: ids.map((id) => ({ studentId: id, rides: ridesOf(id) })),
+          afternoonOrder: order,
+        });
+        if (!result.ok) {
+          setProblem(result);
+          return;
+        }
+        setSavedRides(Object.fromEntries(ids.map((id) => [id, ridesOf(id)])));
+        setSavedPm(order);
+        setPmCustom(order);
       }
       setSaved(true);
       router.refresh();
@@ -218,9 +287,15 @@ export function RouteEditor({
           {/* Top card: the start time big, then the name, bus plate and stops; the driver's avatar at the end. */}
           <div className="route-top flex flex-col gap-3">
             <section className="surface flex items-center gap-4 p-4 md:p-5">
-              <div className="route-time">
-                <span className="disp num">{details.startTime || '--:--'}</span>
-                <span>{t(`types.${details.type}`)}</span>
+              <div className="flex flex-col gap-2">
+                <div className="route-time">
+                  <span className="disp num">{details.startTime || '--:--'}</span>
+                  <span>{t('types.morning')}</span>
+                </div>
+                <div className="route-time">
+                  <span className="disp num">{details.afternoonStart || '--:--'}</span>
+                  <span>{t('types.afternoon')}</span>
+                </div>
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="line-clamp-2 text-xl leading-tight font-semibold break-words">{details.name || t('title')}</h2>
@@ -231,7 +306,7 @@ export function RouteEditor({
               </div>
               {driver ? <Avatar kind="driver" id={driver.id} avatar={driver.avatar} size="lg" /> : <Pill tone="orange">{t('noDriver')}</Pill>}
             </section>
-            <RouteFitNotice type={details.type} startTime={details.startTime} hours={hours} />
+            <RouteFitNotice startTime={details.startTime} afternoonStart={details.afternoonStart} hours={hours} />
           </div>
 
           <div className="route-stops">
@@ -268,6 +343,7 @@ export function RouteEditor({
                           id={id}
                           index={index}
                           student={byId.get(id)}
+                          ridesLabel={ridesOf(id) === 'both' ? null : t(`rides.${ridesOf(id)}`)}
                           dragLabel={t('dragLabel', { name: nameOf(id) })}
                           noHomeLabel={t('noHome')}
                           onOpen={() => setMenuFor(id)}
@@ -283,6 +359,71 @@ export function RouteEditor({
                 {t('addStudents')}
               </button>
             </SectionCard>
+            {ids.length > 0 ? (
+              <SectionCard
+                icon={<House aria-hidden className="size-[18px]" />}
+                title={t('pmOrderTitle')}
+                hint={pmCustom ? t('pmOrderCustomHint') : t('pmOrderReverseHint')}
+                action={<span className="num text-muted">{pmIds.length}</span>}
+              >
+                {pmIds.length === 0 ? (
+                  <p className="py-2 text-muted">{t('pmOrderNobody')}</p>
+                ) : (
+                  <ol className="stop-line">
+                    <li className="stop-line-row">
+                      <span className="stop-number" data-tone="lime" aria-hidden>
+                        <School className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 py-1">
+                        <span className="block truncate font-medium">{t('school')}</span>
+                        <span className="block truncate text-sm text-muted">{t('leaves', { time: details.afternoonStart })}</span>
+                      </span>
+                    </li>
+                    {pmCustom ? (
+                      <DndContext
+                        id="route-pm-stops"
+                        sensors={sensors}
+                        collisionDetection={closestCenter}
+                        onDragEnd={onPmDragEnd}
+                        accessibility={{ screenReaderInstructions: { draggable: t('dragHelp') } }}
+                      >
+                        <SortableContext items={pmIds} strategy={verticalListSortingStrategy}>
+                          {pmIds.map((id, index) => (
+                            <SortableStop
+                              key={id}
+                              id={id}
+                              index={index}
+                              student={byId.get(id)}
+                              ridesLabel={null}
+                              dragLabel={t('dragLabel', { name: nameOf(id) })}
+                              noHomeLabel={t('noHome')}
+                              onOpen={() => setMenuFor(id)}
+                            />
+                          ))}
+                        </SortableContext>
+                      </DndContext>
+                    ) : (
+                      pmIds.map((id, index) => (
+                        <li key={id} className="stop-line-row">
+                          <span className="stop-number" aria-hidden>
+                            {index + 1}
+                          </span>
+                          <Avatar kind="student" id={id} avatar={byId.get(id)?.avatar} size="sm" />
+                          <span className="min-h-12 min-w-0 flex-1 py-3 font-medium">
+                            <span className="block truncate">{nameOf(id)}</span>
+                          </span>
+                        </li>
+                      ))
+                    )}
+                  </ol>
+                )}
+                {pmIds.length > 1 ? (
+                  <Button variant="secondary" block onClick={() => changePm(pmCustom ? null : pmIds)}>
+                    {pmCustom ? t('pmOrderUseReverse') : t('pmOrderMakeOwn')}
+                  </Button>
+                ) : null}
+              </SectionCard>
+            ) : null}
           </div>
         </div>
 
@@ -294,7 +435,11 @@ export function RouteEditor({
             <RouteDetailsFields
               values={details}
               onChange={changeDetails}
-              errors={{ name: fieldError(problem, 'name', errorText), startTime: fieldError(problem, 'startTime', errorText) }}
+              errors={{
+                name: fieldError(problem, 'name', errorText),
+                startTime: fieldError(problem, 'startTime', errorText),
+                afternoonStart: fieldError(problem, 'afternoonStart', errorText),
+              }}
               buses={buses}
               drivers={drivers}
               hours={hours}
@@ -311,6 +456,16 @@ export function RouteEditor({
         {menuFor ? (
           <div className="flex flex-col gap-2">
             <p className="mb-2 text-muted">{t('stopNumber', { number: menuIndex + 1 })}</p>
+            <p className="font-semibold" id="rides-label">
+              {t('ridesTitle')}
+            </p>
+            <div className="segmented mb-2" role="group" aria-labelledby="rides-label">
+              {RIDES.map((value) => (
+                <button key={value} type="button" aria-pressed={ridesOf(menuFor) === value} onClick={() => changeRides(menuFor, value)}>
+                  {t(`rides.${value}`)}
+                </button>
+              ))}
+            </div>
             <Button
               variant="secondary"
               block
@@ -389,6 +544,7 @@ function SortableStop({
   id,
   index,
   student,
+  ridesLabel,
   dragLabel,
   noHomeLabel,
   onOpen,
@@ -396,6 +552,8 @@ function SortableStop({
   id: string;
   index: number;
   student: StopStudent | undefined;
+  /** "Morning only" / "Afternoon only", null = both trips. */
+  ridesLabel: string | null;
   dragLabel: string;
   noHomeLabel: string;
   onOpen: () => void;
@@ -413,7 +571,10 @@ function SortableStop({
       </span>
       <Avatar kind="student" id={id} avatar={student?.avatar} size="sm" />
       <button type="button" onClick={onOpen} className="min-h-12 min-w-0 flex-1 py-1 text-start">
-        <span className="block truncate font-medium">{student?.fullName ?? ''}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="min-w-0 truncate font-medium">{student?.fullName ?? ''}</span>
+          {ridesLabel ? <Pill tone="orange">{ridesLabel}</Pill> : null}
+        </span>
         {noHome ? (
           <span className="block truncate text-sm text-warn">{noHomeLabel}</span>
         ) : student?.addressNote ? (

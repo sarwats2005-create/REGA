@@ -22,7 +22,12 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
   look-only home map on the student page, /admin/service-area (circle), import without home columns.
 - Two trips a day (owner 2026-12-16, `docs/plan-2026-12-16-two-trip-routes.md`): Phase 1 (database) DONE, migrations 0028 +
   0029 applied to Frankfurt 2026-12-16; checked with `scripts/sql/smoke-0028.sql` (fake school, ONE transaction, rolled
-  back) 25/25. Phase 2 (screens) waits for the owner's "go".
+  back) 25/25. Phase 2 (screens) built 2026-12-19, not deployed: route form = morning + afternoon start, afternoon
+  bus/driver ("same as morning" = null), per-child rides in the stop menu, Afternoon order card (reversed or own order,
+  `saveRouteLegs`); admin Today = Morning/Afternoon pills + "Completed for today" (`legsToday` / `routeDayState`,
+  `route_day_status`); driver "Done for today"; owner "X of Y routes completed". The driver list per leg comes from
+  the owner's migration 0030 (`driver_today_routes`), NOT applied to Frankfurt yet: until then a driver starts only the
+  route's old type.
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox

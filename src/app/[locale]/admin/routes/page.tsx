@@ -27,7 +27,7 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
 
   const supabase = await createServerSupabase();
   const [{ data: routes, error }, { data: stops }, { data: buses }, { data: drivers }, people, { data: placeRows }] = await Promise.all([
-    supabase.from('routes').select('id, name, type, start_time, active, bus_id, driver_id').order('start_time'),
+    supabase.from('routes').select('id, name, start_time, afternoon_start, active, bus_id, driver_id').order('start_time'),
     supabase.from('route_stops').select('route_id'),
     supabase.from('buses').select('id, plate'),
     supabase.from('profiles').select('id, full_name').eq('role', 'driver'),
@@ -44,8 +44,8 @@ export default async function RoutesPage({ params }: { params: Promise<{ locale:
     .map((r) => ({
       id: r.id,
       name: r.name,
-      type: r.type,
       startTime: r.start_time.slice(0, 5),
+      afternoonStart: r.afternoon_start.slice(0, 5),
       active: r.active,
       stops: stopCount.get(r.id) ?? 0,
       plate: r.bus_id ? (plate.get(r.bus_id) ?? null) : null,

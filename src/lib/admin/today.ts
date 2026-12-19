@@ -71,3 +71,39 @@ export const EVENT_TONE: Record<TripEventType, Tone> = {
   absent: 'red',
   dropped_off: 'green',
 };
+
+// ── Two trips a day (owner 2026-12-16): one route = a morning trip + an afternoon trip ──
+
+export type DayStatus = Database['public']['Functions']['route_day_status']['Returns'][number];
+
+/** Morning / afternoon of one route today, for the small ✓ pills. null = that trip has no children. */
+export interface LegsToday {
+  morning: 'done' | 'running' | 'todo' | null;
+  afternoon: 'done' | 'running' | 'todo' | null;
+  completed: boolean;
+  /** The start time to judge "late" by: the next trip that still has to run, else null. */
+  nextStart: string | null;
+}
+
+const legState = (needed: boolean, status: DayStatus['morning_status']) =>
+  !needed ? null : status === 'finished' ? 'done' : status === 'running' ? 'running' : 'todo';
+
+/** Both trips of a route today. `startTime` = morning start, `afternoonStart` = afternoon start ('HH:MM…'). */
+export function legsToday(day: DayStatus | undefined, startTime: string, afternoonStart: string): LegsToday {
+  if (!day) return { morning: null, afternoon: null, completed: false, nextStart: startTime.slice(0, 5) };
+  const morning = legState(day.morning_needed, day.morning_status);
+  const afternoon = legState(day.afternoon_needed, day.afternoon_status);
+  const nextStart = morning === 'todo' ? startTime.slice(0, 5) : afternoon === 'todo' ? afternoonStart.slice(0, 5) : null;
+  return { morning, afternoon, completed: day.completed, nextStart };
+}
+
+/**
+ * The route's state today over BOTH trips: running while either trip runs; finished only when the day
+ * is completed; else late / later by the next trip's start time (dayOff on a day without school).
+ */
+export function routeDayState(legs: LegsToday, nowHHMM: string, schoolDay = true): RouteState {
+  if (legs.morning === 'running' || legs.afternoon === 'running') return 'running';
+  if (legs.completed || !legs.nextStart) return 'finished';
+  if (!schoolDay) return 'dayOff';
+  return minutesOf(nowHHMM) - minutesOf(legs.nextStart) >= LATE_AFTER_MIN ? 'late' : 'later';
+}

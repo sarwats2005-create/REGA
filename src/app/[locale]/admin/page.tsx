@@ -18,7 +18,7 @@ import { EmptyState } from '@/components/ui/States';
 import { Link } from '@/i18n/navigation';
 import { localeFromParams } from '@/i18n/params';
 import { schoolMapCenter } from '@/lib/admin/map-center';
-import { hasNoGps, isSchoolDay, routeState, stopsDone, type RouteState } from '@/lib/admin/today';
+import { hasNoGps, isSchoolDay, legsToday, routeDayState, stopsDone, type LegsToday, type RouteState } from '@/lib/admin/today';
 import { getSession } from '@/lib/auth/profile';
 import { requireRole } from '@/lib/auth/roles';
 import { baghdadClock } from '@/lib/parent/status';
@@ -53,20 +53,29 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
 
   const supabase = await createServerSupabase();
   const schoolId = profile.school_id ?? '';
-  const [{ data: o, error }, { data: rows, error: todayError }, { data: schoolDays }, center, { data: placeRows }] = await Promise.all([
+  const [{ data: o, error }, { data: rows, error: todayError }, { data: schoolDays }, center, { data: placeRows }, { data: dayRows }, { data: routeTimes }] = await Promise.all([
     supabase.from('school_overview').select('*').eq('id', schoolId).maybeSingle(),
     supabase.rpc('admin_today'),
     supabase.from('schools').select('school_days, service_radius_m').eq('id', schoolId).maybeSingle(),
     schoolMapCenter(supabase, schoolId),
     supabase.rpc('school_place'),
+    // Two trips a day: "Completed for today" = every trip with children is finished (migration 0028/0029).
+    supabase.rpc('route_day_status'),
+    supabase.from('routes').select('id, afternoon_start'),
   ]);
+  const dayByRoute = new Map((dayRows ?? []).map((d) => [d.route_id, d]));
+  const afternoonStart = new Map((routeTimes ?? []).map((r) => [r.id, r.afternoon_start]));
   const schoolPlace = placeRows?.[0] ?? null;
 
   const nowDate = new Date();
   const now = nowDate.getTime();
   const clock = baghdadClock(nowDate);
   const schoolDay = isSchoolDay(schoolDays?.school_days, nowDate);
-  const today = (rows ?? []).map((r) => ({ ...r, state: routeState(r, clock, schoolDay), noGps: hasNoGps(r, now) }));
+  const today = (rows ?? []).map((r) => {
+    const legs = legsToday(dayByRoute.get(r.route_id), r.start_time, afternoonStart.get(r.route_id) ?? r.start_time);
+    return { ...r, legs, state: routeDayState(legs, clock, schoolDay), noGps: hasNoGps(r, now) };
+  });
+  const completedCount = today.filter((r) => r.legs.completed).length;
   const running = today.filter((r) => r.state === 'running');
   const buses: AdminBus[] = running.flatMap((r) =>
     r.bus_lat !== null && r.bus_lng !== null
@@ -114,7 +123,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
       .map((r) => ({
         key: `late-${r.route_id}`,
         href: `/admin/today/${r.route_id}`,
-        text: t('today.lateItem', { route: r.route_name, time: r.start_time.slice(0, 5) }),
+        text: t('today.lateItem', { route: r.route_name, time: r.legs.nextStart ?? r.start_time.slice(0, 5) }),
         icon: <TriangleAlert size={20} />,
       })),
     ...(o && o.students_without_home > 0
@@ -197,8 +206,9 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
                 />
 
                 <section className="surface flex flex-col px-4 pb-2 pt-4" aria-labelledby="today-routes">
-                  <h2 id="today-routes" className="lab">
-                    {t('today.routes')}
+                  <h2 id="today-routes" className="lab flex items-center justify-between gap-2">
+                    <span>{t('today.routes')}</span>
+                    <span className="num">{t('today.completedCount', { done: completedCount, total: today.length })}</span>
                   </h2>
                   <ul className="mt-1 flex flex-col divide-y divide-line">
                     {today.map((r) => {
@@ -207,7 +217,7 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
                         r.driver_name || t('routes.noDriver'),
                         r.bus_plate ?? t('routes.noBus'),
                         r.state === 'later' || r.state === 'late'
-                          ? t('today.startsAt', { time: r.start_time.slice(0, 5) })
+                          ? t('today.startsAt', { time: r.legs.nextStart ?? r.start_time.slice(0, 5) })
                           : r.state === 'dayOff'
                           ? t('today.dayOffHint')
                           : `${done} / ${r.stops_total}`,
@@ -232,6 +242,14 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
                               <span className="mt-0.5 block truncate text-sm text-muted">
                                 <bdi>{details}</bdi>
                               </span>
+                              <LegPills legs={r.legs} labels={{
+                                morning: t('routes.types.morning'),
+                                afternoon: t('routes.types.afternoon'),
+                                completed: t('today.completedToday'),
+                                done: t('today.legDone'),
+                                running: t('today.state.running'),
+                                todo: t('today.legTodo'),
+                              }} />
                               {r.state === 'running' || r.state === 'finished' ? (
                                 <span
                                   className="progress-line mt-2 block"
@@ -333,5 +351,35 @@ export default async function AdminHome({ params }: { params: Promise<{ locale: 
           )}
       </>
     </RoleShell>
+  );
+}
+
+/** Morning ✓ / Afternoon ✓ under a route; "Completed for today" once every trip with children is finished. */
+function LegPills({ legs, labels }: { legs: LegsToday; labels: Record<'morning' | 'afternoon' | 'completed' | 'done' | 'running' | 'todo', string> }) {
+  if (legs.completed) {
+    return (
+      <span className="mt-2 flex">
+        <span className="pill" data-tone="green">
+          <CircleCheck aria-hidden className="size-4" />
+          {labels.completed}
+        </span>
+      </span>
+    );
+  }
+  const legsShown = (['morning', 'afternoon'] as const).filter((leg) => legs[leg] !== null);
+  if (legsShown.length === 0) return null;
+  return (
+    <span className="mt-2 flex flex-wrap gap-1.5">
+      {legsShown.map((leg) => {
+        const state = legs[leg] ?? 'todo';
+        return (
+          <span key={leg} className="pill" data-tone={state === 'done' ? 'green' : state === 'running' ? 'lime' : undefined}>
+            {state === 'done' ? <CircleCheck aria-hidden className="size-4" /> : null}
+            {labels[leg]}
+            <span className="sr-only">: {labels[state]}</span>
+          </span>
+        );
+      })}
+    </span>
   );
 }

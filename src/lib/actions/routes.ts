@@ -5,9 +5,9 @@ import { z } from 'zod';
 import { getAdminContext } from '@/lib/auth/guards';
 import { dbError, fail, ok, type ActionResult } from '@/lib/actions/result';
 import { MAX_ROAD_POINTS, roadThrough } from '@/lib/trips/directions';
-import { firstIssue, RouteInput, RouteStopsInput } from '@/lib/validation';
+import { firstIssue, RouteInput, RouteLegsInput, RouteStopsInput } from '@/lib/validation';
 
-// School admin: routes (name, morning/afternoon, start time, bus, driver) and their stop order.
+// School admin: routes (name, morning + afternoon start, bus, driver, afternoon bus / driver) and their stops.
 
 export async function saveRoute(raw: RouteInput): Promise<ActionResult<{ id: string }>> {
   const ctx = await getAdminContext();
@@ -18,16 +18,20 @@ export async function saveRoute(raw: RouteInput): Promise<ActionResult<{ id: str
     return fail(issue.error, issue.field);
   }
   const input = parsed.data;
+  // An afternoon bus / driver equal to the morning one is saved as "same" (null).
   const row = {
     name: input.name,
-    type: input.type,
     start_time: input.startTime,
+    afternoon_start: input.afternoonStart,
     bus_id: input.busId,
     driver_id: input.driverId,
+    pm_bus_id: input.pmBusId && input.pmBusId !== input.busId ? input.pmBusId : null,
+    pm_driver_id: input.pmDriverId && input.pmDriverId !== input.driverId ? input.pmDriverId : null,
   };
+  // routes.type is only the default leg for an old app; start_time is always the morning start now.
   const query = input.id
     ? ctx.supabase.from('routes').update(row).eq('id', input.id).select('id').single()
-    : ctx.supabase.from('routes').insert({ ...row, school_id: ctx.schoolId }).select('id').single();
+    : ctx.supabase.from('routes').insert({ ...row, type: 'morning', school_id: ctx.schoolId }).select('id').single();
   const { data, error } = await query;
   if (error || !data) {
     // The database refuses a bus or driver of another school.
@@ -84,4 +88,30 @@ export async function saveRouteStops(raw: { routeId: string; studentIds: string[
   if (error) return dbError(error);
   refresh();
   return ok({ count: data ?? 0 });
+}
+
+/**
+ * Which trips each child rides (both / morning only / afternoon only), then the afternoon order:
+ * the ids in order, or null = the morning order reversed. Run after saveRouteStops.
+ */
+export async function saveRouteLegs(raw: RouteLegsInput): Promise<ActionResult> {
+  const ctx = await getAdminContext();
+  if (!ctx) return fail('notAllowed');
+  const parsed = RouteLegsInput.safeParse(raw);
+  if (!parsed.success) return fail(firstIssue(parsed.error).error);
+  const { routeId, rides, afternoonOrder } = parsed.data;
+  for (const kind of ['both', 'morning', 'afternoon'] as const) {
+    const ids = rides.filter((r) => r.rides === kind).map((r) => r.studentId);
+    if (ids.length === 0) continue;
+    // RLS: an admin writes only their own school's stops.
+    const { error } = await ctx.supabase.from('route_stops').update({ rides: kind }).eq('route_id', routeId).in('student_id', ids);
+    if (error) return dbError(error);
+  }
+  const { error } = await ctx.supabase.rpc('admin_set_afternoon_order', {
+    p_route_id: routeId,
+    p_student_ids: afternoonOrder,
+  });
+  if (error) return dbError(error);
+  refresh();
+  return ok(null);
 }
