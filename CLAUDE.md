@@ -26,8 +26,9 @@ The owner (Saro) is a beginner who sells the app: explain in short, plain steps.
   bus/driver ("same as morning" = null), per-child rides in the stop menu, Afternoon order card (reversed or own order,
   `saveRouteLegs`); admin Today = Morning/Afternoon pills + "Completed for today" (`legsToday` / `routeDayState`,
   `route_day_status`); driver "Done for today"; owner "X of Y routes completed". The driver list per leg comes from
-  the owner's migration 0030 (`driver_today_routes`), NOT applied to Frankfurt yet: until then a driver starts only the
-  route's old type.
+  the owner's migration 0030 (`driver_today_routes`). 0030 (fleet) + 0031 (FMC920 trials) applied to Frankfurt
+  2026-12-19 (dry run in a rolled-back transaction first; a test driver now sees 4 rows = 2 routes x 2 trips). The
+  20 s `rega-bus-trips-tick` job stays idle until Vault secret `rega_base_url` is set (not set yet).
 - Still open (owner): phone test of parent alerts, native-speaker check of ckb/ar/tr texts, real SMS provider for parent codes.
 - Audit 2026-12-05: `docs/audit-2026-12-05.md` (roadmap T-01…T-16). Fix phase 1 done (test-project support +
   safety lock, privacy test passing again, README, `.env.example`). Fix phase 2 done (driver reliability: outbox
